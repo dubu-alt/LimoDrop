@@ -75,6 +75,11 @@ If you already use Android Studio, you don't need to install anything.
    xattr -dr com.apple.quarantine /Applications/LimoDrop.app
    ```
 
+**Updates (automatic from v1.7.0)**: LimoDrop checks for a new version at launch and once a day. When there is one it
+asks **Update / Later / What's New**; Update downloads it, replaces the app and opens it again. While waiting in the menu
+bar it sends a notification instead. Use **Check for Updates…** (LimoDrop menu or the menu bar icon) to check now, and
+**Check for Updates Automatically** to turn it off. LimoDrop must be in `Applications` to replace itself.
+
 ### 3. Connect the phone (once)
 
 1. Turn on Developer options on the phone. On Samsung: **Settings → About phone → Software information**, then tap
@@ -214,6 +219,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.0 update notes](docs/updates/v1.7.0.md): automatic updates
 - [v1.6.0 update notes](docs/updates/v1.6.0.md): waits in the menu bar, opens on plug-in, open at login
 - [v1.5.0 update notes](docs/updates/v1.5.0.md): finds renamed or moved backups, whole-phone check, checks when the drive is plugged in
 - [v1.4.0 update notes](docs/updates/v1.4.0.md): backup check and cleanup, phone trash
