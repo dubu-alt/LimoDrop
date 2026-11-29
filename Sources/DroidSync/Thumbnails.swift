@@ -1,0 +1,79 @@
+import AppKit
+import CryptoKit
+import ImageIO
+
+/// Loads thumbnails automatically as rows/tiles appear — no Space/Quick Look needed.
+/// Order: disk cache -> MediaStore thumbnail (`content read`) -> full image via `cat` + ImageIO downsample.
+@MainActor
+final class ThumbnailStore: ObservableObject {
+    @Published private(set) var images: [String: NSImage] = [:]
+    private var requested = Set<String>()
+    private var serial = ""
+    private var indexOp: Operation?
+    private final class Index: @unchecked Sendable { var map: [String: String] = [:] }
+    private var index = Index()
+    private let queue: OperationQueue = {
+        let q = OperationQueue()
+        q.maxConcurrentOperationCount = 4
+        return q
+    }()
+    nonisolated static let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("DroidSync/thumbs")
+
+    func reset(serial: String, dir: String) {
+        queue.cancelAllOperations()
+        requested.removeAll()
+        if images.count > 500 { images.removeAll() } // bound memory
+        self.serial = serial
+        let index = Index()
+        self.index = index
+        let op = BlockOperation { index.map = ADB.mediaIndex(serial, dir) }
+        indexOp = op
+        queue.addOperation(op)
+    }
+
+    func request(_ f: RemoteFile) {
+        guard f.kind == .image || f.kind == .video, images[f.path] == nil,
+              let indexOp, requested.insert(f.path).inserted else { return }
+        let serial = serial, index = index
+        let key = Insecure.MD5.hash(data: Data("\(serial)|\(f.path)|\(f.size)|\(f.mtime.timeIntervalSince1970)".utf8))
+            .map { String(format: "%02x", $0) }.joined()
+        let cacheURL = Self.cacheDir.appendingPathComponent(key + ".jpg")
+        let op = BlockOperation { [weak self] in
+            guard let img = Self.load(f, serial: serial, uri: index.map[f.path], cacheURL: cacheURL) else { return }
+            DispatchQueue.main.async { self?.images[f.path] = img }
+        }
+        op.addDependency(indexOp)
+        queue.addOperation(op)
+    }
+
+    nonisolated static func load(_ f: RemoteFile, serial: String, uri: String?, cacheURL: URL) -> NSImage? {
+        if let img = NSImage(contentsOf: cacheURL) { return img }
+        // Measured on a Galaxy S25 over USB: `cat` of a 3MB photo 0.19s, `content read` ~1s (JVM startup).
+        // So photos read the file first; videos must use the MediaStore thumbnail.
+        var sources: [String] = []
+        if f.kind == .image, f.size < 40_000_000 { sources.append("cat \(shq(f.path))") }
+        if let uri { sources.append("content read --uri \(uri)") }
+        for cmd in sources {
+            let r = ADB.run(["-s", serial, "exec-out", cmd], mergeStderr: false)
+            guard r.code == 0, let cg = downsample(r.out, maxPixel: 256) else { continue }
+            let rep = NSBitmapImageRep(cgImage: cg)
+            if let jpg = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.8]) {
+                try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+                try? jpg.write(to: cacheURL)
+            }
+            return NSImage(cgImage: cg, size: .zero)
+        }
+        return nil
+    }
+
+    nonisolated static func downsample(_ data: Data, maxPixel: Int) -> CGImage? {
+        guard !data.isEmpty, let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
+    }
+}
