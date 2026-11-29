@@ -1,5 +1,5 @@
 # main에 푸시되면 커밋 메시지(feat:/fix:)를 읽어 릴리즈 PR(버전 + CHANGELOG)을 만들고,
-# 그 PR이 병합되면 태그와 GitHub 릴리즈를 만든다.
+# 그 PR이 병합되면 태그와 GitHub 릴리즈를 만든 뒤 DMG를 빌드해 릴리즈에 첨부한다.
 name: 릴리즈
 
 on:
@@ -13,8 +13,26 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - uses: googleapis/release-please-action@v4
+        id: release
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  dmg:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created }}
+    # 여러 개 끌어다 놓기 API가 macOS 26 SDK에 있어서 Xcode 26 이상이 필요하다.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: 유니버설(Apple 실리콘 + 인텔) 앱과 DMG 빌드
+        run: ./build.sh
+      - name: 릴리즈에 DMG 첨부
+        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" LimoDrop-*.dmg --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

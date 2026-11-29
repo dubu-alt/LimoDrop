@@ -1,0 +1,72 @@
+# LimoDrop
+
+[한국어](README.md) | **English**
+
+> A limo that carries your files between your phone and your Mac: one drag and drop is all it takes.
+
+A macOS app for browsing and transferring files on an Android phone connected over USB.
+Photo and video thumbnails show up in the list right away, with no need to press Space for Quick Look.
+
+## Features
+
+- **Automatic thumbnails** in both grid and list view.
+  - Photos are read and downscaled; videos use the phone's MediaStore thumbnails.
+  - Thumbnails are cached in `~/Library/Caches/LimoDrop`, so they aren't fetched twice.
+- **Download**: select and press Download, or drag to Finder (several items at once on macOS 26+).
+- **Upload**: press Upload, or drag files and folders from Finder into the window.
+- **New folder / delete**, and Quick Look preview with Space or a double-click.
+- **Korean file names**: names that macOS stores decomposed (NFD) are written to the phone in standard form (NFC).
+- Works alongside AndroidFileSync by sharing its adb server when it holds the phone.
+- **Korean by default, English supported**: see [Language](#language).
+
+## Install
+
+1. Download `LimoDrop-<version>.dmg` from [Releases](../../releases), open it, and drag `LimoDrop` onto `Applications`.
+2. The app isn't notarized by Apple, so macOS blocks the first launch.
+   Click "Open Anyway" in **System Settings → Privacy & Security**, or run this once in Terminal:
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/LimoDrop.app
+   ```
+
+## Requirements
+
+- macOS 14 or later, on **both Apple silicon and Intel Macs** (universal app)
+  - Multi-item drag needs macOS 26 or later; older versions drag one item at a time.
+- **USB debugging** turned on on the phone
+- `adb` (not bundled): found automatically from Homebrew (`brew install android-platform-tools`),
+  the Android SDK, or the copy inside AndroidFileSync.
+
+## Language
+
+- The default language is **Korean**. Macs set to English get English; any other language gets Korean.
+- To use a different language for this app only, add LimoDrop under
+  **System Settings → General → Language & Region → Applications**.
+- UI text lives in `Localization/ko.lproj/Localizable.strings` (Korean). The keys are the English strings used in the code.
+
+## Build
+
+```bash
+./build.sh
+```
+
+This produces a universal `LimoDrop.app` and `LimoDrop-<version>.dmg`. To run the self-test during development:
+
+```bash
+swift build && .build/debug/LimoDrop --selftest
+```
+
+## Versions and releases
+
+Managed automatically with [release-please](https://github.com/googleapis/release-please).
+
+1. Write commit messages as `feat: …` (new feature) or `fix: …` (bug fix).
+2. Pushing to main opens a **release PR** with the next version and `CHANGELOG.md`.
+3. Merging that PR creates the tag (e.g. `v1.2.0`) and GitHub release, and bumps `version.txt`.
+4. A macOS build runner then builds the universal DMG and attaches it to that release.
+
+| Commit | Version change |
+|---|---|
+| `fix: …` | 1.0.0 → 1.0.1 |
+| `feat: …` | 1.0.0 → 1.1.0 |
+| `feat!: …` or `BREAKING CHANGE:` in the body | 1.0.0 → 2.0.0 |

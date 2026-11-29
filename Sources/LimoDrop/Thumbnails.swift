@@ -18,7 +18,7 @@ final class ThumbnailStore: ObservableObject {
         return q
     }()
     nonisolated static let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("DroidSync/thumbs")
+        .appendingPathComponent("LimoDrop/thumbs")
 
     func reset(serial: String, dir: String) {
         queue.cancelAllOperations()

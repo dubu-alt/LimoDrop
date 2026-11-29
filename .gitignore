@@ -1,4 +1,5 @@
 .build/
 .swiftpm/
-DroidSync.app/
+LimoDrop.app/
+*.dmg
 .DS_Store

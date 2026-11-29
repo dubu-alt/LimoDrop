@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "DroidSync",
+    name: "LimoDrop",
     platforms: [.macOS(.v14)],
-    targets: [.executableTarget(name: "DroidSync")]
+    targets: [.executableTarget(name: "LimoDrop")]
 )

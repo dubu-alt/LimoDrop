@@ -1,0 +1,50 @@
+/* 기본 언어: 한국어. 키는 코드에 쓰인 영어 문구다. */
+
+/* 사이드바 */
+"Device" = "기기";
+"Places" = "위치";
+"adb not found" = "adb를 찾을 수 없습니다";
+"Connect a phone via USB\nand enable USB debugging" = "USB로 폰을 연결하고\nUSB 디버깅을 켜 주세요";
+"Internal Storage" = "내장 저장공간";
+"Camera" = "카메라";
+"DCIM" = "DCIM";
+"Pictures" = "사진";
+"Screenshots" = "스크린샷";
+"Movies" = "동영상";
+"Music" = "음악";
+"Download" = "다운로드";
+"Documents" = "문서";
+
+/* 본문 */
+"No device" = "연결된 기기 없음";
+"Plug in an Android phone with USB debugging on." = "USB 디버깅을 켠 안드로이드 폰을 연결해 주세요.";
+
+/* 도구 막대 */
+"View" = "보기";
+"New Folder" = "새 폴더";
+"Upload to phone" = "폰으로 업로드";
+"Download to Mac" = "Mac으로 다운로드";
+"Delete" = "삭제";
+"Refresh" = "새로고침";
+
+/* 진행 상태 */
+"Loading preview…" = "미리보기 불러오는 중…";
+"Downloading %lld item(s)…" = "%lld개 항목 다운로드 중…";
+"Uploading %lld item(s)…" = "%lld개 항목 업로드 중…";
+"Deleting…" = "삭제 중…";
+"Creating folder…" = "폴더 만드는 중…";
+
+/* 대화상자 */
+"Download Here" = "여기에 다운로드";
+"Upload" = "업로드";
+"Delete %lld item(s) from the phone? This can't be undone." = "폰에서 %lld개 항목을 삭제할까요? 되돌릴 수 없습니다.";
+"Name" = "이름";
+"Create" = "만들기";
+"Cancel" = "취소";
+"Error" = "오류";
+"OK" = "확인";
+
+/* 우클릭 메뉴 */
+"Open" = "열기";
+"Quick Look" = "훑어보기";
+"Download…" = "다운로드…";

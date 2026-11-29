@@ -1,27 +1,41 @@
 #!/bin/sh
-# Builds DroidSync.app next to this script.
+# Builds a universal (Apple silicon + Intel) LimoDrop.app and LimoDrop-<version>.dmg next to this script.
 set -e
 cd "$(dirname "$0")"
-swift build -c release
-APP=DroidSync.app
+VERSION=$(cat version.txt)
+swift build -c release --arch arm64 --arch x86_64
+BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/LimoDrop
+
+APP=LimoDrop.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/DroidSync "$APP/Contents/MacOS/"
-for a in /opt/homebrew/bin/adb /usr/local/bin/adb "$HOME/Library/Android/sdk/platform-tools/adb" /Applications/AndroidFileSync.app/Contents/Resources/adb; do
-  if [ -x "$a" ]; then cp "$a" "$APP/Contents/Resources/adb"; break; fi
-done
+cp "$BIN" "$APP/Contents/MacOS/"
+# UI text: Korean by default, English for English-language Macs.
+cp -R Localization/*.lproj "$APP/Contents/Resources/"
+# adb is not bundled: the app finds Homebrew/Android SDK/AndroidFileSync's adb at runtime.
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleExecutable</key><string>DroidSync</string>
-  <key>CFBundleIdentifier</key><string>local.droidsync</string>
-  <key>CFBundleName</key><string>DroidSync</string>
+  <key>CFBundleDevelopmentRegion</key><string>ko</string>
+  <key>CFBundleLocalizations</key><array><string>ko</string><string>en</string></array>
+  <key>CFBundleExecutable</key><string>LimoDrop</string>
+  <key>CFBundleIdentifier</key><string>app.limodrop</string>
+  <key>CFBundleName</key><string>LimoDrop</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>$(cat version.txt)</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 EOF
 codesign --force --deep -s - "$APP"
-echo "Built $(pwd)/$APP"
+
+# DMG: the app plus an Applications shortcut to drag it onto.
+DMG="LimoDrop-$VERSION.dmg"
+STAGE=$(mktemp -d)
+cp -R "$APP" "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+rm -f "$DMG"
+hdiutil create -volname "LimoDrop $VERSION" -srcfolder "$STAGE" -format UDZO -ov "$DMG" >/dev/null
+rm -rf "$STAGE"
+echo "Built $(pwd)/$APP and $(pwd)/$DMG"

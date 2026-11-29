@@ -7,14 +7,14 @@ import UniformTypeIdentifiers
 enum Main {
     static func main() {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run(); return }
-        DroidSyncApp.main()
+        LimoDropApp.main()
     }
 }
 
-struct DroidSyncApp: App {
+struct LimoDropApp: App {
     @StateObject private var model = AppModel()
     var body: some Scene {
-        WindowGroup("DroidSync") { ContentView().environmentObject(model).frame(minWidth: 800, minHeight: 500) }
+        WindowGroup("LimoDrop") { ContentView().environmentObject(model).frame(minWidth: 800, minHeight: 500) }
     }
 }
 
@@ -91,10 +91,10 @@ final class AppModel: ObservableObject {
 
     nonisolated static func pullForDrag(_ serial: String, _ f: RemoteFile) throws -> URL {
         // shortcut: drag copies stay in the temp folder until macOS clears it.
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("DroidSync-drag/\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LimoDrop-drag/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         if let err = ADB.pull(serial, f.path, toDir: dir.path) {
-            throw NSError(domain: "DroidSync", code: 1, userInfo: [NSLocalizedDescriptionKey: err])
+            throw NSError(domain: "LimoDrop", code: 1, userInfo: [NSLocalizedDescriptionKey: err])
         }
         return dir.appendingPathComponent(f.name)
     }
@@ -102,7 +102,7 @@ final class AppModel: ObservableObject {
     /// Quick Look the full file (still available via Space / double-click).
     func preview(_ f: RemoteFile) {
         guard let serial, !f.isDir else { return }
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("DroidSync-preview")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LimoDrop-preview")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let dest = dir.appendingPathComponent(f.name)
         run("Loading preview…") { ADB.pull(serial, f.path, toDir: dir.path) } then: { self.previewURL = dest }
@@ -113,7 +113,7 @@ final class AppModel: ObservableObject {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.prompt = "Download Here"
+        panel.prompt = String(localized: "Download Here")
         guard panel.runModal() == .OK, let to = panel.url else { return }
         let items = selectedFiles
         run("Downloading \(items.count) item(s)…") {
@@ -126,7 +126,7 @@ final class AppModel: ObservableObject {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.prompt = "Upload"
+        panel.prompt = String(localized: "Upload")
         if panel.runModal() == .OK { upload(panel.urls) }
     }
 
@@ -152,8 +152,8 @@ final class AppModel: ObservableObject {
     }
 
     /// Runs `work` off the main thread; it returns an error message or nil.
-    private func run(_ label: String, _ work: @escaping () -> String?, then done: @escaping () -> Void) {
-        busy = label
+    private func run(_ label: String.LocalizationValue, _ work: @escaping () -> String?, then done: @escaping () -> Void) {
+        busy = String(localized: label)
         Task {
             let err = await bg(work)
             busy = nil
@@ -180,7 +180,7 @@ struct ContentView: View {
             List {
                 Section("Device") {
                     if model.devices.isEmpty {
-                        Text(ADB.path == nil ? "adb not found" : "Connect a phone via USB\nand enable USB debugging").foregroundStyle(.secondary)
+                        Text(ADB.path == nil ? LocalizedStringKey("adb not found") : "Connect a phone via USB\nand enable USB debugging").foregroundStyle(.secondary)
                     }
                     ForEach(model.devices) { d in
                         Button { if d.ready { model.serial = d.serial } } label: {
@@ -192,7 +192,7 @@ struct ContentView: View {
                 }
                 Section("Places") {
                     ForEach(places, id: \.0) { p in
-                        Button { model.open(deviceRoot + p.2) } label: { Label(p.0, systemImage: p.1) }.buttonStyle(.plain)
+                        Button { model.open(deviceRoot + p.2) } label: { Label(LocalizedStringKey(p.0), systemImage: p.1) }.buttonStyle(.plain)
                     }
                 }
             }
@@ -230,7 +230,7 @@ struct ContentView: View {
                 return .handled
             }
             .quickLookPreview($model.previewURL)
-            .navigationTitle(model.path.replacingOccurrences(of: deviceRoot, with: "Internal Storage"))
+            .navigationTitle(model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
             .toolbar {
                 ToolbarItemGroup(placement: .navigation) {
                     Button { model.back() } label: { Image(systemName: "chevron.left") }.disabled(!model.canGoBack)
@@ -401,7 +401,7 @@ struct FileMenu: View {
     @EnvironmentObject var model: AppModel
     let file: RemoteFile
     var body: some View {
-        Button(file.isDir ? "Open" : "Quick Look") { model.activate(file) }
+        Button(file.isDir ? LocalizedStringKey("Open") : "Quick Look") { model.activate(file) }
         Button("Download…") {
             if !model.selection.contains(file.id) { model.selection = [file.id] }
             model.download()

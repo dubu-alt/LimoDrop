@@ -36,12 +36,11 @@ struct RemoteFile: Identifiable, Hashable {
 func shq(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
 enum ADB {
-    // Prefer a system adb; fall back to the one bundled in this app or in AndroidFileSync.
+    // Prefer a system adb; fall back to the one inside AndroidFileSync.
     static let path: String? = {
         let candidates = [
             "/opt/homebrew/bin/adb", "/usr/local/bin/adb",
             NSHomeDirectory() + "/Library/Android/sdk/platform-tools/adb",
-            Bundle.main.resourceURL?.appendingPathComponent("adb").path ?? "",
             "/Applications/AndroidFileSync.app/Contents/Resources/adb",
         ]
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
@@ -58,7 +57,7 @@ enum ADB {
 
     @discardableResult
     static func run(_ args: [String], mergeStderr: Bool = true) -> (out: Data, code: Int32) {
-        guard let path else { return (Data("adb not found".utf8), -1) }
+        guard let path else { return (Data(String(localized: "adb not found").utf8), -1) }
         return spawn(path, (port.map { ["-P", $0] } ?? []) + args, mergeStderr: mergeStderr)
     }
 
