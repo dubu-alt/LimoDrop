@@ -8,6 +8,15 @@ struct Device: Hashable, Identifiable {
     var ready: Bool { state == "device" }
     /// "192.168.0.5:5555" from adb connect, or "adb-<serial>-<id>._adb-tls-connect._tcp" from mDNS.
     var wireless: Bool { serial.contains(":") || serial.contains("._adb-tls-connect.") }
+    /// Connected with "Switch to Wi-Fi" (`adb tcpip 5555`) rather than Android 11+ Wireless debugging.
+    var tcpMode: Bool { serial.hasSuffix(":5555") }
+}
+
+/// A wireless phone seen before, so it can be reconnected after the app or the Mac restarts.
+struct KnownPhone: Codable, Hashable, Identifiable {
+    var model: String
+    var address: String // "ip:5555" for Switch to Wi-Fi; "" for Wireless debugging, whose port changes each time
+    var id: String { model }
 }
 
 enum Kind { case folder, image, video, audio, other }
@@ -145,12 +154,21 @@ enum ADB {
         return r.0.hasPrefix("connected") || r.0.hasPrefix("already connected") ? nil : r.0
     }
 
-    /// Ends a wireless connection for good: a plain `adb disconnect` gets undone by adb's mDNS auto-connect,
-    /// so this also turns off the phone's Wireless debugging (Android 11+) and TCP mode (`adb tcpip`).
+    /// Wireless debugging phones come straight back over mDNS after a plain `adb disconnect` (seen within 3s),
+    /// so for those Wireless debugging is turned off on the phone. TCP-mode phones stay reachable for Reconnect.
     static func disconnect(_ serial: String) {
-        _ = shell(serial, "settings put global adb_wifi_enabled 0")
-        run(["-s", serial, "usb"])
+        if !Device(serial: serial, state: "", model: "").tcpMode { _ = shell(serial, "settings put global adb_wifi_enabled 0") }
         run(["disconnect", serial])
+    }
+
+    static func reconnect(_ p: KnownPhone) -> String? {
+        if !p.address.isEmpty {
+            return connect(p.address) == nil ? nil
+                : String(localized: "Couldn't reach the phone. If it restarted, plug it in by USB and choose Switch to Wi-Fi again.")
+        }
+        // Wireless debugging: adb connects by itself once the phone advertises it; try what's advertised now too.
+        if let svc = mdnsServices().first(where: { $0.type.hasPrefix("_adb-tls-connect") }), connect(svc.addr) == nil { return nil }
+        return String(localized: "Turn on Wireless debugging on the phone (same Wi-Fi). It connects by itself in a few seconds.")
     }
 
     /// Pairs, then connects unless adb already did it on its own over mDNS.

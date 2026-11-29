@@ -51,6 +51,15 @@ final class AppModel: ObservableObject {
     /// The side the user last picked files on, so Space previews the right files.
     enum Pane { case phone, mac }
     @Published var activePane = Pane.phone
+    /// Wireless phones seen before, kept across launches for Reconnect.
+    @Published var known: [KnownPhone] = (try? JSONDecoder().decode([KnownPhone].self, from: UserDefaults.standard.data(forKey: "knownPhones") ?? Data())) ?? [] {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(known), forKey: "knownPhones") }
+    }
+    /// Phones the user disconnected with ⓧ: not reconnected at launch until they press Reconnect.
+    @Published var heldBack = Set(UserDefaults.standard.stringArray(forKey: "heldBackPhones") ?? []) {
+        didSet { UserDefaults.standard.set(Array(heldBack), forKey: "heldBackPhones") }
+    }
+    var knownOffline: [KnownPhone] { known.filter { k in !devices.contains { $0.ready && $0.wireless && $0.model == k.model } } }
     @Published var showWireless = false
     // Mac panel: nil hides it.
     @Published var macDir: URL?
@@ -75,9 +84,16 @@ final class AppModel: ObservableObject {
     var deviceName: String { devices.first { $0.serial == serial }?.model ?? String(localized: "Phone") }
 
     func pollDevices() async {
+        // Switch to Wi-Fi phones don't come back by themselves after the Mac or adb restarts: try them once.
+        let addresses = known.filter { !heldBack.contains($0.model) }.map(\.address).filter { !$0.isEmpty }
+        Task { for a in addresses { _ = await bg { ADB.connect(a) } } }
         while !Task.isCancelled {
             let d = await bg { ADB.devices() }
             if d != devices { devices = d }
+            for w in d where w.ready && w.wireless {
+                let k = KnownPhone(model: w.model, address: w.tcpMode ? w.serial : "")
+                if !known.contains(k) { known.removeAll { $0.model == k.model }; known.append(k) }
+            }
             if serial.map({ s in !d.contains { $0.serial == s && $0.ready } }) ?? true {
                 serial = d.first(where: \.ready)?.serial
             }
@@ -335,7 +351,12 @@ final class AppModel: ObservableObject {
     func switchToWireless(_ serial: String) { run("Switching to Wi-Fi…") { ADB.switchToWireless(serial) } then: {} }
     func pair(_ addr: String, _ code: String) { run("Pairing…") { ADB.pairAndConnect(addr, code) } then: {} }
     func connect(_ addr: String) { run("Connecting…") { ADB.connect(addr) } then: {} }
-    func disconnect(_ serial: String) { Task { await bg { ADB.disconnect(serial) } } }
+    func disconnect(_ serial: String) {
+        if let d = devices.first(where: { $0.serial == serial }) { heldBack.insert(d.model) }
+        Task { await bg { ADB.disconnect(serial) } }
+    }
+    func reconnect(_ k: KnownPhone) { heldBack.remove(k.model); run("Reconnecting…") { ADB.reconnect(k) } then: {} }
+    func forget(_ k: KnownPhone) { known.removeAll { $0 == k } }
 
     /// Runs `work` off the main thread; it returns an error message or nil.
     private func run(_ label: String.LocalizationValue, _ work: @escaping () -> String?, then done: @escaping () -> Void) {
@@ -416,9 +437,8 @@ struct ContentView: View {
         NavigationSplitView {
             List {
                 Section("Device") {
-                    if model.devices.isEmpty {
-                        Text(ADB.path == nil ? LocalizedStringKey("adb not found") : "Connect a phone via USB\nand enable USB debugging").foregroundStyle(.secondary)
-                    }
+                    // How to connect is explained in the middle of the window; the sidebar only flags a missing adb.
+                    if ADB.path == nil { Text("adb not found").foregroundStyle(.red) }
                     ForEach(model.devices) { d in
                         HStack {
                             Button { if d.ready { model.serial = d.serial } } label: {
@@ -429,12 +449,22 @@ struct ContentView: View {
                             if d.wireless {
                                 Button { model.disconnect(d.serial) } label: { Image(systemName: "xmark.circle.fill") }
                                     .buttonStyle(.plain).foregroundStyle(.secondary)
-                                    .help("Disconnect and turn off Wireless debugging on the phone")
+                                    .help(d.tcpMode ? "Disconnect (you can reconnect later)" : "Disconnect and turn off Wireless debugging on the phone")
                                     .accessibilityLabel("Disconnect")
                             }
                         }
                         .fontWeight(d.serial == model.serial ? .semibold : .regular)
                         .contextMenu { if d.wireless { Button("Disconnect") { model.disconnect(d.serial) } } }
+                    }
+                    ForEach(model.knownOffline) { k in
+                        HStack {
+                            Label(k.model, systemImage: "wifi.slash").foregroundStyle(.secondary).lineLimit(1)
+                            Spacer()
+                            Button("Reconnect") { model.reconnect(k) }
+                                .buttonStyle(.borderless).controlSize(.small).fixedSize().disabled(model.busy != nil)
+                        }
+                        .help(k.address.isEmpty ? "Turn on Wireless debugging on the phone (same Wi-Fi). It connects by itself in a few seconds." : "Reconnect")
+                        .contextMenu { Button("Forget This Phone") { model.forget(k) } }
                     }
                     Button { model.showWireless = true } label: { Label("Connect Wirelessly…", systemImage: "wifi.circle") }
                         .buttonStyle(.plain).foregroundStyle(.secondary).disabled(ADB.path == nil)
@@ -484,6 +514,7 @@ struct ContentView: View {
                     ListBrowser()
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity) // keeps the header at the top when the view is short
             .overlay { if model.loading { ProgressView() } }
             .onDrop(of: [.fileURL], isTargeted: nil) { providers in
                 Task {
@@ -656,34 +687,38 @@ struct WirelessSheet: View {
                         HStack { ProgressView().controlSize(.small); Text(qrPairing ? "Pairing…" : "Waiting for the phone to scan…") }
                             .foregroundStyle(.secondary)
                     } footer: {
-                        Text("On the phone: Developer options → Wireless debugging → Pair device with QR code, then scan this code. The phone and the Mac must be on the same Wi-Fi.").foregroundStyle(.secondary)
+                        Text("On the phone: Developer options → Wireless debugging → Pair device with QR code, then scan this code. The phone and the Mac must be on the same Wi-Fi.\n\nYou only pair once. Next time, turning on Wireless debugging on the phone connects by itself.").foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 case .code:
                     Section {
-                        TextField("IP address and port", text: $pairAddr, prompt: Text(verbatim: "192.168.0.10:41234"))
-                        TextField("Pairing code", text: $code, prompt: Text(verbatim: "123456"))
+                        TextField("IP address and port", text: $pairAddr, prompt: Text("e.g. \("192.168.0.10:41234")"))
+                        TextField("Pairing code", text: $code, prompt: Text("6 digits on the phone"))
                         Button("Pair") { model.pair(pairAddr, code) }
                             .disabled(pairAddr.isEmpty || code.isEmpty || model.busy != nil)
                     } footer: {
-                        Text("On the phone: Developer options → Wireless debugging → Pair device with pairing code. The address fills in by itself when the Mac finds the phone.").foregroundStyle(.secondary)
+                        Text("On the phone: Developer options → Wireless debugging → Pair device with pairing code. The address fills in by itself when the Mac finds the phone.").foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Section {
-                        TextField("IP address and port", text: $connectAddr, prompt: Text(verbatim: "192.168.0.10:37000"))
+                        TextField("IP address and port", text: $connectAddr, prompt: Text("e.g. \("192.168.0.10:37000")"))
                         Button("Connect") { model.connect(connectAddr) }
                             .disabled(connectAddr.isEmpty || model.busy != nil)
                     } header: {
                         Text("Connect a paired phone")
                     } footer: {
-                        Text("Use the IP address and port shown at the top of Wireless debugging.").foregroundStyle(.secondary)
+                        Text("Use the IP address and port shown at the top of Wireless debugging.").foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 case .usb:
                     Section {
-                        Button("Switch to Wi-Fi") { if let d = usbPhone { model.switchToWireless(d.serial) } }
-                            .disabled(usbPhone == nil || model.busy != nil)
+                        if let d = usbPhone {
+                            Button("Switch \(d.model) to Wi-Fi") { model.switchToWireless(d.serial) }.disabled(model.busy != nil)
+                        } else {
+                            Label("No phone is connected by USB. Plug one in with USB debugging on.", systemImage: "cable.connector")
+                                .foregroundStyle(.secondary)
+                        }
                     } header: {
                         Text("Phone connected by USB")
                     } footer: {
-                        Text("Keep the phone and the Mac on the same Wi-Fi. You can unplug the cable afterwards.").foregroundStyle(.secondary)
+                        Text("Keep the phone and the Mac on the same Wi-Fi. You can unplug the cable afterwards.").foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -738,9 +773,13 @@ struct PhoneHeader: View {
         HStack(spacing: 6) {
             Image(systemName: model.devices.first { $0.serial == model.serial }?.wireless == true ? "wifi" : "iphone").foregroundStyle(Side.phone)
             Text(model.serial == nil ? String(localized: "Phone") : model.deviceName).font(.headline).fixedSize()
-            Text(model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
+            Text(model.serial == nil ? String(localized: "Not connected") : model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
                 .foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
             Spacer()
+            if model.serial != nil {
+                Text(model.selection.isEmpty ? "\(model.files.count) items" : "\(model.selection.count) selected")
+                    .foregroundStyle(.secondary).monospacedDigit().fixedSize()
+            }
             if model.macDir != nil {
                 Button { model.copyToMac() } label: { Label("Send to Mac", systemImage: "arrow.right.circle.fill") }
                     .buttonStyle(.borderless).labelStyle(.titleAndIcon).fixedSize()
@@ -983,6 +1022,8 @@ enum SelfTest {
         assert(Device(serial: "192.168.0.23:5555", state: "device", model: "x").wireless)
         assert(Device(serial: "adb-R3CX-abc._adb-tls-connect._tcp", state: "device", model: "x").wireless)
         assert(!Device(serial: "R3CX", state: "device", model: "x").wireless)
+        assert(Device(serial: "192.168.0.23:5555", state: "device", model: "x").tcpMode)
+        assert(!Device(serial: "adb-R3CX-abc._adb-tls-connect._tcp", state: "device", model: "x").tcpMode)
         let photo = RemoteFile(path: "/a.jpg", name: "a.jpg", size: 1, mtime: Date(timeIntervalSince1970: 1), isDir: false)
         let replaced = RemoteFile(path: "/a.jpg", name: "a.jpg", size: 1, mtime: Date(timeIntervalSince1970: 2), isDir: false)
         assert(ThumbnailStore.key(photo) != ThumbnailStore.key(replaced)) // a replaced photo gets a new thumbnail

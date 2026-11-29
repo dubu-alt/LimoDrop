@@ -73,7 +73,7 @@
 "Pairing Code" = "페어링 코드";
 "USB Cable" = "USB 케이블";
 "Waiting for the phone to scan…" = "폰에서 스캔하기를 기다리는 중…";
-"On the phone: Developer options → Wireless debugging → Pair device with QR code, then scan this code. The phone and the Mac must be on the same Wi-Fi." = "폰에서 개발자 옵션 → 무선 디버깅 → QR 코드로 기기 페어링을 누르고 이 코드를 스캔하세요. 폰과 Mac이 같은 Wi-Fi에 있어야 합니다.";
+"On the phone: Developer options → Wireless debugging → Pair device with QR code, then scan this code. The phone and the Mac must be on the same Wi-Fi.\n\nYou only pair once. Next time, turning on Wireless debugging on the phone connects by itself." = "폰에서 개발자 옵션 → 무선 디버깅 → QR 코드로 기기 페어링을 누르고 이 코드를 스캔하세요. 폰과 Mac이 같은 Wi-Fi에 있어야 합니다.\n\n페어링은 한 번만 하면 됩니다. 다음부터는 폰에서 무선 디버깅만 켜면 저절로 연결됩니다.";
 
 /* 정렬과 그룹 */
 "Sort and Group" = "정렬 및 그룹";
@@ -123,3 +123,18 @@
 "Phone" = "폰";
 "My Mac" = "내 Mac";
 "Send to Mac" = "Mac으로 보내기";
+
+/* 무선 다시 연결 */
+"Reconnect" = "다시 연결";
+"Reconnecting…" = "다시 연결 중…";
+"Forget This Phone" = "목록에서 지우기";
+"Disconnect (you can reconnect later)" = "연결을 끊습니다 (나중에 다시 연결할 수 있어요)";
+"Couldn't reach the phone. If it restarted, plug it in by USB and choose Switch to Wi-Fi again." = "폰에 연결할 수 없습니다. 폰을 재시작했다면 USB로 꽂고 'Wi-Fi로 전환'을 한 번 더 눌러 주세요.";
+"Turn on Wireless debugging on the phone (same Wi-Fi). It connects by itself in a few seconds." = "폰에서 무선 디버깅을 켜 주세요(같은 Wi-Fi). 몇 초 안에 저절로 연결됩니다.";
+"Not connected" = "연결 안 됨";
+"e.g. %@" = "예: %@";
+"6 digits on the phone" = "폰에 보이는 6자리";
+"Switch %@ to Wi-Fi" = "%@을(를) Wi-Fi로 전환";
+"No phone is connected by USB. Plug one in with USB debugging on." = "USB로 연결된 폰이 없습니다. USB 디버깅을 켠 폰을 케이블로 연결해 주세요.";
+"%lld items" = "%lld개 항목";
+"%lld selected" = "%lld개 선택됨";
