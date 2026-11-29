@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0](https://github.com/dubu-alt/LimoDrop/compare/v1.6.0...v1.7.0) (2026-11-29)
+
+
+### 새 기능
+
+* 자동 업데이트 ([69397e3](https://github.com/dubu-alt/LimoDrop/commit/69397e302bfd9c9729e21878a3018fe00a9a4dfb))
+
+
+### 문서
+
+* 자동 업데이트 안내와 v1.7.0 업데이트 노트 ([bea3b3e](https://github.com/dubu-alt/LimoDrop/commit/bea3b3e8cd06555e3ac6483d8da439f7205338e8))
+
 ## [1.6.0](https://github.com/dubu-alt/LimoDrop/compare/v1.5.0...v1.6.0) (2026-11-29)
 
 
