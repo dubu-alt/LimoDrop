@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.1](https://github.com/dubu-alt/LimoDrop/compare/v1.3.0...v1.3.1) (2026-11-29)
+
+
+### 버그 수정
+
+* USB로 꽂은 폰이 무선으로도 연결돼 두 번 보이던 문제 ([21c9cf5](https://github.com/dubu-alt/LimoDrop/commit/21c9cf5e7d4fe28ca2a9cc9d46a36cd7f5b7d78d))
+
+
+### 문서
+
+* USB·무선 전환 안내와 v1.3.1 업데이트 노트 ([f207085](https://github.com/dubu-alt/LimoDrop/commit/f20708529db2c130df63c8d0d46ff0fab9025fa9))
+
 ## [1.3.0](https://github.com/dubu-alt/LimoDrop/compare/v1.2.2...v1.3.0) (2026-11-29)
 
 
