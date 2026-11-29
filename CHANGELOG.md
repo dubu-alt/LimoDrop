@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.2.1](https://github.com/dubu-alt/LimoDrop/compare/v1.2.0...v1.2.1) (2026-11-29)
+
+
+### 새 기능
+
+* Finder와 같은 단축키 (⌘⌫ 삭제, ⌘R 새로고침, ⌘[ 뒤로, ⌘↑ 위로, ⌘A 모두 선택, ⇧⌘N 새 폴더) ([0a8427f](https://github.com/dubu-alt/LimoDrop/commit/0a8427f926cf3f11c9d1eac1ba6d28d7d7cfdd1d))
+
+
+### 버그 수정
+
+* 같은 이름의 파일을 묻지 않고 덮어쓰던 문제 ([0a8427f](https://github.com/dubu-alt/LimoDrop/commit/0a8427f926cf3f11c9d1eac1ba6d28d7d7cfdd1d))
+* 기기 없음 화면에 무선 연결 안내, 빈 폴더 안내 추가 ([0a8427f](https://github.com/dubu-alt/LimoDrop/commit/0a8427f926cf3f11c9d1eac1ba6d28d7d7cfdd1d))
+* 도구 막대 버튼을 VoiceOver가 이름으로 읽도록 수정 ([0a8427f](https://github.com/dubu-alt/LimoDrop/commit/0a8427f926cf3f11c9d1eac1ba6d28d7d7cfdd1d))
+* 사이드바에 현재 위치를 표시하고 줄 전체를 눌러도 열리도록 수정 ([0a8427f](https://github.com/dubu-alt/LimoDrop/commit/0a8427f926cf3f11c9d1eac1ba6d28d7d7cfdd1d))
+
+
+### 성능 개선
+
+* 무선 연결 창의 QR 코드를 한 번만 생성 ([0a8427f](https://github.com/dubu-alt/LimoDrop/commit/0a8427f926cf3f11c9d1eac1ba6d28d7d7cfdd1d))
+
+
+### 문서
+
+* 덮어쓰기 확인·단축키 안내와 v1.2.1 업데이트 노트 ([893ce90](https://github.com/dubu-alt/LimoDrop/commit/893ce9018db615a7d0036bd27ddc3ff5d435bea6))
+
+
+### 기타
+
+* 검수 수정을 v1.2.1로 릴리즈 ([644e9fd](https://github.com/dubu-alt/LimoDrop/commit/644e9fd0d21ef87ac40daffe075fb47c08d5d6d3))
+
 ## [1.2.0](https://github.com/dubu-alt/LimoDrop/compare/v1.1.1...v1.2.0) (2026-11-29)
 
 
