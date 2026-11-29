@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- README banner. Render: Chrome --headless --window-size=1600,520 --screenshot -->
+<html><head><meta charset="utf-8"><style>
+  @font-face { font-family: Italiana; src: url(fonts/Italiana-Regular.ttf); }
+  @font-face { font-family: Jura; src: url(fonts/Jura-Light.ttf); }
+  html, body { margin: 0; width: 1600px; height: 520px; background: transparent; }
+  .plate {
+    position: absolute; inset: 0; border-radius: 32px; overflow: hidden;
+    background:
+      radial-gradient(900px 520px at 18% 0%, rgba(255,255,255,0.09), rgba(255,255,255,0) 70%),
+      linear-gradient(180deg, #1E2635 0%, #111620 58%, #090B10 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.07);
+  }
+  .icon { position: absolute; left: 70px; top: 50px; width: 420px; height: 420px; }
+  .copy { position: absolute; left: 520px; top: 0; bottom: 0; right: 90px;
+          display: flex; flex-direction: column; justify-content: center; }
+  .mark { font-family: Italiana; font-size: 156px; line-height: 1; color: #EEF1F6;
+          letter-spacing: 0.035em; white-space: nowrap; }
+  .one { display: inline-block; width: 0.22em; height: 1em; vertical-align: baseline; margin: 0 0.012em; }
+  .one svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  .ko { margin-top: 26px; font-family: "Apple SD Gothic Neo"; font-weight: 300; font-size: 31px;
+        letter-spacing: 0.06em; color: #B4BCC9; }
+  .rule { margin: 34px 0 20px; height: 1px; width: 100%;
+          background: linear-gradient(90deg, rgba(255,255,255,0.22), rgba(255,255,255,0)); }
+  .en { font-family: Jura; font-size: 17px; letter-spacing: 0.34em; color: #7F8A9C; white-space: nowrap; }
+</style></head>
+<body>
+  <div class="plate">
+    <img class="icon" src="icon.png" alt="">
+    <div class="copy">
+      <div class="mark">L<span class="one"><svg viewBox="0 0 22 100" preserveAspectRatio="xMidYMax meet">
+          <!-- a stem with a small flag: an i that can also be read as a 1 -->
+          <path d="M11 100 V48.8 L5.6 54.2" fill="none" stroke="#EEF1F6" stroke-width="2.9" stroke-linecap="butt" stroke-linejoin="miter"/>
+          <!-- the drop is its dot -->
+          <defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BEBAA"/><stop offset="1" stop-color="#1C9A52"/></linearGradient></defs>
+          <path d="M11 22.5 C14.3 27.6 17.2 31 17.2 34.8 A6.2 6.2 0 0 1 4.8 34.8 C4.8 31 7.7 27.6 11 22.5 Z" fill="url(#d)"/>
+        </svg></span>moDrop</div>
+      <div class="ko">폰과 Mac 사이, 파일을 태워 나르는 리무진</div>
+      <div class="rule"></div>
+      <div class="en">ANDROID ⇄ MAC · INSTANT THUMBNAILS · DRAG &amp; DROP</div>
+    </div>
+  </div>
+</body></html>

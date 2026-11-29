@@ -12,6 +12,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/"
 # UI text: Korean by default, English for English-language Macs.
 cp -R Localization/*.lproj "$APP/Contents/Resources/"
+# App icon: made from docs/brand/icon.svg (see docs/brand).
+cp Assets/AppIcon.icns "$APP/Contents/Resources/"
 # adb is not bundled: the app finds Homebrew/Android SDK/AndroidFileSync's adb at runtime.
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -19,6 +21,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <plist version="1.0"><dict>
   <key>CFBundleDevelopmentRegion</key><string>ko</string>
   <key>CFBundleLocalizations</key><array><string>ko</string><string>en</string></array>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>LimoDrop</string>
   <key>CFBundleIdentifier</key><string>app.limodrop</string>
   <key>CFBundleName</key><string>LimoDrop</string>
