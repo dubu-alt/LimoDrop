@@ -47,6 +47,10 @@ final class AppModel: ObservableObject {
     @Published var error: String?
     @Published var grid = true
     @Published var previewURL: URL?
+    @Published var previewItems: [URL] = []
+    /// The side the user last picked files on, so Space previews the right files.
+    enum Pane { case phone, mac }
+    @Published var activePane = Pane.phone
     @Published var showWireless = false
     // Mac panel: nil hides it.
     @Published var macDir: URL?
@@ -60,6 +64,15 @@ final class AppModel: ObservableObject {
     private var history: [String] = []
 
     var selectedFiles: [RemoteFile] { files.filter { selection.contains($0.id) } }
+
+    init() {
+        // Full-size copies from last time (previews, drags, drops) aren't needed any more.
+        for d in ["LimoDrop-preview", "LimoDrop-drag", "LimoDrop-drop"] {
+            try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent(d))
+        }
+    }
+
+    var deviceName: String { devices.first { $0.serial == serial }?.model ?? String(localized: "Phone") }
 
     func pollDevices() async {
         while !Task.isCancelled {
@@ -90,14 +103,14 @@ final class AppModel: ObservableObject {
         loading = true
         Task {
             let (f, err) = await bg { ADB.list(serial, dir) }
-            guard dir == path else { return } // user navigated away meanwhile
+            guard dir == path, serial == self.serial else { return } // user moved on meanwhile
             files = f
             error = err
             loading = false
         }
     }
 
-    func activate(_ f: RemoteFile) { f.isDir ? open(f.path) : preview(f) }
+    func activate(_ f: RemoteFile) { f.isDir ? open(f.path) : preview([f]) }
 
     /// Drag-out to Finder: a file promise that pulls from the phone only when dropped.
     func dragProvider(_ f: RemoteFile) -> NSItemProvider {
@@ -126,13 +139,39 @@ final class AppModel: ObservableObject {
         return dir.appendingPathComponent(f.name)
     }
 
-    /// Quick Look the full file (still available via Space / double-click).
-    func preview(_ f: RemoteFile) {
-        guard let serial, !f.isDir else { return }
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LimoDrop-preview")
+    /// Space: Quick Look the files selected on the side last used. ←/→ page through them, as in Finder.
+    func previewSelection() -> Bool {
+        if activePane == .mac {
+            let urls = macFiles.filter { macSelection.contains($0) && !$0.hasDirectoryPath }
+            guard let first = urls.first else { return false }
+            previewItems = urls
+            previewURL = first
+            return true
+        }
+        let items = selectedFiles.filter { !$0.isDir }
+        guard !items.isEmpty else { return false }
+        preview(items)
+        return true
+    }
+
+    nonisolated static let previewRoot = FileManager.default.temporaryDirectory.appendingPathComponent("LimoDrop-preview")
+
+    /// Pulls phone files in full and opens them in Quick Look.
+    func preview(_ files: [RemoteFile]) {
+        guard let serial, !files.isEmpty else { return }
+        // shortcut: at most 20 per preview since each is pulled in full; raise it if people preview more at once.
+        let items = Array(files.prefix(20))
+        // A fresh folder each time: a reused path can show Quick Look's cached old image, and old copies pile up.
+        try? FileManager.default.removeItem(at: Self.previewRoot)
+        let dir = Self.previewRoot.appendingPathComponent(UUID().uuidString)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let dest = dir.appendingPathComponent(f.name)
-        run("Loading preview…") { ADB.pull(serial, f.path, toDir: dir.path) } then: { self.previewURL = dest }
+        run("Loading preview…") {
+            for f in items { if let err = ADB.pull(serial, f.path, toDir: dir.path) { return err } }
+            return nil
+        } then: {
+            self.previewItems = items.map { dir.appendingPathComponent($0.name) }
+            self.previewURL = self.previewItems.first
+        }
     }
 
     func download() {
@@ -153,6 +192,9 @@ final class AppModel: ObservableObject {
         ask(clashes) { replace in
             let items = replace ? all : all.filter { !clashes.contains($0.name) }
             guard !items.isEmpty else { return }
+            if replace { // like Finder: replaced files go to the Trash
+                for n in clashes { try? FileManager.default.trashItem(at: dir.appendingPathComponent(n), resultingItemURL: nil) }
+            }
             self.run("Downloading \(items.count) item(s)…") {
                 for f in items { if let err = ADB.pull(serial, f.path, toDir: dir.path) { return err } }
                 return nil
@@ -397,12 +439,14 @@ struct ContentView: View {
                     Button { model.showWireless = true } label: { Label("Connect Wirelessly…", systemImage: "wifi.circle") }
                         .buttonStyle(.plain).foregroundStyle(.secondary).disabled(ADB.path == nil)
                 }
-                Section("Places") {
+                Section {
                     ForEach(places, id: \.0) { p in
                         SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
                     }
+                } header: {
+                    Label(model.serial == nil ? String(localized: "Phone") : model.deviceName, systemImage: "iphone").foregroundStyle(Side.phone)
                 }
-                Section("Mac") {
+                Section {
                     ForEach(macPlaces, id: \.0) { p in
                         SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: model.macDir == p.2) { model.openMac(p.2) }
                     }
@@ -413,11 +457,16 @@ struct ContentView: View {
                                 .buttonStyle(.plain).foregroundStyle(.secondary).help("Eject").accessibilityLabel("Eject")
                         }
                     }
+                } header: {
+                    Label("My Mac", systemImage: "laptopcomputer").foregroundStyle(Side.mac)
                 }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             HSplitView {
+            VStack(spacing: 0) {
+            PhoneHeader()
+            Divider()
             Group {
                 if model.serial == nil {
                     ContentUnavailableView {
@@ -447,6 +496,7 @@ struct ContentView: View {
                 }
                 return true
             }
+            }
             .frame(minWidth: 320, maxWidth: .infinity)
             if model.macDir != nil { MacPane().frame(minWidth: 280, idealWidth: 380, maxWidth: .infinity) }
             }
@@ -455,13 +505,9 @@ struct ContentView: View {
                     HStack { ProgressView().controlSize(.small); Text(b) }.padding(8).background(.regularMaterial, in: Capsule()).padding()
                 }
             }
-            .onKeyPress(.space) {
-                guard let f = model.selectedFiles.first, !f.isDir else { return .ignored }
-                model.preview(f)
-                return .handled
-            }
-            .quickLookPreview($model.previewURL)
-            .navigationTitle(model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
+            .onKeyPress(.space) { model.previewSelection() ? .handled : .ignored }
+            .quickLookPreview($model.previewURL, in: model.previewItems)
+            .navigationTitle("LimoDrop")
             .toolbar {
                 ToolbarItemGroup(placement: .navigation) {
                     Button("Back", systemImage: "chevron.left") { model.back() }.disabled(!model.canGoBack)
@@ -494,10 +540,6 @@ struct ContentView: View {
                     Button("Delete", systemImage: "trash") { confirmDelete = true }.help("Delete")
                         .disabled(model.selection.isEmpty).keyboardShortcut(.delete, modifiers: .command)
                     Button("Refresh", systemImage: "arrow.clockwise") { model.load() }.help("Refresh").keyboardShortcut("r")
-                    if model.macDir != nil {
-                        Button("Copy to Mac Panel", systemImage: "arrow.right.doc.on.clipboard") { model.copyToMac() }.help("Copy to Mac Panel")
-                            .disabled(model.selection.isEmpty)
-                    }
                     Button(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel", systemImage: "sidebar.right") {
                         model.macDir == nil ? model.openMac(macPlaces[0].2) : (model.macDir = nil)
                     }.help(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel")
@@ -683,6 +725,33 @@ struct WirelessSheet: View {
 
 /// Files in a Mac folder or external drive. Drop phone items here to copy them in; drag these onto the
 /// phone side (or press Send to Phone) to upload.
+/// Each side keeps one color everywhere: green for the phone, blue for the Mac.
+enum Side {
+    static let phone = Color(red: 0.11, green: 0.60, blue: 0.32)
+    static let mac = Color.blue
+}
+
+/// Says which phone and folder the left side shows, and sends picked files to the Mac panel.
+struct PhoneHeader: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: model.devices.first { $0.serial == model.serial }?.wireless == true ? "wifi" : "iphone").foregroundStyle(Side.phone)
+            Text(model.serial == nil ? String(localized: "Phone") : model.deviceName).font(.headline).fixedSize()
+            Text(model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
+                .foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+            Spacer()
+            if model.macDir != nil {
+                Button { model.copyToMac() } label: { Label("Send to Mac", systemImage: "arrow.right.circle.fill") }
+                    .buttonStyle(.borderless).labelStyle(.titleAndIcon).fixedSize()
+                    .disabled(model.selection.isEmpty)
+            }
+        }
+        .padding(8)
+        .background(Side.phone.opacity(0.10))
+    }
+}
+
 struct MacPane: View {
     @EnvironmentObject var model: AppModel
     @State private var targeted = false
@@ -693,15 +762,19 @@ struct MacPane: View {
             HStack(spacing: 6) {
                 Button { model.openMac(dir.deletingLastPathComponent()) } label: { Image(systemName: "arrow.up") }
                     .disabled(dir.path == "/").help("Up")
-                Image(systemName: dir.path.hasPrefix("/Volumes/") ? "externaldrive.fill" : "laptopcomputer").foregroundStyle(.secondary)
-                Text(FileManager.default.displayName(atPath: dir.path)).font(.headline).lineLimit(1)
+                let onDrive = dir.path.hasPrefix("/Volumes/")
+                Image(systemName: onDrive ? "externaldrive.fill" : "laptopcomputer").foregroundStyle(Side.mac)
+                Text(onDrive ? LocalizedStringKey(FileManager.default.displayName(atPath: dir.pathComponents.prefix(3).joined(separator: "/"))) : "My Mac")
+                    .font(.headline).fixedSize()
+                Text(FileManager.default.displayName(atPath: dir.path)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Button { model.upload(Array(model.macSelection)) } label: { Label("Send to Phone", systemImage: "arrow.left.doc.on.clipboard") }
-                    .disabled(model.macSelection.isEmpty || model.serial == nil)
+                Button { model.upload(Array(model.macSelection)) } label: { Label("Send to Phone", systemImage: "arrow.left.circle.fill") }
+                    .fixedSize().disabled(model.macSelection.isEmpty || model.serial == nil)
                 Button { model.loadMac() } label: { Image(systemName: "arrow.clockwise") }.help("Refresh")
             }
             .buttonStyle(.borderless)
             .padding(8)
+            .background(Side.mac.opacity(0.10))
             Divider()
             List(model.macFiles, id: \.self, selection: $model.macSelection) { u in
                 HStack {
@@ -712,10 +785,8 @@ struct MacPane: View {
                         Text(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)).foregroundStyle(.secondary)
                     }
                 }
-                .contentShape(Rectangle())
-                // The row's drag handler swallows List's own double-click, so catch it here too.
-                .simultaneousGesture(TapGesture(count: 2).onEnded { model.openOnMac(u) })
-                .onDrag { NSItemProvider(contentsOf: u) ?? NSItemProvider() }
+                // draggable, not onDrag/tap gestures: those swallow List's own click-to-select and double-click.
+                .draggable(u)
             }
             .contextMenu(forSelectionType: URL.self) { urls in
                 Button("Send to Phone") { model.upload(Array(urls)) }.disabled(model.serial == nil)
@@ -725,6 +796,7 @@ struct MacPane: View {
             }
             .overlay { if targeted { RoundedRectangle(cornerRadius: 6).stroke(Color.accentColor, lineWidth: 3).padding(2) } }
             .onDrop(of: [.fileURL, .folder, .data], isTargeted: $targeted) { model.receiveOnMac($0); return true }
+            .onChange(of: model.macSelection) { _, sel in if !sel.isEmpty { model.activePane = .mac } }
         }
     }
 }
@@ -736,7 +808,7 @@ struct ThumbView: View {
 
     var body: some View {
         Group {
-            if let img = store.images[file.path] {
+            if let img = store.images[ThumbnailStore.key(file)] {
                 Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: size > 40 ? 6 : 3))
                     .overlay {
@@ -837,10 +909,11 @@ extension View {
     /// Click selects, ⌘-click toggles, double-click opens, right-click menu, drag out to Finder.
     func fileItem(_ f: RemoteFile, model: AppModel) -> some View {
         contentShape(Rectangle())
-            .onTapGesture { model.selection = [f.id] }
+            .onTapGesture { model.selection = [f.id]; model.activePane = .phone }
             // SwiftUI matches ⌘ on the click itself (reading NSEvent flags later misses it).
             .highPriorityGesture(TapGesture().modifiers(.command).onEnded {
                 if model.selection.contains(f.id) { model.selection.remove(f.id) } else { model.selection.insert(f.id) }
+                model.activePane = .phone
             })
             .simultaneousGesture(TapGesture(count: 2).onEnded { model.activate(f) })
             .contextMenu { FileMenu(file: f) }
@@ -910,6 +983,9 @@ enum SelfTest {
         assert(Device(serial: "192.168.0.23:5555", state: "device", model: "x").wireless)
         assert(Device(serial: "adb-R3CX-abc._adb-tls-connect._tcp", state: "device", model: "x").wireless)
         assert(!Device(serial: "R3CX", state: "device", model: "x").wireless)
+        let photo = RemoteFile(path: "/a.jpg", name: "a.jpg", size: 1, mtime: Date(timeIntervalSince1970: 1), isDir: false)
+        let replaced = RemoteFile(path: "/a.jpg", name: "a.jpg", size: 1, mtime: Date(timeIntervalSince1970: 2), isDir: false)
+        assert(ThumbnailStore.key(photo) != ThumbnailStore.key(replaced)) // a replaced photo gets a new thumbnail
         assert(QRPairing().payload.hasPrefix("WIFI:T:ADB;S:limodrop-") && QRPairing().image != nil)
 
         let day: TimeInterval = 86_400, t0 = Date(timeIntervalSince1970: 1_700_000_000)

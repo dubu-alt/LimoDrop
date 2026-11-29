@@ -32,16 +32,19 @@ final class ThumbnailStore: ObservableObject {
         queue.addOperation(op)
     }
 
+    /// Path plus size and date: a file replaced under the same name gets a fresh thumbnail.
+    nonisolated static func key(_ f: RemoteFile) -> String { "\(f.path)|\(f.size)|\(f.mtime.timeIntervalSince1970)" }
+
     func request(_ f: RemoteFile) {
-        guard f.kind == .image || f.kind == .video, images[f.path] == nil,
-              let indexOp, requested.insert(f.path).inserted else { return }
+        let key = Self.key(f)
+        guard f.kind == .image || f.kind == .video, images[key] == nil,
+              let indexOp, requested.insert(key).inserted else { return }
         let serial = serial, index = index
-        let key = Insecure.MD5.hash(data: Data("\(serial)|\(f.path)|\(f.size)|\(f.mtime.timeIntervalSince1970)".utf8))
-            .map { String(format: "%02x", $0) }.joined()
-        let cacheURL = Self.cacheDir.appendingPathComponent(key + ".jpg")
+        let hash = Insecure.MD5.hash(data: Data("\(serial)|\(key)".utf8)).map { String(format: "%02x", $0) }.joined()
+        let cacheURL = Self.cacheDir.appendingPathComponent(hash + ".jpg")
         let op = BlockOperation { [weak self] in
             guard let img = Self.load(f, serial: serial, uri: index.map[f.path], cacheURL: cacheURL) else { return }
-            DispatchQueue.main.async { self?.images[f.path] = img }
+            DispatchQueue.main.async { self?.images[key] = img }
         }
         op.addDependency(indexOp)
         queue.addOperation(op)

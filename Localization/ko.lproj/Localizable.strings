@@ -1,7 +1,7 @@
 /* 기본 언어: 한국어. 키는 코드에 쓰인 영어 문구다. */
 
 /* 사이드바 */
-"Device" = "기기";
+"Device" = "연결된 폰";
 "Places" = "위치";
 "adb not found" = "adb를 찾을 수 없습니다";
 "Connect a phone via USB\nand enable USB debugging" = "USB로 폰을 연결하고\nUSB 디버깅을 켜 주세요";
@@ -118,3 +118,8 @@
 "Plug in an Android phone with USB debugging on, or connect it over Wi-Fi." = "USB 디버깅을 켠 안드로이드 폰을 연결하거나, Wi-Fi로 무선 연결하세요.";
 "Empty folder" = "빈 폴더";
 "Drop files here to upload them to the phone." = "여기에 파일을 끌어다 놓으면 폰으로 올라갑니다.";
+
+/* 폰과 Mac 구분 */
+"Phone" = "폰";
+"My Mac" = "내 Mac";
+"Send to Mac" = "Mac으로 보내기";
