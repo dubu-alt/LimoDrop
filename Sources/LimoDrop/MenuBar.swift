@@ -28,6 +28,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         usb = USBWatcher { [weak self] in self?.model.usbPlugged() }
         model.onPlug = { [weak self] d in self?.plugged(d) }
         Task { await model.pollDevices() }
+        Task { // once at launch, then daily while LimoDrop waits in the menu bar
+            try? await Task.sleep(for: .seconds(5))
+            while true {
+                if model.autoUpdate { await checkForUpdates(manual: false) }
+                try? await Task.sleep(for: .seconds(86_400))
+            }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -58,13 +65,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
+    // MARK: Updates
+
+    private var pendingUpdate: Updater.Release?
+
+    func checkForUpdates(manual: Bool) async {
+        guard let rel = await Updater.latest() else {
+            if manual { alert(String(localized: "Couldn't check for updates."), String(localized: "Check the internet connection and try again.")) }
+            return
+        }
+        guard Updater.isNewer(rel.version, than: Updater.current) else {
+            if manual { alert(String(localized: "LimoDrop is up to date."), String(localized: "Version \(Updater.current)")) }
+            return
+        }
+        if manual || (NSApp.isActive && model.windowShown) { askToUpdate(rel); return }
+        pendingUpdate = rel // in the menu bar: a notification, so no dialog pops up out of nowhere
+        notify(String(localized: "LimoDrop \(rel.version) is available"), String(localized: "Click to update."), id: "update")
+    }
+
+    func askToUpdate(_ rel: Updater.Release) {
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = String(localized: "LimoDrop \(rel.version) is available")
+        a.informativeText = String(localized: "You have \(Updater.current). LimoDrop downloads the update, replaces itself and opens again.")
+        a.addButton(withTitle: String(localized: "Update"))
+        a.addButton(withTitle: String(localized: "Later"))
+        a.addButton(withTitle: String(localized: "What's New"))
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            model.busy = String(localized: "Downloading the update…")
+            Task {
+                let err = await Updater.install(rel)
+                model.busy = nil
+                if let err { alert(String(localized: "Couldn't update"), err) } else { NSApp.terminate(nil) }
+            }
+        case .alertThirdButtonReturn: NSWorkspace.shared.open(rel.page)
+        default: break
+        }
+    }
+
+    private func alert(_ title: String, _ text: String) {
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = text
+        a.runModal()
+    }
+
     /// macOS asks once whether LimoDrop may show notifications.
-    private func notify(_ title: String, _ body: String, serial: String? = nil) {
+    private func notify(_ title: String, _ body: String, serial: String? = nil, id: String = "plug") {
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
         if let serial { c.userInfo = ["serial": serial] }
-        let req = UNNotificationRequest(identifier: "plug", content: c, trigger: nil) // a newer one replaces the last
+        let req = UNNotificationRequest(identifier: id, content: c, trigger: nil) // a newer one replaces the last
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { ok, _ in if ok { center.add(req) } }
     }
@@ -72,7 +126,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler done: @escaping () -> Void) {
         let serial = response.notification.request.content.userInfo["serial"] as? String
+        let isUpdate = response.notification.request.identifier == "update"
         Task { @MainActor in
+            if isUpdate, let rel = pendingUpdate { askToUpdate(rel); done(); return }
             if let serial, model.devices.contains(where: { $0.serial == serial && $0.ready }) { model.serial = serial }
             showMain()
             done()
@@ -148,6 +204,9 @@ struct MenuContent: View {
             ForEach(PlugAction.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
         }
         Toggle("Open at Login (in the Menu Bar)", isOn: $model.openAtLogin)
+        Divider()
+        Button("Check for Updates…") { Task { await delegate.checkForUpdates(manual: true) } }
+        Toggle("Check for Updates Automatically", isOn: $model.autoUpdate)
         Divider()
         Button("Quit LimoDrop") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }

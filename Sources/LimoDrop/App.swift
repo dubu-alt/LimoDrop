@@ -16,6 +16,9 @@ struct LimoDropApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     var body: some Scene {
         Window("LimoDrop", id: "main") { ContentView().environmentObject(delegate.model).frame(minWidth: 800, minHeight: 500) }
+        .commands {
+            CommandGroup(after: .appInfo) { Button("Check for Updates…") { Task { await delegate.checkForUpdates(manual: true) } } }
+        }
         MenuBarExtra { MenuContent(delegate: delegate).environmentObject(delegate.model) } label: { MenuIcon(delegate: delegate) }
     }
 }
@@ -76,6 +79,9 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(plugAction.rawValue, forKey: "plugAction") }
     }
     @Published var openAtLogin = LoginItem.isOn { didSet { LoginItem.set(openAtLogin) } }
+    @Published var autoUpdate = UserDefaults.standard.object(forKey: "autoUpdate") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(autoUpdate, forKey: "autoUpdate") }
+    }
     var windowShown = false
     /// Started at login: the window closes as it first appears (the app was launched hidden, so it never flashes).
     var startHidden = false
@@ -1333,6 +1339,11 @@ enum SelfTest {
         assert(Device(serial: "192.168.0.23:5555", state: "device", model: "x").wireless)
         assert(Device(serial: "adb-R3CX-abc._adb-tls-connect._tcp", state: "device", model: "x").wireless)
         assert(!Device(serial: "R3CX", state: "device", model: "x").wireless)
+        assert(Updater.isNewer("1.10.0", than: "1.9.2") && Updater.isNewer("1.6.1", than: "1.6") && !Updater.isNewer("1.6.0", than: "1.6.0"))
+        assert(!Updater.isNewer("1.5.9", than: "1.6.0"))
+        let rel = Updater.parse(Data(#"{"tag_name":"v1.7.0","html_url":"https://github.com/dubu-alt/LimoDrop/releases/tag/v1.7.0","assets":[{"browser_download_url":"https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.0/LimoDrop-1.7.0.dmg"}]}"#.utf8))
+        assert(rel?.version == "1.7.0" && rel?.dmg.lastPathComponent == "LimoDrop-1.7.0.dmg")
+        assert(Updater.parse(Data(#"{"tag_name":"v9","html_url":"https://x","assets":[{"browser_download_url":"https://evil.example/LimoDrop.dmg"}]}"#.utf8)) == nil)
         let usbOff = Device(serial: "R3CX", state: "unauthorized", model: "R3CX"), usbOn = Device(serial: "R3CX", state: "device", model: "SM S931N")
         let wifi = Device(serial: "192.168.0.23:5555", state: "device", model: "SM S931N")
         assert(Device.plugged(old: [], new: [usbOff]) == [usbOff])          // plugged in, not allowed yet

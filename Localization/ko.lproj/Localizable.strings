@@ -200,3 +200,24 @@
 "Tap Allow on the phone (tick “Always allow from this computer” to skip this next time)." = "폰에서 허용을 누르세요. ‘이 컴퓨터에서 항상 허용’을 켜 두면 다음부터는 묻지 않습니다.";
 "%@ connected" = "%@ 연결됨";
 "Click to open it in LimoDrop." = "누르면 LimoDrop에서 엽니다.";
+
+/* 업데이트 */
+"Check for Updates…" = "업데이트 확인…";
+"Check for Updates Automatically" = "자동으로 업데이트 확인";
+"Couldn't check for updates." = "업데이트를 확인하지 못했습니다.";
+"Check the internet connection and try again." = "인터넷 연결을 확인하고 다시 시도하세요.";
+"LimoDrop is up to date." = "최신 버전입니다.";
+"Version %@" = "버전 %@";
+"LimoDrop %@ is available" = "LimoDrop %@이 나왔습니다";
+"Click to update." = "누르면 업데이트합니다.";
+"You have %@. LimoDrop downloads the update, replaces itself and opens again." = "지금은 %@입니다. 업데이트를 내려받아 바꾼 뒤 다시 엽니다.";
+"Update" = "업데이트";
+"Later" = "나중에";
+"What's New" = "새로운 점 보기";
+"Downloading the update…" = "업데이트 내려받는 중…";
+"Couldn't update" = "업데이트하지 못했습니다";
+"LimoDrop can't replace itself where it is. Move it to the Applications folder, or download the update from the release page." = "지금 위치에서는 LimoDrop을 바꿀 수 없습니다. 응용 프로그램 폴더로 옮기거나, 릴리즈 페이지에서 직접 내려받으세요.";
+"Couldn't download the update." = "업데이트를 내려받지 못했습니다.";
+"Couldn't open the update." = "업데이트 파일을 열지 못했습니다.";
+"The downloaded update didn't check out, so nothing was changed." = "내려받은 업데이트를 확인할 수 없어 아무것도 바꾸지 않았습니다.";
+"Couldn't copy the update." = "업데이트를 복사하지 못했습니다.";
