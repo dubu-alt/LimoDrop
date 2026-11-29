@@ -133,8 +133,11 @@ enum ADB {
     }
 
     static func remove(_ serial: String, _ paths: [String]) -> String? {
-        let r = shell(serial, "rm -rf " + paths.map(shq).joined(separator: " "))
-        return r.1 == 0 ? nil : r.0
+        for start in stride(from: 0, to: paths.count, by: 100) { // keeps the command line short
+            let r = shell(serial, "rm -rf " + paths[start..<min(start + 100, paths.count)].map(shq).joined(separator: " "))
+            if r.1 != 0 { return r.0 }
+        }
+        return nil
     }
 
     static func mkdir(_ serial: String, _ path: String) -> String? {

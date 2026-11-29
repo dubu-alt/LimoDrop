@@ -3,7 +3,8 @@ import Foundation
 
 /// The phone-side trash: deleted items are moved (instantly, same storage) into
 /// `LimoDrop 휴지통/<epoch>_<id>/<name>`, next to a `.origin` file holding where they came from.
-/// A `.nomedia` file keeps them out of the gallery. Entries older than 30 days are emptied for good.
+/// A `.nomedia` file keeps them out of the gallery: Android's storage layer updates the gallery itself when a file
+/// moves in or out, so no rescan is needed. Entries older than 30 days are emptied for good.
 struct TrashItem: Identifiable, Hashable {
     let id: String, origin: String, size: Int64, isDir: Bool, trashedAt: Date
     var name: String { (origin as NSString).lastPathComponent }
@@ -20,13 +21,12 @@ extension ADB {
     /// Moves items into the trash and drops them from the gallery. Returns an error message or nil.
     static func trash(_ serial: String, _ paths: [String]) -> String? {
         let now = Int(Date().timeIntervalSince1970)
-        // shortcut: 100 items per shell call keeps the command short; raise it if large batches feel slow.
+        // 100 items per shell call keeps the command line short.
         for (n, chunk) in stride(from: 0, to: paths.count, by: 100).map({ Array(paths[$0..<min($0 + 100, paths.count)]) }).enumerated() {
             var cmd = "T=\(shq(trashDir)); mkdir -p \"$T\" && touch \"$T/.nomedia\""
             for (i, p) in chunk.enumerated() {
                 let entry = "$T/\(now)_\(n)x\(i)\(Int.random(in: 1000...9999))"
                 cmd += " && mkdir \"\(entry)\" && printf '%s' \(shq(p)) > \"\(entry)/.origin\" && mv \(shq(p)) \"\(entry)/\""
-                cmd += " && content call --uri content://media --method scan_file --arg \(shq(p)) >/dev/null 2>&1"
             }
             let r = shell(serial, cmd + " && echo OK")
             if !r.0.hasSuffix("OK\n") { return r.0.isEmpty ? String(localized: "Couldn't move to the trash.") : r.0 }
@@ -56,8 +56,7 @@ extension ADB {
         for t in items {
             let entry = "\"$T\"/\(shq(t.id))"
             cmd += "; if [ -e \(shq(t.origin)) ]; then taken=\"$taken\\n\(t.name)\"; else mkdir -p \(shq(t.folder))"
-                + " && mv \(entry)/\(shq(t.name)) \(shq(t.origin)) && rm -rf \(entry)"
-                + " && content call --uri content://media --method scan_file --arg \(shq(t.origin)) >/dev/null 2>&1; fi"
+                + " && mv \(entry)/\(shq(t.name)) \(shq(t.origin)) && rm -rf \(entry); fi"
         }
         let out = shell(serial, cmd + "; printf '%b' \"$taken\"").0.trimmingCharacters(in: .whitespacesAndNewlines)
         return out.isEmpty ? nil : String(localized: "Something with the same name is already there, so these stayed in the trash:") + "\n" + out
@@ -71,6 +70,15 @@ extension ADB {
     static func expireTrash(_ serial: String) {
         let cutoff = Int(Date().timeIntervalSince1970) - trashDays * 86_400
         _ = shell(serial, "cd \(shq(trashDir)) 2>/dev/null || exit 0; for d in */; do t=${d%%_*}; [ \"$t\" -lt \(cutoff) ] 2>/dev/null && rm -rf \"$d\"; done")
+    }
+
+    /// Every file in the phone's storage, skipping hidden folders, Android/ (app data) and the trash.
+    static func allFiles(_ serial: String) -> [RemoteFile] {
+        let cmd = "cd \(shq(deviceRoot)) && find . \\( -path '*/.*' -o -path ./Android -o -path \(shq("./" + (trashDir as NSString).lastPathComponent)) \\) -prune"
+            + " -o -type f -exec stat -c '%s|%Y|%F|%n' {} +"
+        return parseStat(shell(serial, cmd).0, dir: deviceRoot).map {
+            RemoteFile(path: $0.path, name: ($0.name as NSString).lastPathComponent, size: $0.size, mtime: $0.mtime, isDir: false)
+        }
     }
 
     /// MD5 of files in one phone folder, computed on the phone so only the hashes cross the cable.
@@ -90,28 +98,60 @@ extension ADB {
     }
 }
 
-/// Finds which phone photos and videos already sit, byte for byte, in a Mac folder or drive.
+/// Finds which phone photos and videos already sit, byte for byte, in a Mac folder or drive, under any name.
 enum BackupCheck {
     struct Result { var backedUp: [RemoteFile] = [], differs: [RemoteFile] = [], missing: [RemoteFile] = [] }
+    struct Entry { let url: URL, size: Int64, mtime: Double }
+    /// Set by the sheet when it closes, so a long check stops reading the drive.
+    final class Stop: @unchecked Sendable { var on = false }
 
-    /// Every file under `dir` (subfolders too) by name. Names are NFC, since Finder often stores Korean as NFD.
-    static func index(_ dir: URL) -> [String: [(url: URL, size: Int64)]] {
-        var map: [String: [(url: URL, size: Int64)]] = [:]
-        let keys: [URLResourceKey] = [.fileSizeKey, .isRegularFileKey]
+    static let cacheFile = ThumbnailStore.cacheDir.deletingLastPathComponent().appendingPathComponent("md5.json")
+
+    /// Sorts phone files into backed up (the same bytes are somewhere under `dir`, matched by size and then MD5,
+    /// whatever the name or folder), differs (a same-named file is there, but edited or converted) and missing.
+    static func compare(_ media: [RemoteFile], in dir: URL, cacheFile: URL = cacheFile, stop: Stop = Stop(),
+                        phoneMD5: ([String]) -> [String: String], progress: (Int, Int) -> Void = { _, _ in }) -> Result {
+        var bySize: [Int64: [Entry]] = [:], names = Set<String>()
+        let keys: [URLResourceKey] = [.fileSizeKey, .isRegularFileKey, .contentModificationDateKey]
         let walker = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles, .skipsPackageDescendants])
-        while let u = walker?.nextObject() as? URL {
-            guard let v = try? u.resourceValues(forKeys: Set(keys)), v.isRegularFile == true, let size = v.fileSize else { continue }
-            map[u.lastPathComponent.precomposedStringWithCanonicalMapping, default: []].append((u, Int64(size)))
+        while !stop.on, let u = walker?.nextObject() as? URL {
+            guard let v = try? u.resourceValues(forKeys: Set(keys)), v.isRegularFile == true, let size = v.fileSize, size > 0 else { continue }
+            bySize[Int64(size), default: []].append(Entry(url: u, size: Int64(size), mtime: v.contentModificationDate?.timeIntervalSince1970 ?? 0))
+            names.insert(u.lastPathComponent.precomposedStringWithCanonicalMapping) // Finder often stores Korean as NFD
         }
-        return map
+        // shortcut: the cache only grows (one line per hashed Mac file); prune it if it ever gets large.
+        var cache = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: cacheFile))) ?? [:]
+        defer {
+            try? FileManager.default.createDirectory(at: cacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? JSONEncoder().encode(cache).write(to: cacheFile, options: .atomic)
+        }
+        var r = Result()
+        func leave(_ f: RemoteFile) {
+            if names.contains(f.name.precomposedStringWithCanonicalMapping) { r.differs.append(f) } else { r.missing.append(f) }
+        }
+        let pairs = media.compactMap { f in bySize[f.size].map { (f, $0) } }
+        let paired = Set(pairs.map(\.0.id))
+        media.filter { !paired.contains($0.id) }.forEach(leave)
+        var done = 0
+        for start in stride(from: 0, to: pairs.count, by: 20) where !stop.on {
+            let chunk = pairs[start..<min(start + 20, pairs.count)]
+            let sums = phoneMD5(chunk.map(\.0.path))
+            for (f, entries) in chunk {
+                if let h = sums[f.path], entries.contains(where: { md5(of: $0, cache: &cache) == h }) { r.backedUp.append(f) } else { leave(f) }
+                done += 1
+                progress(done, pairs.count)
+            }
+        }
+        return r
     }
 
-    /// Mac files with the same name and size as each phone file.
-    static func candidates(_ files: [RemoteFile], _ index: [String: [(url: URL, size: Int64)]]) -> [(RemoteFile, [URL])] {
-        files.compactMap { f in
-            let same = (index[f.name.precomposedStringWithCanonicalMapping] ?? []).filter { $0.size == f.size }.map(\.url)
-            return same.isEmpty ? nil : (f, same)
-        }
+    /// MD5 of a Mac file, remembered by path, size and modification time so a second check skips the reading.
+    static func md5(of e: Entry, cache: inout [String: String]) -> String? {
+        let key = "\(e.url.path)|\(e.size)|\(e.mtime)"
+        if let h = cache[key] { return h }
+        let h = md5(of: e.url)
+        cache[key] = h
+        return h
     }
 
     static func md5(of url: URL) -> String? {

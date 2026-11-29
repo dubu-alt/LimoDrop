@@ -71,6 +71,17 @@ final class AppModel: ObservableObject {
     var knownOffline: [KnownPhone] { known.filter { k in !devices.contains { $0.ready && $0.model == k.model } } }
     @Published var showWireless = false
     @Published var showBackupCheck = false
+    /// The Mac folder last checked against; plugging in its drive checks again.
+    @Published var backupFolder = UserDefaults.standard.string(forKey: "backupFolder") {
+        didSet { UserDefaults.standard.set(backupFolder, forKey: "backupFolder") }
+    }
+    @Published var autoBackupCheck = UserDefaults.standard.object(forKey: "autoBackupCheck") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(autoBackupCheck, forKey: "autoBackupCheck") }
+    }
+    /// Backed-up photos newer than this many days stay on the phone (0 = off).
+    @Published var keepRecentDays = UserDefaults.standard.integer(forKey: "keepRecentDays") {
+        didSet { UserDefaults.standard.set(keepRecentDays, forKey: "keepRecentDays") }
+    }
     // Mac panel: nil hides it.
     @Published var macDir: URL?
     @Published var macFiles: [URL] = []
@@ -390,31 +401,35 @@ final class AppModel: ObservableObject {
         run("Emptying the trash…") { ADB.emptyTrash(serial, items) } then: { self.loadTrash() }
     }
 
-    /// Compares the phone's photos and videos here (or the selected ones) with the Mac panel's folder,
-    /// subfolders included: same name and size first, then the same content by MD5.
-    func checkBackup(progress: @escaping (String) -> Void) async -> BackupCheck.Result {
+    /// Compares the phone's photos and videos (all of them, or the ones here or selected) with the Mac panel's
+    /// folder and its subfolders, by content.
+    func checkBackup(wholePhone: Bool, stop: BackupCheck.Stop, progress: @escaping (String) -> Void) async -> BackupCheck.Result {
         guard let serial, let macDir else { return .init() }
-        let dir = path
-        let media = (selection.isEmpty ? files : selectedFiles).filter { $0.kind == .image || $0.kind == .video }
-        progress(String(localized: "Looking through the Mac folder…"))
-        let index = await bg { BackupCheck.index(macDir) }
-        let pairs = BackupCheck.candidates(media, index)
-        var r = BackupCheck.Result()
-        let paired = Set(pairs.map(\.0.id))
-        r.missing = media.filter { !paired.contains($0.id) }
-        var done = 0
-        for start in stride(from: 0, to: pairs.count, by: 20) {
-            let chunk = Array(pairs[start..<min(start + 20, pairs.count)])
-            let names = chunk.map(\.0.name)
-            let onPhone = await bg { ADB.md5(serial, dir: dir, names: names) }
-            for (f, urls) in chunk {
-                let onMac = await bg { urls.compactMap(BackupCheck.md5(of:)) }
-                if let h = onPhone[f.name], onMac.contains(h) { r.backedUp.append(f) } else { r.differs.append(f) }
-                done += 1
-                progress(String(localized: "Comparing contents… \(done)/\(pairs.count)"))
+        backupFolder = macDir.path
+        let here = selection.isEmpty ? files : selectedFiles
+        let report: (String) -> Void = { s in DispatchQueue.main.async { progress(s) } }
+        return await bg {
+            report(String(localized: "Listing photos and videos on the phone…"))
+            let media = (wholePhone ? ADB.allFiles(serial) : here).filter { $0.kind == .image || $0.kind == .video }
+            report(String(localized: "Looking through the Mac folder…"))
+            return BackupCheck.compare(media, in: macDir, stop: stop, phoneMD5: { ADB.md5(serial, dir: "/", names: $0) }) { done, total in
+                report(String(localized: "Comparing contents… \(done)/\(total)"))
             }
         }
-        return r
+    }
+
+    /// The backup folder's drive was plugged in: open it and check again.
+    func driveMounted(_ volume: URL) {
+        guard autoBackupCheck, serial != nil, !showBackupCheck, let f = backupFolder,
+              f == volume.path || f.hasPrefix(volume.path + "/"), FileManager.default.fileExists(atPath: f) else { return }
+        openMac(URL(fileURLWithPath: f))
+        showBackupCheck = true
+    }
+
+    /// Deletes for good the trash entries that came from `origins`, e.g. files a backup check just cleaned up.
+    func emptyTrash(from origins: Set<String>, then done: @escaping () -> Void) {
+        guard let serial else { return }
+        run("Emptying the trash…", { ADB.emptyTrash(serial, ADB.trashItems(serial).filter { origins.contains($0.origin) }) }, then: done)
     }
 
     func mkdir(_ name: String) {
@@ -658,7 +673,10 @@ struct ContentView: View {
         }
         .task { await model.pollDevices() }
         .onAppear { model.loadVolumes() }
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in model.loadVolumes() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { n in
+            model.loadVolumes()
+            if let v = n.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL { model.driveMounted(v) }
+        }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in model.loadVolumes() }
         .sheet(isPresented: $model.showWireless) { WirelessSheet(model: model).environmentObject(model) }
         .confirmationDialog("Move \(model.selection.count) item(s) to the LimoDrop trash on the phone?",
@@ -867,7 +885,7 @@ struct PhoneHeader: View {
             if model.macDir != nil && model.serial != nil && !model.showTrash {
                 Button { model.showBackupCheck = true } label: { Label("Check Backup…", systemImage: "checkmark.shield") }
                     .buttonStyle(.borderless).labelStyle(.titleAndIcon).fixedSize()
-                    .help("Find photos and videos here that are already copied to the Mac panel's folder")
+                    .help("Find photos and videos on the phone that are already copied to the Mac panel's folder")
             }
             if model.macDir != nil && !model.showTrash {
                 Button { model.copyToMac() } label: { Label("Send to Mac", systemImage: "arrow.right.circle.fill") }
@@ -923,57 +941,111 @@ struct TrashView: View {
     }
 }
 
-/// Finds photos and videos on the phone that are already, byte for byte, in the Mac panel's folder,
-/// and moves those phone copies to the trash.
+/// Finds photos and videos on the phone that are already, byte for byte, in the Mac panel's folder (under any
+/// name or subfolder), moves those phone copies to the trash, and offers to free the space at once.
 struct BackupCheckSheet: View {
     @EnvironmentObject var model: AppModel
+    @State private var wholePhone = true
     @State private var status = ""
     @State private var result: BackupCheck.Result?
+    @State private var stop = BackupCheck.Stop()
+    @State private var moved: [RemoteFile]?
 
     func size(_ fs: [RemoteFile]) -> String { ByteCountFormatter.string(fromByteCount: fs.reduce(0) { $0 + $1.size }, countStyle: .file) }
+
+    /// Backed-up files to clean up, minus the recent ones kept on the phone.
+    var toMove: [RemoteFile] {
+        guard let r = result else { return [] }
+        guard model.keepRecentDays > 0 else { return r.backedUp }
+        let cutoff = Date.now.addingTimeInterval(-Double(model.keepRecentDays) * 86_400)
+        return r.backedUp.filter { $0.mtime < cutoff }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Check Backup").font(.title2.bold())
-            Grid(alignment: .leading, verticalSpacing: 4) {
-                GridRow {
-                    Label(model.deviceName, systemImage: "iphone").foregroundStyle(Side.phone)
-                    Text(model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage"))
-                         + (model.selection.isEmpty ? "" : " · " + String(localized: "\(model.selection.count) selected")))
-                }
-                GridRow {
-                    Label("My Mac", systemImage: "laptopcomputer").foregroundStyle(Side.mac)
-                    Text((model.macDir?.path ?? "") + " " + String(localized: "(and subfolders)"))
-                }
-            }
-            .font(.callout).lineLimit(1).truncationMode(.middle)
-            Divider()
-            if let r = result {
-                ResultRow(icon: "checkmark.circle.fill", color: .green, title: "Backed up: \(r.backedUp.count) · \(size(r.backedUp))",
-                          note: "Same name, size and content on the Mac.", files: r.backedUp)
-                ResultRow(icon: "exclamationmark.triangle.fill", color: .orange, title: "Different content: \(r.differs.count)",
-                          note: "Same name and size, but the content differs. Left alone.", files: r.differs)
-                ResultRow(icon: "xmark.circle", color: .secondary, title: "Not on the Mac: \(r.missing.count)",
-                          note: "Left alone.", files: r.missing)
-                Spacer()
-                HStack {
-                    Spacer()
-                    Button("Close") { model.showBackupCheck = false }.keyboardShortcut(.cancelAction)
-                    Button("Move \(r.backedUp.count) to Trash") {
-                        model.moveToTrash(r.backedUp) { model.showBackupCheck = false }
-                    }
-                    .keyboardShortcut(.defaultAction).disabled(r.backedUp.isEmpty || model.busy != nil)
-                }
-                Text("They stay in the phone's LimoDrop trash for 30 days, so you can restore them.").font(.caption).foregroundStyle(.secondary)
-            } else {
-                HStack { ProgressView().controlSize(.small); Text(status) }
-                Spacer()
-                HStack { Spacer(); Button("Cancel") { model.showBackupCheck = false }.keyboardShortcut(.cancelAction) }
-            }
+            if let moved { cleanedUp(moved) } else { checking }
         }
         .padding(20)
-        .frame(width: 520, height: 460)
-        .task { result = await model.checkBackup { status = $0 } }
+        .frame(width: 540, height: 470) // fits a small window
+        .task(id: wholePhone) {
+            stop.on = true // a check for the other choice
+            let s = BackupCheck.Stop()
+            stop = s
+            result = nil
+            let r = await model.checkBackup(wholePhone: wholePhone, stop: s) { status = $0 }
+            if !Task.isCancelled { result = r }
+        }
+        .onDisappear { stop.on = true }
+    }
+
+    @ViewBuilder var checking: some View {
+        Grid(alignment: .leading, verticalSpacing: 6) {
+            GridRow {
+                Label(model.deviceName, systemImage: "iphone").foregroundStyle(Side.phone)
+                Picker("", selection: $wholePhone) {
+                    Text("All photos and videos").tag(true)
+                    Text(model.selection.isEmpty ? String(localized: "This folder") : String(localized: "\(model.selection.count) selected")).tag(false)
+                }
+                .labelsHidden().pickerStyle(.segmented).fixedSize()
+                .help(model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
+            }
+            GridRow {
+                Label("My Mac", systemImage: "laptopcomputer").foregroundStyle(Side.mac)
+                Text((model.macDir?.path ?? "") + " " + String(localized: "(and subfolders)")).lineLimit(1).truncationMode(.middle)
+            }
+        }
+        .font(.callout)
+        Divider()
+        if let r = result {
+            let ids = Set(toMove.map(\.id))
+            ScrollView { VStack(alignment: .leading, spacing: 12) { // opened lists scroll instead of pushing the buttons off
+            ResultRow(icon: "checkmark.circle.fill", color: .green, title: "Backed up: \(toMove.count) · \(size(toMove))",
+                      note: "The same content is on the Mac, even under another name or folder.", files: toMove)
+            if toMove.count < r.backedUp.count {
+                ResultRow(icon: "clock", color: .blue, title: "Kept on the phone: \(r.backedUp.count - toMove.count)",
+                          note: "Backed up, but from the last \(model.keepRecentDays) days.", files: r.backedUp.filter { !ids.contains($0.id) })
+            }
+            ResultRow(icon: "exclamationmark.triangle.fill", color: .orange, title: "Different content: \(r.differs.count)",
+                      note: "A file with this name is on the Mac, but its content differs (edited or converted). Left alone.", files: r.differs)
+            ResultRow(icon: "xmark.circle", color: .secondary, title: "Not on the Mac: \(r.missing.count)", note: "Left alone.", files: r.missing)
+            }.frame(maxWidth: .infinity, alignment: .leading) }
+        } else {
+            HStack { ProgressView().controlSize(.small); Text(status) }
+            Spacer()
+        }
+        Picker("Keep recent ones on the phone:", selection: $model.keepRecentDays) {
+            Text("Off").tag(0)
+            ForEach([7, 30, 90], id: \.self) { Text("\($0) days").tag($0) }
+        }
+        .fixedSize()
+        if model.macDir?.path.hasPrefix("/Volumes/") == true {
+            Toggle("Check again when this drive is plugged in", isOn: $model.autoBackupCheck)
+        }
+        HStack {
+            Spacer()
+            Button(result == nil ? LocalizedStringKey("Cancel") : "Close") { model.showBackupCheck = false }.keyboardShortcut(.cancelAction)
+            Button("Move \(toMove.count) to Trash") {
+                let m = toMove
+                model.moveToTrash(m) { moved = m }
+            }
+            .keyboardShortcut(.defaultAction).disabled(toMove.isEmpty || model.busy != nil)
+        }
+        Text("They stay in the phone's LimoDrop trash for 30 days, so you can restore them.").font(.caption).foregroundStyle(.secondary)
+    }
+
+    /// After the move: the copies are verified on the Mac, so offer to free the phone's space now.
+    @ViewBuilder func cleanedUp(_ m: [RemoteFile]) -> some View {
+        Label("Moved \(m.count) item(s) to the LimoDrop trash.", systemImage: "checkmark.circle.fill").font(.headline).foregroundStyle(.green)
+        Text("They're backed up on the Mac, so you can also delete them from the trash now and free \(size(m)) on the phone. Otherwise they're deleted in 30 days.")
+            .fixedSize(horizontal: false, vertical: true)
+        Spacer()
+        HStack {
+            Spacer()
+            Button("Keep for 30 Days") { model.showBackupCheck = false }.keyboardShortcut(.cancelAction)
+            Button("Delete Now", role: .destructive) { model.emptyTrash(from: Set(m.map(\.path))) { model.showBackupCheck = false } }
+                .disabled(model.busy != nil)
+        }
     }
 
     struct ResultRow: View {
@@ -1236,16 +1308,28 @@ enum SelfTest {
         assert(tr[0].path == ADB.trashDir + "/1795936228_0x01234/a|b.jpg")
         let sums = ADB.parseMD5("764efa883dda1e11db47671c4a3bbd9e  md5test.txt\nmd5sum: x: No such file\n")
         assert(sums == ["md5test.txt": "764efa883dda1e11db47671c4a3bbd9e"])
-        let nfd = "야구.jpg".decomposedStringWithCanonicalMapping // how Finder may store it
-        let pf = [RemoteFile(path: "/p/야구.jpg", name: "야구.jpg", size: 5, mtime: .now, isDir: false),
-                  RemoteFile(path: "/p/b.jpg", name: "b.jpg", size: 5, mtime: .now, isDir: false)]
-        let idx: [String: [(url: URL, size: Int64)]] = [nfd.precomposedStringWithCanonicalMapping: [(URL(fileURLWithPath: "/m/" + nfd), 5)],
-                                                        "b.jpg": [(URL(fileURLWithPath: "/m/b.jpg"), 6)]]
-        let cands = BackupCheck.candidates(pf, idx)
-        assert(cands.count == 1 && cands[0].0.name == "야구.jpg") // b.jpg differs in size
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("limodrop-md5-test")
         try? Data("hi\n".utf8).write(to: tmp)
         assert(BackupCheck.md5(of: tmp) == "764efa883dda1e11db47671c4a3bbd9e") // same as the phone's md5sum
+        // Backup check: matched by content whatever the name or folder; a same name with other bytes "differs".
+        let mac = FileManager.default.temporaryDirectory.appendingPathComponent("limodrop-backup-test")
+        try? FileManager.default.removeItem(at: mac)
+        try? FileManager.default.createDirectory(at: mac.appendingPathComponent("2024/여행"), withIntermediateDirectories: true)
+        try? Data("hi\n".utf8).write(to: mac.appendingPathComponent("2024/여행/renamed.jpg"))
+        try? Data("yo\n".utf8).write(to: mac.appendingPathComponent("야구.jpg".decomposedStringWithCanonicalMapping)) // NFD, as Finder may store it
+        let phone = [RemoteFile(path: "/p/IMG_1.jpg", name: "IMG_1.jpg", size: 3, mtime: .now, isDir: false),
+                     RemoteFile(path: "/p/야구.jpg", name: "야구.jpg", size: 3, mtime: .now, isDir: false),
+                     RemoteFile(path: "/p/gone.jpg", name: "gone.jpg", size: 99, mtime: .now, isDir: false)]
+        let phoneSums = ["/p/IMG_1.jpg": "764efa883dda1e11db47671c4a3bbd9e", "/p/야구.jpg": "00000000000000000000000000000000"]
+        let cacheFile = mac.appendingPathComponent(".cache/md5.json")
+        let bc = BackupCheck.compare(phone, in: mac, cacheFile: cacheFile) { paths in phoneSums.filter { paths.contains($0.key) } }
+        assert(bc.backedUp.map(\.name) == ["IMG_1.jpg"] && bc.differs.map(\.name) == ["야구.jpg"] && bc.missing.map(\.name) == ["gone.jpg"])
+        let cached = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: cacheFile))) ?? [:]
+        assert(cached.values.contains("764efa883dda1e11db47671c4a3bbd9e")) // the second check won't read the file again
+        let stopped = BackupCheck.Stop()
+        stopped.on = true
+        assert(BackupCheck.compare(phone, in: mac, cacheFile: cacheFile, stop: stopped) { _ in phoneSums }.backedUp.isEmpty)
+        try? FileManager.default.removeItem(at: mac)
         assert(QRPairing().payload.hasPrefix("WIFI:T:ADB;S:limodrop-") && QRPairing().image != nil)
 
         let day: TimeInterval = 86_400, t0 = Date(timeIntervalSince1970: 1_700_000_000)
