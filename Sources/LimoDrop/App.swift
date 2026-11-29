@@ -53,6 +53,9 @@ final class AppModel: ObservableObject {
     @Published var macFiles: [URL] = []
     @Published var macSelection = Set<URL>()
     @Published var volumes: [URL] = []
+    /// A copy that would replace same-named items; waits for Replace / Skip / Cancel.
+    @Published var conflict: Conflict?
+    struct Conflict { let names: [String]; let resolve: (_ replace: Bool) -> Void }
     let thumbs = ThumbnailStore()
     private var history: [String] = []
 
@@ -145,11 +148,21 @@ final class AppModel: ObservableObject {
     /// Pulls the selected phone files into a Mac folder (or a drive), then hands over the new URLs.
     func download(to dir: URL, then done: @escaping ([URL]) -> Void) {
         guard let serial, !selection.isEmpty else { return }
-        let items = selectedFiles
-        run("Downloading \(items.count) item(s)…") {
-            for f in items { if let err = ADB.pull(serial, f.path, toDir: dir.path) { return err } }
-            return nil
-        } then: { done(items.map { dir.appendingPathComponent($0.name) }) }
+        let all = selectedFiles
+        let clashes = all.filter { FileManager.default.fileExists(atPath: dir.appendingPathComponent($0.name).path) }.map(\.name)
+        ask(clashes) { replace in
+            let items = replace ? all : all.filter { !clashes.contains($0.name) }
+            guard !items.isEmpty else { return }
+            self.run("Downloading \(items.count) item(s)…") {
+                for f in items { if let err = ADB.pull(serial, f.path, toDir: dir.path) { return err } }
+                return nil
+            } then: { done(items.map { dir.appendingPathComponent($0.name) }) }
+        }
+    }
+
+    /// Runs `go` at once when nothing clashes, otherwise after the user picks Replace or Skip.
+    private func ask(_ clashes: [String], _ go: @escaping (_ replace: Bool) -> Void) {
+        if clashes.isEmpty { go(true) } else { conflict = Conflict(names: clashes, resolve: go) }
     }
 
     // Mac side: home folders and external drives, shown next to the phone.
@@ -189,36 +202,54 @@ final class AppModel: ObservableObject {
     }
 
     /// Something dropped on the Mac panel: phone items arrive as file promises, Finder items as file URLs.
+    /// Phone items don't carry their name until pulled, so everything is fetched first, then checked for clashes.
     func receiveOnMac(_ providers: [NSItemProvider]) {
         guard let dir = macDir else { return }
         busy = String(localized: "Copying \(providers.count) item(s) to the Mac…")
         Task {
-            var failure: String?
+            var items: [URL] = []
             for p in providers {
-                do { try await Self.save(p, into: dir) } catch { failure = error.localizedDescription }
+                do { if let u = try await Self.fetch(p) { items.append(u) } } catch let e { self.error = e.localizedDescription }
             }
             busy = nil
-            if let failure { error = failure }
-            loadMac()
+            items.removeAll { $0.deletingLastPathComponent().standardizedFileURL == dir.standardizedFileURL } // dropped on its own folder
+            let fm = FileManager.default
+            let clashes = items.map(\.lastPathComponent).filter { fm.fileExists(atPath: dir.appendingPathComponent($0).path) }
+            ask(clashes) { replace in
+                for u in items where replace || !clashes.contains(u.lastPathComponent) {
+                    let dest = dir.appendingPathComponent(u.lastPathComponent)
+                    do {
+                        if fm.fileExists(atPath: dest.path) { try fm.trashItem(at: dest, resultingItemURL: nil) } // Trash, not delete
+                        if u.path.hasPrefix(Self.staging.path) { try fm.moveItem(at: u, to: dest) } else { try fm.copyItem(at: u, to: dest) }
+                    } catch let e { self.error = e.localizedDescription }
+                }
+                self.loadMac()
+            }
         }
     }
 
-    nonisolated static func save(_ p: NSItemProvider, into dir: URL) async throws {
+    // shortcut: skipped or cancelled drops stay here until macOS clears the temp folder.
+    nonisolated static let staging = FileManager.default.temporaryDirectory.appendingPathComponent("LimoDrop-drop")
+
+    /// A local file for a dropped item: a Finder item as it is, a phone item pulled into `staging`.
+    nonisolated static func fetch(_ p: NSItemProvider) async throws -> URL? {
         if p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-            guard let data = try await p.loadItem(forTypeIdentifier: UTType.fileURL.identifier) as? Data,
-                  let src = URL(dataRepresentation: data, relativeTo: nil),
-                  src.deletingLastPathComponent().standardizedFileURL != dir.standardizedFileURL else { return }
-            try FileManager.default.copyItem(at: src, to: dir.appendingPathComponent(src.lastPathComponent))
-            return
+            let data = try await p.loadItem(forTypeIdentifier: UTType.fileURL.identifier) as? Data
+            return data.flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
         }
         let type = p.hasItemConformingToTypeIdentifier(UTType.folder.identifier) ? UTType.folder : .data
         let name = p.suggestedName
-        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+        return try await withCheckedThrowingContinuation { (c: CheckedContinuation<URL?, Error>) in
             _ = p.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, err in
                 guard let url else { return c.resume(throwing: err ?? CocoaError(.fileReadUnknown)) }
-                // The pulled copy is deleted after this returns, so move it into place.
-                do { try FileManager.default.moveItem(at: url, to: dir.appendingPathComponent(name ?? url.lastPathComponent)); c.resume() }
-                catch { c.resume(throwing: error) }
+                // The provider deletes its copy after this returns, so keep our own.
+                let keep = staging.appendingPathComponent(UUID().uuidString)
+                do {
+                    try FileManager.default.createDirectory(at: keep, withIntermediateDirectories: true)
+                    let dest = keep.appendingPathComponent(name ?? url.lastPathComponent)
+                    try FileManager.default.moveItem(at: url, to: dest)
+                    c.resume(returning: dest)
+                } catch { c.resume(throwing: error) }
             }
         }
     }
@@ -231,13 +262,19 @@ final class AppModel: ObservableObject {
         if panel.runModal() == .OK { upload(panel.urls) }
     }
 
-    func upload(_ urls: [URL]) {
-        guard let serial, !urls.isEmpty else { return }
+    func upload(_ all: [URL]) {
+        guard let serial, !all.isEmpty else { return }
         let dir = path
-        run("Uploading \(urls.count) item(s)…") {
-            for u in urls { if let err = ADB.push(serial, u, toDir: dir) { return err } }
-            return nil
-        } then: { self.load() }
+        let onPhone = Set(files.map(\.name))
+        let clashes = all.map { $0.lastPathComponent.precomposedStringWithCanonicalMapping }.filter(onPhone.contains)
+        ask(clashes) { replace in
+            let urls = replace ? all : all.filter { !clashes.contains($0.lastPathComponent.precomposedStringWithCanonicalMapping) }
+            guard !urls.isEmpty else { return }
+            self.run("Uploading \(urls.count) item(s)…") {
+                for u in urls { if let err = ADB.push(serial, u, toDir: dir) { return err } }
+                return nil
+            } then: { self.load() }
+        }
     }
 
     func deleteSelected() {
@@ -344,10 +381,10 @@ struct ContentView: View {
                         HStack {
                             Button { if d.ready { model.serial = d.serial } } label: {
                                 Label(d.ready ? d.model : "\(d.model) (\(d.state))", systemImage: d.wireless ? "wifi" : "iphone")
+                                    .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             if d.wireless {
-                                Spacer()
                                 Button { model.disconnect(d.serial) } label: { Image(systemName: "xmark.circle.fill") }
                                     .buttonStyle(.plain).foregroundStyle(.secondary)
                                     .help("Disconnect and turn off Wireless debugging on the phone")
@@ -362,21 +399,16 @@ struct ContentView: View {
                 }
                 Section("Places") {
                     ForEach(places, id: \.0) { p in
-                        Button { model.open(deviceRoot + p.2) } label: { Label(LocalizedStringKey(p.0), systemImage: p.1) }.buttonStyle(.plain)
+                        SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
                     }
                 }
                 Section("Mac") {
                     ForEach(macPlaces, id: \.0) { p in
-                        Button { model.openMac(p.2) } label: { Label(LocalizedStringKey(p.0), systemImage: p.1) }.buttonStyle(.plain)
+                        SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: model.macDir == p.2) { model.openMac(p.2) }
                     }
                     ForEach(model.volumes, id: \.self) { v in
-                        HStack {
-                            Button { model.openMac(v) } label: {
-                                Label((try? v.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName) ?? v.lastPathComponent,
-                                      systemImage: "externaldrive.fill")
-                            }
-                            .buttonStyle(.plain)
-                            Spacer()
+                        SidebarRow(title: LocalizedStringKey((try? v.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName) ?? v.lastPathComponent),
+                                   icon: "externaldrive.fill", current: model.macDir == v) { model.openMac(v) } trailing: {
                             Button { model.eject(v) } label: { Image(systemName: "eject.fill") }
                                 .buttonStyle(.plain).foregroundStyle(.secondary).help("Eject").accessibilityLabel("Eject")
                         }
@@ -388,7 +420,15 @@ struct ContentView: View {
             HSplitView {
             Group {
                 if model.serial == nil {
-                    ContentUnavailableView("No device", systemImage: "cable.connector", description: Text("Plug in an Android phone with USB debugging on."))
+                    ContentUnavailableView {
+                        Label("No device", systemImage: "cable.connector")
+                    } description: {
+                        Text("Plug in an Android phone with USB debugging on, or connect it over Wi-Fi.")
+                    } actions: {
+                        Button("Connect Wirelessly…") { model.showWireless = true }.disabled(ADB.path == nil)
+                    }
+                } else if !model.loading && model.files.isEmpty && model.error == nil {
+                    ContentUnavailableView("Empty folder", systemImage: "folder", description: Text("Drop files here to upload them to the phone."))
                 } else if model.grid {
                     GridBrowser()
                 } else {
@@ -424,14 +464,15 @@ struct ContentView: View {
             .navigationTitle(model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
             .toolbar {
                 ToolbarItemGroup(placement: .navigation) {
-                    Button { model.back() } label: { Image(systemName: "chevron.left") }.disabled(!model.canGoBack)
-                    Button { model.up() } label: { Image(systemName: "arrow.up") }
+                    Button("Back", systemImage: "chevron.left") { model.back() }.disabled(!model.canGoBack)
+                        .keyboardShortcut("[")
+                    Button("Up", systemImage: "arrow.up") { model.up() }.keyboardShortcut(.upArrow)
                 }
                 ToolbarItemGroup {
                     Picker("View", selection: $model.grid) {
-                        Image(systemName: "square.grid.2x2").tag(true)
-                        Image(systemName: "list.bullet").tag(false)
-                    }.pickerStyle(.segmented)
+                        Label("Grid", systemImage: "square.grid.2x2").tag(true)
+                        Label("List", systemImage: "list.bullet").tag(false)
+                    }.pickerStyle(.segmented).labelStyle(.iconOnly)
                     Menu {
                         Picker("Sort By", selection: $model.sort) {
                             ForEach(SortKey.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
@@ -443,21 +484,22 @@ struct ContentView: View {
                         Picker("Group By", selection: $model.group) {
                             ForEach(GroupKey.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
                         }.pickerStyle(.inline)
-                    } label: { Image(systemName: "arrow.up.arrow.down") }
+                    } label: { Label("Sort and Group", systemImage: "arrow.up.arrow.down") }
                     .help("Sort and Group")
-                    Button { askFolder = true } label: { Image(systemName: "folder.badge.plus") }.help("New Folder")
-                    Button { model.chooseUpload() } label: { Image(systemName: "square.and.arrow.up") }.help("Upload to phone")
-                    Button { model.download() } label: { Image(systemName: "square.and.arrow.down") }.help("Download to Mac")
+                    Button("New Folder", systemImage: "folder.badge.plus") { askFolder = true }.help("New Folder")
+                        .keyboardShortcut("n", modifiers: [.command, .shift])
+                    Button("Upload to phone", systemImage: "square.and.arrow.up") { model.chooseUpload() }.help("Upload to phone")
+                    Button("Download to Mac", systemImage: "square.and.arrow.down") { model.download() }.help("Download to Mac")
                         .disabled(model.selection.isEmpty)
-                    Button { confirmDelete = true } label: { Image(systemName: "trash") }.help("Delete")
-                        .disabled(model.selection.isEmpty)
-                    Button { model.load() } label: { Image(systemName: "arrow.clockwise") }.help("Refresh")
+                    Button("Delete", systemImage: "trash") { confirmDelete = true }.help("Delete")
+                        .disabled(model.selection.isEmpty).keyboardShortcut(.delete, modifiers: .command)
+                    Button("Refresh", systemImage: "arrow.clockwise") { model.load() }.help("Refresh").keyboardShortcut("r")
                     if model.macDir != nil {
-                        Button { model.copyToMac() } label: { Image(systemName: "arrow.right.doc.on.clipboard") }.help("Copy to Mac Panel")
+                        Button("Copy to Mac Panel", systemImage: "arrow.right.doc.on.clipboard") { model.copyToMac() }.help("Copy to Mac Panel")
                             .disabled(model.selection.isEmpty)
                     }
-                    Button { model.macDir == nil ? model.openMac(macPlaces[0].2) : (model.macDir = nil) } label: {
-                        Image(systemName: "sidebar.right")
+                    Button(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel", systemImage: "sidebar.right") {
+                        model.macDir == nil ? model.openMac(macPlaces[0].2) : (model.macDir = nil)
                     }.help(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel")
                 }
             }
@@ -479,18 +521,59 @@ struct ContentView: View {
         .alert("Error", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK") {}
         } message: { Text(model.error ?? "") }
+        .confirmationDialog("\(model.conflict?.names.count ?? 0) item(s) with the same name already exist. Replace them?",
+                            isPresented: Binding(get: { model.conflict != nil }, set: { if !$0 { model.conflict = nil } }),
+                            presenting: model.conflict) { c in
+            Button("Replace", role: .destructive) { c.resolve(true) }
+            Button("Skip") { c.resolve(false) }
+            Button("Cancel", role: .cancel) {}
+        } message: { c in Text(c.names.prefix(5).joined(separator: "\n") + (c.names.count > 5 ? "\n…" : "")) }
+    }
+}
+
+/// A sidebar entry: the whole row is clickable and the current place is highlighted.
+struct SidebarRow<Trailing: View>: View {
+    let title: LocalizedStringKey, icon: String, current: Bool, action: () -> Void
+    @ViewBuilder var trailing: Trailing
+    var body: some View {
+        HStack {
+            Button(action: action) {
+                Label(title, systemImage: icon).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            trailing
+        }
+        .fontWeight(current ? .semibold : .regular)
+        .listRowBackground(current ? RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.18)).padding(.horizontal, 10) : nil)
+        .accessibilityAddTraits(current ? .isSelected : [])
+    }
+}
+
+extension SidebarRow where Trailing == EmptyView {
+    init(title: LocalizedStringKey, icon: String, current: Bool, action: @escaping () -> Void) {
+        self.init(title: title, icon: icon, current: current, action: action) { EmptyView() }
     }
 }
 
 /// Pairing by QR code works like Android Studio's: the phone scans a Wi-Fi-style code, then advertises a
 /// pairing service with that name over mDNS, and the Mac pairs with it using the code's password.
 struct QRPairing {
-    let name = "limodrop-" + QRPairing.random(6)
-    let password = QRPairing.random(10)
+    let name: String
+    let password: String
     var payload: String { "WIFI:T:ADB;S:\(name);P:\(password);;" }
     static func random(_ n: Int) -> String { String((0..<n).map { _ in "abcdefghjkmnpqrstuvwxyz23456789".randomElement()! }) }
 
-    var image: NSImage? {
+    // Made once: the sheet redraws every few seconds while it polls.
+    let image: NSImage?
+
+    init() {
+        let (name, password) = ("limodrop-" + Self.random(6), Self.random(10))
+        self.name = name
+        self.password = password
+        image = Self.render("WIFI:T:ADB;S:\(name);P:\(password);;")
+    }
+
+    static func render(_ payload: String) -> NSImage? {
         let f = CIFilter.qrCodeGenerator()
         f.message = Data(payload.utf8)
         guard let ci = f.outputImage, let cg = CIContext().createCGImage(ci, from: ci.extent) else { return nil }
@@ -696,6 +779,7 @@ struct GridBrowser: View {
         .id(model.path) // new folder starts at the top
         .focusable()
         .focusEffectDisabled()
+        .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.files.map(\.id)) }
     }
 }
 
@@ -745,6 +829,7 @@ struct ListBrowser: View {
         .id(model.path)
         .focusable()
         .focusEffectDisabled()
+        .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.files.map(\.id)) }
     }
 }
 

@@ -107,3 +107,14 @@
 "Show Mac Panel" = "Mac 패널 보기";
 "Hide Mac Panel" = "Mac 패널 닫기";
 "Copying %lld item(s) to the Mac…" = "%lld개 항목을 Mac으로 복사 중…";
+
+/* 검수 후 추가 */
+"Back" = "뒤로";
+"Grid" = "격자";
+"List" = "목록";
+"Replace" = "덮어쓰기";
+"Skip" = "건너뛰기";
+"%lld item(s) with the same name already exist. Replace them?" = "같은 이름의 항목이 %lld개 있습니다. 덮어쓸까요?";
+"Plug in an Android phone with USB debugging on, or connect it over Wi-Fi." = "USB 디버깅을 켠 안드로이드 폰을 연결하거나, Wi-Fi로 무선 연결하세요.";
+"Empty folder" = "빈 폴더";
+"Drop files here to upload them to the phone." = "여기에 파일을 끌어다 놓으면 폰으로 올라갑니다.";
