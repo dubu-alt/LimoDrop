@@ -96,6 +96,7 @@ Android Studio를 이미 쓰고 있다면 따로 설치하지 않아도 됩니�
 
 ## 업데이트 소식
 
+- [v1.1.1 업데이트 노트](docs/updates/v1.1.1.md): AndroidFileSync 없이 혼자 동작, adb 설치 안내
 - [v1.1.0 업데이트 노트](docs/updates/v1.1.0.md): 새 앱 아이콘, 실행 화면과 데모 영상
 - 전체 변경 기록은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 

@@ -100,6 +100,7 @@ If another phone manager that ships its own adb is running, the two may fight ov
 
 ## What's new
 
+- [v1.1.1 update notes](docs/updates/v1.1.1.md): works on its own without AndroidFileSync, adb install guide
 - [v1.1.0 update notes](docs/updates/v1.1.0.md): new app icon, screenshots and a demo video
 - The full history is in [CHANGELOG.md](CHANGELOG.md).
 

@@ -22,13 +22,11 @@
         },
         {
           "type": "refactor",
-          "section": "코드 정리",
-          "hidden": true
+          "section": "코드 정리"
         },
         {
           "type": "docs",
-          "section": "문서",
-          "hidden": true
+          "section": "문서"
         },
         {
           "type": "chore",
