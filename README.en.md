@@ -28,6 +28,10 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Download**: select and press Download, or drag to Finder (several items at once on macOS 26+).
 - **Upload**: press Upload, or drag files and folders from Finder into the window.
 - **New folder / delete**, and Quick Look preview with Space or a double-click.
+- **Mac panel and external drives**: Mac folders and external SSDs or USB drives open next to the phone's files, so you
+  can move files inside the app without Finder. See [Mac panel](#mac-panel-and-external-drives).
+- **Sort and group**: sort by name, date, size or kind, and group by kind or by day. Pick them from the ⇅ toolbar button; the choice is remembered.
+- **Wireless**: scan one QR code and it works over Wi-Fi without a cable. See [Connect wirelessly](#4-connect-wirelessly-optional).
 - **Korean file names**: names that macOS stores decomposed (NFD) are written to the phone in standard form (NFC).
 - **Korean by default, English supported**: see [Language](#language).
 
@@ -72,6 +76,28 @@ If you already use Android Studio, you don't need to install anything.
    tick **Always allow from this computer** and tap **Allow**.
 4. Open LimoDrop: the phone's name appears under **Device** at the top left.
 
+### 4. Connect wirelessly (optional)
+
+The phone and the Mac must be on the **same Wi-Fi**. Click **Device → Connect Wirelessly…** at the top left and pick a way:
+
+- **QR code (easiest, Android 11+)**: on the phone, tap **Settings → Developer options → Wireless debugging → Pair device
+  with QR code** and scan the code LimoDrop shows. Pairing and connecting happen in one go.
+  The first time, macOS asks whether LimoDrop may find devices on your local network: click **Allow**.
+- **A phone already connected by USB**: click **Switch to Wi-Fi**, then unplug the cable.
+  Restarting the phone ends the wireless connection; plug it in and switch again.
+- **Pairing code (Android 11+)**: for when scanning is awkward.
+  1. On the phone, turn on **Settings → Developer options → Wireless debugging** and tap **Pair device with pairing code**.
+  2. When LimoDrop fills in the IP address and port, enter the six-digit **pairing code** shown on the phone and click **Pair**.
+     If the address doesn't fill in, type the one shown on the phone.
+  3. You only pair once. Next time, turning on Wireless debugging connects by itself; if it doesn't, enter the IP
+     address and port shown at the top of Wireless debugging under **Connect a paired phone**.
+
+A wireless phone shows a Wi-Fi icon in the device list. Its **ⓧ button** (or right-click → **Disconnect**) ends the
+connection and turns off Wireless debugging on the phone, so it doesn't reconnect by itself.
+To remove the pairing itself, tap the Mac under **Wireless debugging → Paired devices** on the phone and choose **Forget**;
+it can't be removed from the Mac side.
+Wi-Fi is slower than USB, so use the cable for large videos.
+
 ### If the phone doesn't show up
 
 Run `adb devices` in Terminal and check the status.
@@ -83,6 +109,19 @@ Run `adb devices` in Terminal and check the status.
 | Empty list | Make sure the cable carries data (not charge-only) and the phone is unlocked. |
 
 If another phone manager that ships its own adb is running, the two may fight over the phone. Keep just one open.
+
+## Mac panel and external drives
+
+The **Mac** section at the bottom left lists Home, Desktop, Documents and Downloads, plus any **external SSD or USB drive**
+plugged into the Mac. The list updates as drives come and go, and the ⏏ button ejects one.
+
+Click one to open the **Mac panel** to the right of the phone's files (the rightmost toolbar button shows or hides it).
+
+- **Phone → Mac/SSD**: drag phone files onto the Mac panel, or select them and press **Copy to Mac Panel** in the toolbar.
+- **Mac/SSD → phone**: drag files from the Mac panel onto the phone side, or select them and press **Send to Phone**.
+- In the Mac panel, double-click a folder to open it, or a file to open it in its Mac app.
+
+The first time you open Downloads or an external drive, macOS asks whether LimoDrop may access it: click **Allow**.
 
 ## Requirements
 
@@ -100,6 +139,7 @@ If another phone manager that ships its own adb is running, the two may fight ov
 
 ## What's new
 
+- [v1.2.0 update notes](docs/updates/v1.2.0.md): wireless (QR code), Mac panel and external drives, sort and group
 - [v1.1.1 update notes](docs/updates/v1.1.1.md): works on its own without AndroidFileSync, adb install guide
 - [v1.1.0 update notes](docs/updates/v1.1.0.md): new app icon, screenshots and a demo video
 - The full history is in [CHANGELOG.md](CHANGELOG.md).
