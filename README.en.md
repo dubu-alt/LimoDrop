@@ -32,6 +32,8 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
   can move files inside the app without Finder. See [Mac panel](#mac-panel-and-external-drives).
 - **Sort and group**: sort by name, date, size or kind, and group by kind or by day. Pick them from the ⇅ toolbar button; the choice is remembered.
 - **Wireless**: scan one QR code and it works over Wi-Fi without a cable. See [Connect wirelessly](#4-connect-wirelessly-optional).
+- **Asks before replacing**: when a same-named file exists, choose Replace, Skip or Cancel. Files replaced on the Mac go to the Trash.
+- **Shortcuts**: ⌘⌫ delete, ⌘R refresh, ⌘[ back, ⌘↑ up, ⌘A select all, ⇧⌘N new folder
 - **Korean file names**: names that macOS stores decomposed (NFD) are written to the phone in standard form (NFC).
 - **Korean by default, English supported**: see [Language](#language).
 
@@ -139,6 +141,7 @@ The first time you open Downloads or an external drive, macOS asks whether LimoD
 
 ## What's new
 
+- [v1.2.1 update notes](docs/updates/v1.2.1.md): asks before replacing, sidebar shows where you are, shortcuts
 - [v1.2.0 update notes](docs/updates/v1.2.0.md): wireless (QR code), Mac panel and external drives, sort and group
 - [v1.1.1 update notes](docs/updates/v1.1.1.md): works on its own without AndroidFileSync, adb install guide
 - [v1.1.0 update notes](docs/updates/v1.1.0.md): new app icon, screenshots and a demo video
