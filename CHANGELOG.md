@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.1](https://github.com/dubu-alt/LimoDrop/compare/v1.1.0...v1.1.1) (2026-11-29)
+
+
+### 코드 정리
+
+* AndroidFileSync 의존 제거 ([b08cbe1](https://github.com/dubu-alt/LimoDrop/commit/b08cbe108b1113e340b42d8643bcb7495fa325f7))
+
+
+### 문서
+
+* README에 adb 설치와 폰 연결 방법 추가 ([1fc869a](https://github.com/dubu-alt/LimoDrop/commit/1fc869a4c535aca7a1a060dfb70557c1ba67226e))
+
+
+### 기타
+
+* v1.1.1 릴리즈 준비 ([e2c29f0](https://github.com/dubu-alt/LimoDrop/commit/e2c29f096535baaa7e5f10b703ae4268308ed0bd))
+
 ## [1.1.0](https://github.com/dubu-alt/LimoDrop/compare/v1.0.0...v1.1.0) (2026-11-29)
 
 
