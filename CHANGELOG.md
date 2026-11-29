@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.6.0](https://github.com/dubu-alt/LimoDrop/compare/v1.5.0...v1.6.0) (2026-11-29)
+
+
+### 새 기능
+
+* 로그인할 때 메뉴 막대에서 대기하도록 열기 ([89b2b95](https://github.com/dubu-alt/LimoDrop/commit/89b2b958b0e07eff1caf8a50ba67270b768150fe))
+* 메뉴 막대에서 대기하다가 폰을 꽂으면 알림으로 열기 ([89b2b95](https://github.com/dubu-alt/LimoDrop/commit/89b2b958b0e07eff1caf8a50ba67270b768150fe))
+
+
+### 문서
+
+* 메뉴 막대·폰을 꽂으면 열기 안내와 v1.6.0 업데이트 노트 ([96dfcff](https://github.com/dubu-alt/LimoDrop/commit/96dfcff21e705622d1ced2613cbdfbd22d6f915b))
+
 ## [1.5.0](https://github.com/dubu-alt/LimoDrop/compare/v1.4.0...v1.5.0) (2026-11-29)
 
 
