@@ -6,8 +6,8 @@
 
 > A limo that carries your files between your phone and your Mac: one drag and drop is all it takes.
 
-<p align="center"><img src="docs/media/demo.gif" alt="LimoDrop demo: instant thumbnails and dragging to Finder" width="820"></p>
-<p align="center"><sub>Demo (<a href="docs/media/demo.mp4">watch as MP4</a>) · Thumbnails show up instantly; pick several photos and drag them into Finder.</sub></p>
+<p align="center"><img src="docs/media/demo.gif" alt="LimoDrop demo: drag photos to an external drive, page through them in Quick Look, and clear backed-up ones from the phone" width="780"></p>
+<p align="center"><sub>Demo (<a href="docs/media/demo.mp4">watch as MP4</a>) · Pick several photos and drag them onto the Mac panel (an external drive), page through them with Space, then Check Backup moves only the backed-up ones to the phone's trash.</sub></p>
 
 A macOS app for browsing and transferring files on an Android phone connected over USB.
 Photo and video thumbnails show up in the list right away, with no need to press Space for Quick Look.
@@ -16,9 +16,13 @@ Photo and video thumbnails show up in the list right away, with no need to press
 
 Shown with the Korean UI (the default). On an English Mac the same screens appear in English.
 
-| Grid view | List view |
+| Grid view and Mac panel | List view |
 |---|---|
-| ![Grid view](docs/media/grid-ko.png) | ![List view](docs/media/list-ko.png) |
+| ![Grid view and Mac panel](docs/media/grid-ko.png) | ![List view](docs/media/list-ko.png) |
+
+| Check Backup |
+|---|
+| ![Check Backup: finds backed-up files by content, even renamed](docs/media/backup-ko.png) |
 
 ## Features
 
@@ -219,6 +223,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.1 update notes](docs/updates/v1.7.1.md): thumbnail and selection fixes, new demo video
 - [v1.7.0 update notes](docs/updates/v1.7.0.md): automatic updates
 - [v1.6.0 update notes](docs/updates/v1.6.0.md): waits in the menu bar, opens on plug-in, open at login
 - [v1.5.0 update notes](docs/updates/v1.5.0.md): finds renamed or moved backups, whole-phone check, checks when the drive is plugged in

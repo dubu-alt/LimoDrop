@@ -6,17 +6,21 @@
 
 > 폰과 Mac 사이로 파일을 태워 나르는 리무진(Limo), 끌어다 놓기(Drop) 한 번이면 됩니다.
 
-<p align="center"><img src="docs/media/demo.gif" alt="LimoDrop 실행 영상: 썸네일 자동 표시와 Finder로 끌어다 놓기" width="820"></p>
-<p align="center"><sub>실행 영상 (<a href="docs/media/demo.mp4">MP4로 보기</a>) · 썸네일이 바로 뜨고, 여러 장을 골라 Finder로 끌어다 놓아 받습니다.</sub></p>
+<p align="center"><img src="docs/media/demo.gif" alt="LimoDrop 실행 영상: 사진을 골라 외장 드라이브로 끌어다 놓고, Quick Look으로 보고, 백업을 확인해 폰에서 정리" width="780"></p>
+<p align="center"><sub>실행 영상 (<a href="docs/media/demo.mp4">MP4로 보기</a>) · 사진 여러 장을 골라 오른쪽 Mac 패널(외장 드라이브)로 끌어다 놓고, 스페이스로 넘겨 보고, 백업 확인으로 백업된 것만 폰 휴지통으로 옮깁니다.</sub></p>
 
 USB로 연결한 안드로이드 폰의 파일을 Mac에서 보고 주고받는 macOS 앱입니다.
 사진과 동영상 썸네일이 스페이스바(Quick Look)를 누르지 않아도 목록에 바로 보입니다.
 
 ## 실행 화면
 
-| 그리드 보기 | 리스트 보기 |
+| 그리드 보기와 Mac 패널 | 리스트 보기 |
 |---|---|
-| ![그리드 보기](docs/media/grid-ko.png) | ![리스트 보기](docs/media/list-ko.png) |
+| ![그리드 보기와 Mac 패널](docs/media/grid-ko.png) | ![리스트 보기](docs/media/list-ko.png) |
+
+| 백업 확인 |
+|---|
+| ![백업 확인: 이름이 달라도 내용이 같으면 백업된 것으로 찾습니다](docs/media/backup-ko.png) |
 
 ## 기능
 
@@ -207,6 +211,7 @@ USB보다 느려서 큰 동영상은 케이블이 낫습니다.
 
 ## 업데이트 소식
 
+- [v1.7.1 업데이트 노트](docs/updates/v1.7.1.md): 썸네일·선택 표시 버그 수정, 새 실행 영상
 - [v1.7.0 업데이트 노트](docs/updates/v1.7.0.md): 자동 업데이트
 - [v1.6.0 업데이트 노트](docs/updates/v1.6.0.md): 메뉴 막대에서 대기, 폰을 꽂으면 알림으로 열기, 로그인할 때 열기
 - [v1.5.0 업데이트 노트](docs/updates/v1.5.0.md): 이름·폴더가 바뀐 백업도 찾기, 폰 전체 검사, 드라이브를 꽂으면 자동 확인
