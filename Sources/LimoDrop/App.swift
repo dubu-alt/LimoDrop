@@ -425,7 +425,6 @@ enum SelfTest {
         assert(shq("it's") == "'it'\\''s'")
         assert(ADB.spawn("/bin/echo", ["야구"], mergeStderr: true) == (Data("야구\n".utf8), 0)) // stays NFC
         assert(ADB.spawn("/bin/sh", ["-c", "echo err >&2; exit 3"], mergeStderr: false) == (Data(), 3))
-        assert(ADB.parseServerPorts("adb -L tcp:56037 fork-server server --reply-fd 4\n/x/adb -P 5037 track-devices -l\nvim adb.txt\n") == ["56037"])
 
         let png = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1000, pixelsHigh: 500, bitsPerSample: 8, samplesPerPixel: 4,
                                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!

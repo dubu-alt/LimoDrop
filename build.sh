@@ -14,7 +14,7 @@ cp "$BIN" "$APP/Contents/MacOS/"
 cp -R Localization/*.lproj "$APP/Contents/Resources/"
 # App icon: made from docs/brand/icon.svg (see docs/brand).
 cp Assets/AppIcon.icns "$APP/Contents/Resources/"
-# adb is not bundled: the app finds Homebrew/Android SDK/AndroidFileSync's adb at runtime.
+# adb is not bundled: the app finds a Homebrew or Android SDK adb at runtime.
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

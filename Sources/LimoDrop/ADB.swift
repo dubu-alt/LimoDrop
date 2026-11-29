@@ -36,29 +36,19 @@ struct RemoteFile: Identifiable, Hashable {
 func shq(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
 enum ADB {
-    // Prefer a system adb; fall back to the one inside AndroidFileSync.
+    // adb from Homebrew (Apple silicon / Intel) or the Android SDK.
     static let path: String? = {
         let candidates = [
             "/opt/homebrew/bin/adb", "/usr/local/bin/adb",
             NSHomeDirectory() + "/Library/Android/sdk/platform-tools/adb",
-            "/Applications/AndroidFileSync.app/Contents/Resources/adb",
         ]
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
     }()
 
-    // A USB phone belongs to one adb server only. AndroidFileSync runs its own server on a private
-    // port, so when it holds the phone we talk to that server instead of the default 5037.
-    private static let lock = NSLock()
-    private static var _port: String?
-    static var port: String? {
-        get { lock.withLock { _port } }
-        set { lock.withLock { _port = newValue } }
-    }
-
     @discardableResult
     static func run(_ args: [String], mergeStderr: Bool = true) -> (out: Data, code: Int32) {
         guard let path else { return (Data(String(localized: "adb not found").utf8), -1) }
-        return spawn(path, (port.map { ["-P", $0] } ?? []) + args, mergeStderr: mergeStderr)
+        return spawn(path, args, mergeStderr: mergeStderr)
     }
 
     /// Like Process, but passes arguments as raw UTF-8. Process decomposes them (NFD), which turns
@@ -141,39 +131,7 @@ enum ADB {
         return r.1 == 0 ? nil : r.0
     }
 
-    static func devices() -> [Device] {
-        let current = parseDevices(text(["devices", "-l"]).0)
-        if current.contains(where: \.ready) { return current }
-        // Look for another running adb server (e.g. AndroidFileSync's) that has the phone.
-        for p in serverPorts() where p != (port ?? "5037") {
-            let old = port
-            port = p
-            let found = parseDevices(text(["devices", "-l"]).0)
-            if found.contains(where: \.ready) { return found }
-            port = old
-        }
-        return current
-    }
-
-    static func serverPorts() -> [String] {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/ps")
-        p.arguments = ["-axo", "command"]
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        guard (try? p.run()) != nil else { return [] }
-        let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        p.waitUntilExit()
-        return parseServerPorts(out)
-    }
-
-    static func parseServerPorts(_ ps: String) -> [String] {
-        ps.split(separator: "\n").compactMap { line in
-            guard line.contains("adb"), line.contains("server"), let r = line.range(of: "-L tcp:") else { return nil }
-            let port = line[r.upperBound...].prefix(while: \.isNumber)
-            return port.isEmpty ? nil : String(port)
-        }
-    }
+    static func devices() -> [Device] { parseDevices(text(["devices", "-l"]).0) }
 
     static func parseDevices(_ out: String) -> [Device] {
         out.split(separator: "\n").compactMap { line in
