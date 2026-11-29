@@ -26,7 +26,16 @@ func bg<T>(_ work: @escaping () -> T) async -> T {
 @MainActor
 final class AppModel: ObservableObject {
     @Published var devices: [Device] = []
-    @Published var serial: String? { didSet { if serial != oldValue { history = []; path = deviceRoot; load() } } }
+    @Published var serial: String? {
+        didSet {
+            guard serial != oldValue else { return }
+            history = []; path = deviceRoot; showTrash = false; load()
+            if let serial { Task { await bg { ADB.expireTrash(serial) } } } // the 30-day rule
+        }
+    }
+    /// The phone side shows the LimoDrop trash instead of a folder.
+    @Published var showTrash = false
+    @Published var trash: [TrashItem] = []
     @Published var path = deviceRoot
     @Published var files: [RemoteFile] = [] { didSet { arrange() } }
     /// `files` sorted and grouped for display; `shown` is the same files flattened in display order.
@@ -61,6 +70,7 @@ final class AppModel: ObservableObject {
     }
     var knownOffline: [KnownPhone] { known.filter { k in !devices.contains { $0.ready && $0.model == k.model } } }
     @Published var showWireless = false
+    @Published var showBackupCheck = false
     // Mac panel: nil hides it.
     @Published var macDir: URL?
     @Published var macFiles: [URL] = []
@@ -123,14 +133,15 @@ final class AppModel: ObservableObject {
         shown = sections.flatMap(\.files)
     }
 
-    func open(_ p: String) { history.append(path); path = p; load() }
-    func back() { if let p = history.popLast() { path = p; load() } }
+    func open(_ p: String) { showTrash = false; history.append(path); path = p; load() }
+    func back() { if let p = history.popLast() { showTrash = false; path = p; load() } }
     func up() { if path != "/" { open((path as NSString).deletingLastPathComponent) } }
     var canGoBack: Bool { !history.isEmpty }
 
     func load() {
         selection = []
         guard let serial else { files = []; return }
+        if showTrash { return loadTrash() }
         let dir = path
         thumbs.reset(serial: serial, dir: dir)
         loading = true
@@ -352,10 +363,58 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func deleteSelected() {
+    /// Delete never erases at once: items go to the phone's LimoDrop trash for 30 days.
+    func deleteSelected() { moveToTrash(selectedFiles) }
+
+    func moveToTrash(_ items: [RemoteFile], then done: @escaping () -> Void = {}) {
+        guard let serial, !items.isEmpty else { return }
+        let paths = items.map(\.path)
+        run("Moving \(items.count) item(s) to the trash…") { ADB.trash(serial, paths) } then: { self.load(); done() }
+    }
+
+    func openTrash() { showTrash = true; loadTrash() }
+
+    func loadTrash() {
         guard let serial else { return }
-        let paths = selectedFiles.map(\.path)
-        run("Deleting…") { ADB.remove(serial, paths) } then: { self.load() }
+        selection = []
+        Task { trash = await bg { ADB.trashItems(serial) } }
+    }
+
+    func restore(_ items: [TrashItem]) {
+        guard let serial, !items.isEmpty else { return }
+        run("Restoring…") { ADB.restore(serial, items) } then: { self.loadTrash() }
+    }
+
+    func emptyTrash(_ items: [TrashItem]) {
+        guard let serial, !items.isEmpty else { return }
+        run("Emptying the trash…") { ADB.emptyTrash(serial, items) } then: { self.loadTrash() }
+    }
+
+    /// Compares the phone's photos and videos here (or the selected ones) with the Mac panel's folder,
+    /// subfolders included: same name and size first, then the same content by MD5.
+    func checkBackup(progress: @escaping (String) -> Void) async -> BackupCheck.Result {
+        guard let serial, let macDir else { return .init() }
+        let dir = path
+        let media = (selection.isEmpty ? files : selectedFiles).filter { $0.kind == .image || $0.kind == .video }
+        progress(String(localized: "Looking through the Mac folder…"))
+        let index = await bg { BackupCheck.index(macDir) }
+        let pairs = BackupCheck.candidates(media, index)
+        var r = BackupCheck.Result()
+        let paired = Set(pairs.map(\.0.id))
+        r.missing = media.filter { !paired.contains($0.id) }
+        var done = 0
+        for start in stride(from: 0, to: pairs.count, by: 20) {
+            let chunk = Array(pairs[start..<min(start + 20, pairs.count)])
+            let names = chunk.map(\.0.name)
+            let onPhone = await bg { ADB.md5(serial, dir: dir, names: names) }
+            for (f, urls) in chunk {
+                let onMac = await bg { urls.compactMap(BackupCheck.md5(of:)) }
+                if let h = onPhone[f.name], onMac.contains(h) { r.backedUp.append(f) } else { r.differs.append(f) }
+                done += 1
+                progress(String(localized: "Comparing contents… \(done)/\(pairs.count)"))
+            }
+        }
+        return r
     }
 
     func mkdir(_ name: String) {
@@ -488,8 +547,9 @@ struct ContentView: View {
                 }
                 Section {
                     ForEach(places, id: \.0) { p in
-                        SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
+                        SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: !model.showTrash && model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
                     }
+                    SidebarRow(title: "LimoDrop Trash", icon: "trash", current: model.showTrash) { model.openTrash() }
                 } header: {
                     Label(model.serial == nil ? String(localized: "Phone") : model.deviceName, systemImage: "iphone").foregroundStyle(Side.phone)
                 }
@@ -523,6 +583,8 @@ struct ContentView: View {
                     } actions: {
                         Button("Connect Wirelessly…") { model.showWireless = true }.disabled(ADB.path == nil)
                     }
+                } else if model.showTrash {
+                    TrashView()
                 } else if !model.loading && model.files.isEmpty && model.error == nil {
                     ContentUnavailableView("Empty folder", systemImage: "folder", description: Text("Drop files here to upload them to the phone."))
                 } else if model.grid {
@@ -599,10 +661,11 @@ struct ContentView: View {
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in model.loadVolumes() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in model.loadVolumes() }
         .sheet(isPresented: $model.showWireless) { WirelessSheet(model: model).environmentObject(model) }
-        .confirmationDialog("Delete \(model.selection.count) item(s) from the phone? This can't be undone.",
+        .confirmationDialog("Move \(model.selection.count) item(s) to the LimoDrop trash on the phone?",
                             isPresented: $confirmDelete) {
-            Button("Delete", role: .destructive) { model.deleteSelected() }
-        }
+            Button("Move to Trash", role: .destructive) { model.deleteSelected() }
+        } message: { Text("You can restore them from the trash for 30 days.") }
+        .sheet(isPresented: $model.showBackupCheck) { BackupCheckSheet().environmentObject(model) }
         .alert("New Folder", isPresented: $askFolder) {
             TextField("Name", text: $folderName)
             Button("Create") { model.mkdir(folderName); folderName = "" }
@@ -792,14 +855,21 @@ struct PhoneHeader: View {
         HStack(spacing: 6) {
             Image(systemName: model.devices.first { $0.serial == model.serial }?.wireless == true ? "wifi" : "iphone").foregroundStyle(Side.phone)
             Text(model.serial == nil ? String(localized: "Phone") : model.deviceName).font(.headline).fixedSize()
-            Text(model.serial == nil ? String(localized: "Not connected") : model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
+            Text(model.serial == nil ? String(localized: "Not connected")
+                 : model.showTrash ? String(localized: "LimoDrop Trash")
+                 : model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
                 .foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
             Spacer()
-            if model.serial != nil {
+            if model.serial != nil && !model.showTrash {
                 Text(model.selection.isEmpty ? "\(model.files.count) items" : "\(model.selection.count) selected")
                     .foregroundStyle(.secondary).monospacedDigit().fixedSize()
             }
-            if model.macDir != nil {
+            if model.macDir != nil && model.serial != nil && !model.showTrash {
+                Button { model.showBackupCheck = true } label: { Label("Check Backup…", systemImage: "checkmark.shield") }
+                    .buttonStyle(.borderless).labelStyle(.titleAndIcon).fixedSize()
+                    .help("Find photos and videos here that are already copied to the Mac panel's folder")
+            }
+            if model.macDir != nil && !model.showTrash {
                 Button { model.copyToMac() } label: { Label("Send to Mac", systemImage: "arrow.right.circle.fill") }
                     .buttonStyle(.borderless).labelStyle(.titleAndIcon).fixedSize()
                     .disabled(model.selection.isEmpty)
@@ -807,6 +877,119 @@ struct PhoneHeader: View {
         }
         .padding(8)
         .background(Side.phone.opacity(0.10))
+    }
+}
+
+/// The phone's LimoDrop trash: restore items to where they were, or empty them for good.
+struct TrashView: View {
+    @EnvironmentObject var model: AppModel
+    @State private var picked = Set<String>()
+    @State private var confirmEmpty = false
+    var chosen: [TrashItem] { model.trash.filter { picked.contains($0.id) } }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Items are deleted for good \(ADB.trashDays) days after they're moved here.").foregroundStyle(.secondary)
+                Spacer()
+                Button("Restore", systemImage: "arrow.uturn.backward") { model.restore(chosen); picked = [] }.disabled(chosen.isEmpty)
+                Button("Empty Trash…", role: .destructive) { confirmEmpty = true }.disabled(model.trash.isEmpty)
+            }
+            .padding(8)
+            Divider()
+            if model.trash.isEmpty {
+                ContentUnavailableView("The trash is empty", systemImage: "trash", description: Text("Deleted items wait here for 30 days."))
+                    .frame(maxHeight: .infinity) // keeps the button row at the top
+            } else {
+                List(model.trash, selection: $picked) { t in
+                    HStack {
+                        ThumbView(file: t.file, size: 32, store: model.thumbs)
+                        VStack(alignment: .leading) {
+                            Text(t.name).lineLimit(1)
+                            Text(t.folder.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                        }
+                        Spacer()
+                        Text(t.isDir ? "—" : ByteCountFormatter.string(fromByteCount: t.size, countStyle: .file)).foregroundStyle(.secondary)
+                        Text("\(t.daysLeft) days left").foregroundStyle(.secondary).monospacedDigit().frame(width: 80, alignment: .trailing)
+                    }
+                }
+            }
+        }
+        .confirmationDialog("Empty the trash? \((picked.isEmpty ? model.trash : chosen).count) item(s) will be deleted for good.",
+                            isPresented: $confirmEmpty) {
+            Button("Empty", role: .destructive) { model.emptyTrash(picked.isEmpty ? model.trash : chosen); picked = [] }
+        } message: { Text("This can't be undone.") }
+    }
+}
+
+/// Finds photos and videos on the phone that are already, byte for byte, in the Mac panel's folder,
+/// and moves those phone copies to the trash.
+struct BackupCheckSheet: View {
+    @EnvironmentObject var model: AppModel
+    @State private var status = ""
+    @State private var result: BackupCheck.Result?
+
+    func size(_ fs: [RemoteFile]) -> String { ByteCountFormatter.string(fromByteCount: fs.reduce(0) { $0 + $1.size }, countStyle: .file) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Check Backup").font(.title2.bold())
+            Grid(alignment: .leading, verticalSpacing: 4) {
+                GridRow {
+                    Label(model.deviceName, systemImage: "iphone").foregroundStyle(Side.phone)
+                    Text(model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage"))
+                         + (model.selection.isEmpty ? "" : " · " + String(localized: "\(model.selection.count) selected")))
+                }
+                GridRow {
+                    Label("My Mac", systemImage: "laptopcomputer").foregroundStyle(Side.mac)
+                    Text((model.macDir?.path ?? "") + " " + String(localized: "(and subfolders)"))
+                }
+            }
+            .font(.callout).lineLimit(1).truncationMode(.middle)
+            Divider()
+            if let r = result {
+                ResultRow(icon: "checkmark.circle.fill", color: .green, title: "Backed up: \(r.backedUp.count) · \(size(r.backedUp))",
+                          note: "Same name, size and content on the Mac.", files: r.backedUp)
+                ResultRow(icon: "exclamationmark.triangle.fill", color: .orange, title: "Different content: \(r.differs.count)",
+                          note: "Same name and size, but the content differs. Left alone.", files: r.differs)
+                ResultRow(icon: "xmark.circle", color: .secondary, title: "Not on the Mac: \(r.missing.count)",
+                          note: "Left alone.", files: r.missing)
+                Spacer()
+                HStack {
+                    Spacer()
+                    Button("Close") { model.showBackupCheck = false }.keyboardShortcut(.cancelAction)
+                    Button("Move \(r.backedUp.count) to Trash") {
+                        model.moveToTrash(r.backedUp) { model.showBackupCheck = false }
+                    }
+                    .keyboardShortcut(.defaultAction).disabled(r.backedUp.isEmpty || model.busy != nil)
+                }
+                Text("They stay in the phone's LimoDrop trash for 30 days, so you can restore them.").font(.caption).foregroundStyle(.secondary)
+            } else {
+                HStack { ProgressView().controlSize(.small); Text(status) }
+                Spacer()
+                HStack { Spacer(); Button("Cancel") { model.showBackupCheck = false }.keyboardShortcut(.cancelAction) }
+            }
+        }
+        .padding(20)
+        .frame(width: 520, height: 460)
+        .task { result = await model.checkBackup { status = $0 } }
+    }
+
+    struct ResultRow: View {
+        let icon: String, color: Color, title: LocalizedStringKey, note: LocalizedStringKey, files: [RemoteFile]
+        var body: some View {
+            DisclosureGroup {
+                ScrollView { VStack(alignment: .leading) { ForEach(files) { Text($0.name).font(.caption) } }.frame(maxWidth: .infinity, alignment: .leading) }
+                    .frame(maxHeight: 90)
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(title, systemImage: icon).foregroundStyle(color).font(.headline)
+                    Text(note).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .disabled(files.isEmpty)
+        }
     }
 }
 
@@ -1048,6 +1231,21 @@ enum SelfTest {
         assert(ThumbnailStore.key(photo) != ThumbnailStore.key(replaced)) // a replaced photo gets a new thumbnail
         assert(ADB.phoneSerial(tlsName: "adb-R3KYC03SHRV-b3nHR7._adb-tls-connect._tcp") == "R3KYC03SHRV")
         assert(ADB.phoneSerial(tlsName: "192.168.0.23:5555") == nil)
+        let tr = ADB.parseTrash("1795936228_0x01234|2048|regular file|/storage/emulated/0/DCIM/Camera/a|b.jpg\nbad\n")
+        assert(tr.count == 1 && tr[0].name == "a|b.jpg" && tr[0].folder == "/storage/emulated/0/DCIM/Camera" && tr[0].size == 2048)
+        assert(tr[0].path == ADB.trashDir + "/1795936228_0x01234/a|b.jpg")
+        let sums = ADB.parseMD5("764efa883dda1e11db47671c4a3bbd9e  md5test.txt\nmd5sum: x: No such file\n")
+        assert(sums == ["md5test.txt": "764efa883dda1e11db47671c4a3bbd9e"])
+        let nfd = "야구.jpg".decomposedStringWithCanonicalMapping // how Finder may store it
+        let pf = [RemoteFile(path: "/p/야구.jpg", name: "야구.jpg", size: 5, mtime: .now, isDir: false),
+                  RemoteFile(path: "/p/b.jpg", name: "b.jpg", size: 5, mtime: .now, isDir: false)]
+        let idx: [String: [(url: URL, size: Int64)]] = [nfd.precomposedStringWithCanonicalMapping: [(URL(fileURLWithPath: "/m/" + nfd), 5)],
+                                                        "b.jpg": [(URL(fileURLWithPath: "/m/b.jpg"), 6)]]
+        let cands = BackupCheck.candidates(pf, idx)
+        assert(cands.count == 1 && cands[0].0.name == "야구.jpg") // b.jpg differs in size
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("limodrop-md5-test")
+        try? Data("hi\n".utf8).write(to: tmp)
+        assert(BackupCheck.md5(of: tmp) == "764efa883dda1e11db47671c4a3bbd9e") // same as the phone's md5sum
         assert(QRPairing().payload.hasPrefix("WIFI:T:ADB;S:limodrop-") && QRPairing().image != nil)
 
         let day: TimeInterval = 86_400, t0 = Date(timeIntervalSince1970: 1_700_000_000)

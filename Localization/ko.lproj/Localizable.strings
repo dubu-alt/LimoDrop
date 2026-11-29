@@ -138,3 +138,39 @@
 "No phone is connected by USB. Plug one in with USB debugging on." = "USB로 연결된 폰이 없습니다. USB 디버깅을 켠 폰을 케이블로 연결해 주세요.";
 "%lld items" = "%lld개 항목";
 "%lld selected" = "%lld개 선택됨";
+
+/* 휴지통 */
+"LimoDrop Trash" = "LimoDrop 휴지통";
+"Moving %lld item(s) to the trash…" = "%lld개 항목을 휴지통으로 옮기는 중…";
+"Couldn't move to the trash." = "휴지통으로 옮기지 못했습니다.";
+"Something with the same name is already there, so these stayed in the trash:" = "원래 자리에 같은 이름의 항목이 있어서 다음은 휴지통에 남겨 두었습니다:";
+"Restoring…" = "복원 중…";
+"Emptying the trash…" = "휴지통 비우는 중…";
+"Move %lld item(s) to the LimoDrop trash on the phone?" = "%lld개 항목을 폰의 LimoDrop 휴지통으로 옮길까요?";
+"Move to Trash" = "휴지통으로 옮기기";
+"You can restore them from the trash for 30 days." = "30일 동안 휴지통에서 복원할 수 있습니다.";
+"Items are deleted for good %lld days after they're moved here." = "휴지통에 들어온 지 %lld일이 지나면 완전히 삭제됩니다.";
+"Restore" = "복원";
+"Empty Trash…" = "휴지통 비우기…";
+"The trash is empty" = "휴지통이 비어 있습니다";
+"Deleted items wait here for 30 days." = "삭제한 항목은 30일 동안 여기에 남습니다.";
+"%lld days left" = "%lld일 남음";
+"Empty the trash? %lld item(s) will be deleted for good." = "휴지통을 비울까요? %lld개 항목이 완전히 삭제됩니다.";
+"Empty" = "비우기";
+"This can't be undone." = "되돌릴 수 없습니다.";
+
+/* 백업 확인 */
+"Check Backup…" = "백업 확인…";
+"Check Backup" = "백업 확인";
+"Find photos and videos here that are already copied to the Mac panel's folder" = "이 폴더의 사진·동영상 중 Mac 패널 폴더에 이미 복사된 것을 찾습니다";
+"(and subfolders)" = "(하위 폴더 포함)";
+"Looking through the Mac folder…" = "Mac 폴더를 살펴보는 중…";
+"Comparing contents… %lld/%lld" = "내용 비교 중… %lld/%lld";
+"Backed up: %lld · %@" = "백업 확인됨: %lld개 · %@";
+"Same name, size and content on the Mac." = "Mac에 이름·크기·내용이 같은 파일이 있습니다.";
+"Different content: %lld" = "내용이 다름: %lld개";
+"Same name and size, but the content differs. Left alone." = "이름과 크기는 같지만 내용이 다릅니다. 건드리지 않습니다.";
+"Not on the Mac: %lld" = "Mac에 없음: %lld개";
+"Left alone." = "건드리지 않습니다.";
+"Move %lld to Trash" = "%lld개를 휴지통으로";
+"They stay in the phone's LimoDrop trash for 30 days, so you can restore them." = "폰의 LimoDrop 휴지통에 30일 동안 남아 있어 복원할 수 있습니다.";
