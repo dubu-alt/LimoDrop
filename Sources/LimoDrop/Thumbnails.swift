@@ -7,6 +7,8 @@ import ImageIO
 @MainActor
 final class ThumbnailStore: ObservableObject {
     @Published private(set) var images: [String: NSImage] = [:]
+    /// Bumped on every reset, so tiles already on screen ask again (a refresh cancels their pending loads).
+    @Published private(set) var generation = 0
     private var requested = Set<String>()
     private var serial = ""
     private var indexOp: Operation?
@@ -23,6 +25,7 @@ final class ThumbnailStore: ObservableObject {
     func reset(serial: String, dir: String) {
         queue.cancelAllOperations()
         requested.removeAll()
+        generation += 1
         if images.count > 500 { images.removeAll() } // bound memory
         self.serial = serial
         let index = Index()

@@ -190,6 +190,7 @@ final class AppModel: ObservableObject {
             let (f, err) = await bg { ADB.list(serial, dir) }
             guard dir == path, serial == self.serial else { return } // user moved on meanwhile
             files = f
+            selection.formIntersection(f.map(\.id)) // a double-click can select the folder just left
             error = err
             loading = false
         }
@@ -1178,7 +1179,8 @@ struct ThumbView: View {
             }
         }
         .frame(width: size, height: size)
-        .onAppear { store.request(file) }
+        // Not onAppear: a refresh, or a file changed under the same name, must ask again for a tile already shown.
+        .task(id: "\(store.generation)|\(ThumbnailStore.key(file))") { store.request(file) }
     }
 }
 
