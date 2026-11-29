@@ -29,6 +29,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>LimoDrop finds and connects to phones with Wireless debugging on your Wi-Fi.</string>
 </dict></plist>
 EOF
 codesign --force --deep -s - "$APP"

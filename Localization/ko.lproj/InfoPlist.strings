@@ -1,0 +1,2 @@
+/* macOS가 로컬 네트워크 접근을 물을 때 보여 주는 문구 */
+"NSLocalNetworkUsageDescription" = "LimoDrop이 같은 Wi-Fi에서 무선 디버깅이 켜진 폰을 찾아 연결합니다.";

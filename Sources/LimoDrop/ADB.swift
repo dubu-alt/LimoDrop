@@ -6,6 +6,8 @@ struct Device: Hashable, Identifiable {
     let serial: String, state: String, model: String
     var id: String { serial }
     var ready: Bool { state == "device" }
+    /// "192.168.0.5:5555" from adb connect, or "adb-<serial>-<id>._adb-tls-connect._tcp" from mDNS.
+    var wireless: Bool { serial.contains(":") || serial.contains("._adb-tls-connect.") }
 }
 
 enum Kind { case folder, image, video, audio, other }
@@ -129,6 +131,71 @@ enum ADB {
     static func mkdir(_ serial: String, _ path: String) -> String? {
         let r = shell(serial, "mkdir -p \(shq(path))")
         return r.1 == 0 ? nil : r.0
+    }
+
+    // Wireless debugging. adb exits 0 on some failures, so success is judged from its output.
+
+    static func pair(_ addr: String, _ code: String) -> String? {
+        let r = text(["pair", addr, code])
+        return r.0.contains("Successfully paired") ? nil : r.0
+    }
+
+    static func connect(_ addr: String) -> String? {
+        let r = text(["connect", addr])
+        return r.0.hasPrefix("connected") || r.0.hasPrefix("already connected") ? nil : r.0
+    }
+
+    /// Ends a wireless connection for good: a plain `adb disconnect` gets undone by adb's mDNS auto-connect,
+    /// so this also turns off the phone's Wireless debugging (Android 11+) and TCP mode (`adb tcpip`).
+    static func disconnect(_ serial: String) {
+        _ = shell(serial, "settings put global adb_wifi_enabled 0")
+        run(["-s", serial, "usb"])
+        run(["disconnect", serial])
+    }
+
+    /// Pairs, then connects unless adb already did it on its own over mDNS.
+    static func pairAndConnect(_ addr: String, _ code: String) -> String? {
+        if let err = pair(addr, code) { return err }
+        let host = addr.split(separator: ":").first.map(String.init) ?? addr
+        for _ in 0..<5 {
+            sleep(1)
+            guard let svc = mdnsServices().first(where: { $0.type.hasPrefix("_adb-tls-connect") && $0.addr.hasPrefix(host + ":") })
+            else { continue }
+            if devices().contains(where: { $0.serial.hasPrefix(svc.name) }) { return nil }
+            return connect(svc.addr)
+        }
+        return nil // paired; the phone shows the address to connect to
+    }
+
+    /// Restarts adb on a USB-connected phone in TCP mode and connects to it over Wi-Fi.
+    static func switchToWireless(_ serial: String) -> String? {
+        guard let ip = parseWlanIP(shell(serial, "ip -f inet addr show wlan0").0) else {
+            return String(localized: "The phone isn't on Wi-Fi.")
+        }
+        let r = text(["-s", serial, "tcpip", "5555"])
+        if r.1 != 0 { return r.0 }
+        var err: String?
+        for _ in 0..<5 { // adbd takes a moment to restart
+            sleep(1)
+            err = connect(ip + ":5555")
+            if err == nil { return nil }
+        }
+        return err
+    }
+
+    static func parseWlanIP(_ out: String) -> String? {
+        guard let r = out.range(of: #"inet (\d+\.\d+\.\d+\.\d+)"#, options: .regularExpression) else { return nil }
+        return String(out[r].dropFirst(5))
+    }
+
+    static func mdnsServices() -> [(name: String, type: String, addr: String)] { parseMdns(text(["mdns", "services"]).0) }
+
+    static func parseMdns(_ out: String) -> [(name: String, type: String, addr: String)] {
+        out.split(separator: "\n").compactMap { line in
+            let f = line.split(separator: "\t").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard f.count == 3, f[1].hasPrefix("_adb") else { return nil }
+            return (f[0], f[1], f[2])
+        }
     }
 
     static func devices() -> [Device] { parseDevices(text(["devices", "-l"]).0) }

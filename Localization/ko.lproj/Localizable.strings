@@ -48,3 +48,62 @@
 "Open" = "열기";
 "Quick Look" = "훑어보기";
 "Download…" = "다운로드…";
+
+/* 무선 디버깅 */
+"Connect Wirelessly…" = "무선으로 연결…";
+"Disconnect" = "연결 끊기";
+"Phone connected by USB" = "USB로 연결된 폰";
+"Switch to Wi-Fi" = "Wi-Fi로 전환";
+"Keep the phone and the Mac on the same Wi-Fi. You can unplug the cable afterwards." = "폰과 Mac이 같은 Wi-Fi에 있어야 합니다. 전환한 뒤에는 케이블을 뽑아도 됩니다.";
+"Pair without a cable (Android 11+)" = "케이블 없이 페어링 (Android 11 이상)";
+"IP address and port" = "IP 주소와 포트";
+"Pairing code" = "페어링 코드";
+"Pair" = "페어링";
+"On the phone: Developer options → Wireless debugging → Pair device with pairing code. The address fills in by itself when the Mac finds the phone." = "폰에서 개발자 옵션 → 무선 디버깅 → 페어링 코드로 기기 페어링을 누르세요. Mac이 폰을 찾으면 주소는 자동으로 채워집니다.";
+"Connect a paired phone" = "페어링한 폰 연결";
+"Connect" = "연결";
+"Use the IP address and port shown at the top of Wireless debugging." = "무선 디버깅 화면 위쪽에 보이는 IP 주소와 포트를 넣으세요.";
+"Close" = "닫기";
+"Switching to Wi-Fi…" = "Wi-Fi로 전환 중…";
+"Pairing…" = "페어링 중…";
+"Connecting…" = "연결 중…";
+"The phone isn't on Wi-Fi." = "폰이 Wi-Fi에 연결되어 있지 않습니다.";
+"Disconnect and turn off Wireless debugging on the phone" = "연결을 끊고 폰의 무선 디버깅을 끕니다";
+"QR Code" = "QR 코드";
+"Pairing Code" = "페어링 코드";
+"USB Cable" = "USB 케이블";
+"Waiting for the phone to scan…" = "폰에서 스캔하기를 기다리는 중…";
+"On the phone: Developer options → Wireless debugging → Pair device with QR code, then scan this code. The phone and the Mac must be on the same Wi-Fi." = "폰에서 개발자 옵션 → 무선 디버깅 → QR 코드로 기기 페어링을 누르고 이 코드를 스캔하세요. 폰과 Mac이 같은 Wi-Fi에 있어야 합니다.";
+
+/* 정렬과 그룹 */
+"Sort and Group" = "정렬 및 그룹";
+"Sort By" = "정렬 기준";
+"Order" = "순서";
+"Group By" = "그룹으로 묶기";
+"Date" = "날짜";
+"Size" = "크기";
+"Kind" = "종류";
+"None" = "묶지 않음";
+"Ascending" = "오름차순";
+"Descending" = "내림차순";
+"Folders" = "폴더";
+"Photos" = "사진";
+"Videos" = "동영상";
+"Audio" = "오디오";
+"Other Files" = "기타 파일";
+
+/* Mac 패널과 외장 드라이브 */
+"Mac" = "Mac";
+"Home" = "홈";
+"Desktop" = "데스크탑";
+"Mac Documents" = "문서";
+"Downloads" = "다운로드";
+"Eject" = "추출";
+"Ejecting…" = "추출 중…";
+"Up" = "위로";
+"Send to Phone" = "폰으로 보내기";
+"Show in Finder" = "Finder에서 보기";
+"Copy to Mac Panel" = "선택한 항목을 Mac 패널 폴더로 복사";
+"Show Mac Panel" = "Mac 패널 보기";
+"Hide Mac Panel" = "Mac 패널 닫기";
+"Copying %lld item(s) to the Mac…" = "%lld개 항목을 Mac으로 복사 중…";
