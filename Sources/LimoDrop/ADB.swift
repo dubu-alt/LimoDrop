@@ -10,6 +10,11 @@ struct Device: Hashable, Identifiable {
     var wireless: Bool { serial.contains(":") || serial.contains("._adb-tls-connect.") }
     /// Connected with "Switch to Wi-Fi" (`adb tcpip 5555`) rather than Android 11+ Wireless debugging.
     var tcpMode: Bool { serial.hasSuffix(":5555") }
+
+    /// Phones on USB that just showed up or just became usable (USB debugging allowed on the phone).
+    static func plugged(old: [Device], new: [Device]) -> [Device] {
+        new.filter { n in !n.wireless && (n.ready || n.state == "unauthorized") && !old.contains { $0.serial == n.serial && $0.state == n.state } }
+    }
 }
 
 /// A wireless phone seen before, so it can be reconnected after the app or the Mac restarts.

@@ -1,0 +1,154 @@
+import AppKit
+import IOKit
+import SwiftUI
+@preconcurrency import UserNotifications
+
+/// What happens when a phone is plugged in while the LimoDrop window isn't in front.
+enum PlugAction: String, CaseIterable { case ask = "Ask with a Notification", open = "Open LimoDrop", nothing = "Do Nothing" }
+
+/// Keeps LimoDrop in the menu bar after its window closes, watches USB, and brings the window up for a new phone.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+    let model = AppModel()
+    /// Opens the main window; set by the menu bar icon, which is always on screen.
+    var openMain: () -> Void = {}
+    private var usb: USBWatcher?
+    private let background = CommandLine.arguments.contains("--background") // started at login
+
+    func applicationWillFinishLaunching(_ n: Notification) {
+        if background { // no Dock icon, and the window closes itself as it appears
+            NSApp.setActivationPolicy(.accessory)
+            model.startHidden = true
+        }
+    }
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        if LoginItem.isOn { LoginItem.set(true) } // the app may have moved since
+        UNUserNotificationCenter.current().delegate = self
+        usb = USBWatcher { [weak self] in self?.model.usbPlugged() }
+        model.onPlug = { [weak self] d in self?.plugged(d) }
+        Task { await model.pollDevices() }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Clicking the Dock icon with no window open brings the window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !hasVisibleWindows { showMain() }
+        return true
+    }
+
+    func showMain() {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.unhide(nil)
+        if let w = NSApp.windows.first(where: { $0.canBecomeMain && $0.isVisible }) { w.makeKeyAndOrderFront(nil) } else { openMain() }
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func plugged(_ d: Device) {
+        guard !(NSApp.isActive && model.windowShown), model.plugAction != .nothing else { return } // the window already shows it
+        if !d.ready {
+            notify(String(localized: "Allow USB debugging on the phone"),
+                   String(localized: "Tap Allow on the phone (tick “Always allow from this computer” to skip this next time)."))
+        } else if model.plugAction == .open {
+            model.serial = d.serial
+            showMain()
+        } else {
+            notify(String(localized: "\(d.model) connected"), String(localized: "Click to open it in LimoDrop."), serial: d.serial)
+        }
+    }
+
+    /// macOS asks once whether LimoDrop may show notifications.
+    private func notify(_ title: String, _ body: String, serial: String? = nil) {
+        let c = UNMutableNotificationContent()
+        c.title = title
+        c.body = body
+        if let serial { c.userInfo = ["serial": serial] }
+        let req = UNNotificationRequest(identifier: "plug", content: c, trigger: nil) // a newer one replaces the last
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { ok, _ in if ok { center.add(req) } }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler done: @escaping () -> Void) {
+        let serial = response.notification.request.content.userInfo["serial"] as? String
+        Task { @MainActor in
+            if let serial, model.devices.contains(where: { $0.serial == serial && $0.ready }) { model.serial = serial }
+            showMain()
+            done()
+        }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        done([.banner, .sound])
+    }
+}
+
+/// Calls back when any USB device is plugged in, so a new phone is noticed at once without polling adb quickly.
+final class USBWatcher {
+    private let onAdd: () -> Void
+    private let port = IONotificationPortCreate(kIOMainPortDefault)
+    private var iterator: io_iterator_t = 0
+
+    init(onAdd: @escaping () -> Void) {
+        self.onAdd = onAdd
+        IONotificationPortSetDispatchQueue(port, .main)
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        IOServiceAddMatchingNotification(port, kIOFirstMatchNotification, IOServiceMatching("IOUSBHostDevice"), { ctx, it in
+            let w = Unmanaged<USBWatcher>.fromOpaque(ctx!).takeUnretainedValue()
+            w.drain(it)
+            w.onAdd()
+        }, me, &iterator)
+        drain(iterator) // arms the notification; devices already plugged in don't count
+    }
+
+    private func drain(_ it: io_iterator_t) {
+        while case let o = IOIteratorNext(it), o != 0 { IOObjectRelease(o) }
+    }
+}
+
+/// "Open at login": a LaunchAgent that starts LimoDrop hidden, in the menu bar only.
+enum LoginItem {
+    static let plist = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/app.limodrop.login.plist")
+    static var isOn: Bool { FileManager.default.fileExists(atPath: plist.path) }
+
+    static func set(_ on: Bool) {
+        guard on else { try? FileManager.default.removeItem(at: plist); return }
+        let job: NSDictionary = ["Label": "app.limodrop.login", "RunAtLoad": true,
+                                 "ProgramArguments": ["/usr/bin/open", "-j", "-g", "-a", Bundle.main.bundlePath, "--args", "--background"]]
+        try? FileManager.default.createDirectory(at: plist.deletingLastPathComponent(), withIntermediateDirectories: true)
+        job.write(to: plist, atomically: true)
+    }
+}
+
+/// The menu bar icon. It also hands the app delegate a way to open the window, since it's always on screen.
+struct MenuIcon: View {
+    @Environment(\.openWindow) private var openWindow
+    let delegate: AppDelegate
+    var body: some View {
+        Image(systemName: "iphone.gen3")
+            .onAppear { delegate.openMain = { openWindow(id: "main") } }
+    }
+}
+
+struct MenuContent: View {
+    @EnvironmentObject var model: AppModel
+    let delegate: AppDelegate
+    var body: some View {
+        Button("Open LimoDrop") { delegate.showMain() }
+        Divider()
+        let ready = model.devices.filter(\.ready)
+        if ready.isEmpty { Text("No phone connected") }
+        ForEach(ready) { d in
+            Button { model.serial = d.serial; delegate.showMain() } label: { Label(d.model, systemImage: d.wireless ? "wifi" : "cable.connector") }
+        }
+        Divider()
+        Picker("When a Phone Is Plugged In", selection: $model.plugAction) {
+            ForEach(PlugAction.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+        }
+        Toggle("Open at Login (in the Menu Bar)", isOn: $model.openAtLogin)
+        Divider()
+        Button("Quit LimoDrop") { NSApp.terminate(nil) }.keyboardShortcut("q")
+    }
+}

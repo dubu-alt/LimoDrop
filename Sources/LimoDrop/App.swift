@@ -13,9 +13,10 @@ enum Main {
 }
 
 struct LimoDropApp: App {
-    @StateObject private var model = AppModel()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     var body: some Scene {
-        WindowGroup("LimoDrop") { ContentView().environmentObject(model).frame(minWidth: 800, minHeight: 500) }
+        Window("LimoDrop", id: "main") { ContentView().environmentObject(delegate.model).frame(minWidth: 800, minHeight: 500) }
+        MenuBarExtra { MenuContent(delegate: delegate).environmentObject(delegate.model) } label: { MenuIcon(delegate: delegate) }
     }
 }
 
@@ -70,6 +71,17 @@ final class AppModel: ObservableObject {
     }
     var knownOffline: [KnownPhone] { known.filter { k in !devices.contains { $0.ready && $0.model == k.model } } }
     @Published var showWireless = false
+    // Menu bar: see MenuBar.swift.
+    @Published var plugAction = PlugAction(rawValue: UserDefaults.standard.string(forKey: "plugAction") ?? "") ?? .ask {
+        didSet { UserDefaults.standard.set(plugAction.rawValue, forKey: "plugAction") }
+    }
+    @Published var openAtLogin = LoginItem.isOn { didSet { LoginItem.set(openAtLogin) } }
+    var windowShown = false
+    /// Started at login: the window closes as it first appears (the app was launched hidden, so it never flashes).
+    var startHidden = false
+    /// Called for a phone just plugged in by USB, or just allowed on it.
+    var onPlug: ((Device) -> Void)?
+    private var usbNudged = false, usbUntil = Date.distantPast
     @Published var showBackupCheck = false
     /// The Mac folder last checked against; plugging in its drive checks again.
     @Published var backupFolder = UserDefaults.standard.string(forKey: "backupFolder") {
@@ -127,6 +139,8 @@ final class AppModel: ObservableObject {
                 parkedForUSB[own] = nil
                 _ = await bg { ADB.connect(address) }
             }
+            if polledOnce { Device.plugged(old: devices, new: d).forEach { onPlug?($0) } } // not the ones there at launch
+            polledOnce = true
             if d != devices { devices = d }
             for w in d where w.ready && w.wireless {
                 let k = KnownPhone(model: w.model, address: w.tcpMode ? w.serial : "")
@@ -135,8 +149,18 @@ final class AppModel: ObservableObject {
             if serial.map({ s in !d.contains { $0.serial == s && $0.ready } }) ?? true {
                 serial = d.first(where: \.ready)?.serial
             }
-            try? await Task.sleep(for: .seconds(3))
+            // Every 3 s with the window open or just after a USB plug-in; every 30 s from the menu bar.
+            let wait = windowShown || Date() < usbUntil ? 3 : 30
+            for _ in 0..<wait where !Task.isCancelled && !usbNudged { try? await Task.sleep(for: .seconds(1)) }
+            usbNudged = false
         }
+    }
+    private var polledOnce = false
+
+    /// Something was plugged in by USB: look for a phone right away, and keep looking quickly while adb catches up.
+    func usbPlugged() {
+        usbNudged = true
+        usbUntil = Date() + 20
     }
 
     private func arrange() {
@@ -520,6 +544,7 @@ let places: [(String, String, String)] = [
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.dismissWindow) private var dismissWindow
     @State private var confirmDelete = false
     @State private var askFolder = false
     @State private var folderName = ""
@@ -671,8 +696,20 @@ struct ContentView: View {
                 }
             }
         }
-        .task { await model.pollDevices() }
-        .onAppear { model.loadVolumes() }
+        .onAppear {
+            if model.startHidden {
+                model.startHidden = false
+                DispatchQueue.main.async { dismissWindow(id: "main"); NSApp.unhide(nil) }
+                return
+            }
+            model.loadVolumes()
+            model.windowShown = true
+            NSApp.setActivationPolicy(.regular)
+        }
+        .onDisappear { // closed: stay in the menu bar, without a Dock icon
+            model.windowShown = false
+            NSApp.setActivationPolicy(.accessory)
+        }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { n in
             model.loadVolumes()
             if let v = n.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL { model.driveMounted(v) }
@@ -1296,6 +1333,12 @@ enum SelfTest {
         assert(Device(serial: "192.168.0.23:5555", state: "device", model: "x").wireless)
         assert(Device(serial: "adb-R3CX-abc._adb-tls-connect._tcp", state: "device", model: "x").wireless)
         assert(!Device(serial: "R3CX", state: "device", model: "x").wireless)
+        let usbOff = Device(serial: "R3CX", state: "unauthorized", model: "R3CX"), usbOn = Device(serial: "R3CX", state: "device", model: "SM S931N")
+        let wifi = Device(serial: "192.168.0.23:5555", state: "device", model: "SM S931N")
+        assert(Device.plugged(old: [], new: [usbOff]) == [usbOff])          // plugged in, not allowed yet
+        assert(Device.plugged(old: [usbOff], new: [usbOn]) == [usbOn])      // allowed on the phone
+        assert(Device.plugged(old: [usbOn], new: [usbOn]).isEmpty)          // still there
+        assert(Device.plugged(old: [], new: [wifi]).isEmpty)                // Wi-Fi isn't a plug-in
         assert(Device(serial: "192.168.0.23:5555", state: "device", model: "x").tcpMode)
         assert(!Device(serial: "adb-R3CX-abc._adb-tls-connect._tcp", state: "device", model: "x").tcpMode)
         let photo = RemoteFile(path: "/a.jpg", name: "a.jpg", size: 1, mtime: Date(timeIntervalSince1970: 1), isDir: false)
