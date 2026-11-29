@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.2.2](https://github.com/dubu-alt/LimoDrop/compare/v1.2.1...v1.2.2) (2026-11-29)
+
+
+### 버그 수정
+
+* Mac 패널에서 한 번 클릭해도 선택되지 않던 문제 ([2b9f6c5](https://github.com/dubu-alt/LimoDrop/commit/2b9f6c507fde61f94d17cdba340980c22a444b78))
+* 같은 이름으로 덮어쓴 사진의 썸네일이 바뀌지 않던 문제 ([2b9f6c5](https://github.com/dubu-alt/LimoDrop/commit/2b9f6c507fde61f94d17cdba340980c22a444b78))
+* 목록을 읽는 중 폰을 바꾸면 이전 폰의 목록이 남던 문제 ([2b9f6c5](https://github.com/dubu-alt/LimoDrop/commit/2b9f6c507fde61f94d17cdba340980c22a444b78))
+* 스페이스 미리보기가 엉뚱한 쪽 파일을 열던 문제 ([2b9f6c5](https://github.com/dubu-alt/LimoDrop/commit/2b9f6c507fde61f94d17cdba340980c22a444b78))
+* 폰과 Mac이 헷갈리지 않도록 폰은 초록, Mac은 파랑으로 구분 ([2b9f6c5](https://github.com/dubu-alt/LimoDrop/commit/2b9f6c507fde61f94d17cdba340980c22a444b78))
+* 폰에서 Mac으로 덮어쓸 때 기존 파일을 휴지통으로 보내도록 수정 ([2b9f6c5](https://github.com/dubu-alt/LimoDrop/commit/2b9f6c507fde61f94d17cdba340980c22a444b78))
+
+
+### 문서
+
+* v1.2.2 업데이트 노트 ([e0c70af](https://github.com/dubu-alt/LimoDrop/commit/e0c70af35d88b7a133bb06657fbef7d16d50f19a))
+
 ## [1.2.1](https://github.com/dubu-alt/LimoDrop/compare/v1.2.0...v1.2.1) (2026-11-29)
 
 
