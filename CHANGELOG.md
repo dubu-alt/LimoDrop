@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/dubu-alt/LimoDrop/compare/v1.1.1...v1.2.0) (2026-11-29)
+
+
+### 새 기능
+
+* Mac 패널에서 Mac 폴더·외장 드라이브와 파일 주고받기 ([586fc74](https://github.com/dubu-alt/LimoDrop/commit/586fc74db924565f7de33eecf7d9f925316502ac))
+* 무선 디버깅으로 폰 연결 ([586fc74](https://github.com/dubu-alt/LimoDrop/commit/586fc74db924565f7de33eecf7d9f925316502ac))
+* 파일 정렬과 그룹으로 묶어 보기 ([586fc74](https://github.com/dubu-alt/LimoDrop/commit/586fc74db924565f7de33eecf7d9f925316502ac))
+
+
+### 문서
+
+* 무선 연결·Mac 패널·정렬 사용법과 v1.2.0 업데이트 노트 ([a8f2426](https://github.com/dubu-alt/LimoDrop/commit/a8f2426dbdd01cc2fd59cb448325fd9392338905))
+
 ## [1.1.1](https://github.com/dubu-alt/LimoDrop/compare/v1.1.0...v1.1.1) (2026-11-29)
 
 
