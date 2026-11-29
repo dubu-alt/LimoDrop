@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.3.0](https://github.com/dubu-alt/LimoDrop/compare/v1.2.2...v1.3.0) (2026-11-29)
+
+
+### 새 기능
+
+* 무선으로 연결한 폰을 기억하고 다시 연결 ([0cce796](https://github.com/dubu-alt/LimoDrop/commit/0cce796e3aeff1d6eaa8bee018289c04a1ea178f))
+* 폰 머리말에 항목 수와 선택한 개수 표시 ([0cce796](https://github.com/dubu-alt/LimoDrop/commit/0cce796e3aeff1d6eaa8bee018289c04a1ea178f))
+
+
+### 버그 수정
+
+* 무선 연결 창의 USB 탭에서 폰이 없는 이유를 알려 주고 폰 이름 표시 ([0cce796](https://github.com/dubu-alt/LimoDrop/commit/0cce796e3aeff1d6eaa8bee018289c04a1ea178f))
+* 무선 연결 창의 입력 예시와 안내문을 읽기 쉽게 정리 ([0cce796](https://github.com/dubu-alt/LimoDrop/commit/0cce796e3aeff1d6eaa8bee018289c04a1ea178f))
+* 폰이 없을 때 폰 머리말이 화면 가운데에 뜨던 문제 ([0cce796](https://github.com/dubu-alt/LimoDrop/commit/0cce796e3aeff1d6eaa8bee018289c04a1ea178f))
+
+
+### 문서
+
+* 무선 다시 연결 안내와 v1.3.0 업데이트 노트 ([327a077](https://github.com/dubu-alt/LimoDrop/commit/327a077e8af918070bc15f2c86f40a01ff0d68e5))
+
 ## [1.2.2](https://github.com/dubu-alt/LimoDrop/compare/v1.2.1...v1.2.2) (2026-11-29)
 
 
