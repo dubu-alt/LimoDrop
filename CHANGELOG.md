@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.5.0](https://github.com/dubu-alt/LimoDrop/compare/v1.4.0...v1.5.0) (2026-11-29)
+
+
+### 새 기능
+
+* 백업 드라이브를 꽂으면 자동으로 백업 확인 ([5fe4164](https://github.com/dubu-alt/LimoDrop/commit/5fe4164a6f07fce47c3353cf9d95fb7b48659bbe))
+* 이름·폴더가 바뀐 백업도 내용으로 찾아 폰 전체에서 정리 ([5fe4164](https://github.com/dubu-alt/LimoDrop/commit/5fe4164a6f07fce47c3353cf9d95fb7b48659bbe))
+
+
+### 버그 수정
+
+* 작은 창에서 백업 확인 창의 버튼이 잘리던 문제 ([5fe4164](https://github.com/dubu-alt/LimoDrop/commit/5fe4164a6f07fce47c3353cf9d95fb7b48659bbe))
+
+
+### 성능 개선
+
+* 휴지통 이동·복원 속도 개선 (파일마다 하던 갤러리 갱신 제거) ([5fe4164](https://github.com/dubu-alt/LimoDrop/commit/5fe4164a6f07fce47c3353cf9d95fb7b48659bbe))
+
+
+### 문서
+
+* 백업 확인 개선 안내와 v1.5.0 업데이트 노트 ([d0d5aa8](https://github.com/dubu-alt/LimoDrop/commit/d0d5aa8b1d9947d8c76fcaf394414483a18bad94))
+
 ## [1.4.0](https://github.com/dubu-alt/LimoDrop/compare/v1.3.1...v1.4.0) (2026-11-29)
 
 
