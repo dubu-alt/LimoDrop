@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/dubu-alt/LimoDrop/compare/v1.0.0...v1.1.0) (2026-11-29)
+
+
+### 새 기능
+
+* 리무진 앱 아이콘과 브랜드 이미지 ([9f82adb](https://github.com/dubu-alt/LimoDrop/commit/9f82adbaf6e10439f20250c815888729325469c3))
+
 ## 1.0.0 (2026-11-29)
 
 
