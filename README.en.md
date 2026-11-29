@@ -29,10 +29,31 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Upload**: press Upload, or drag files and folders from Finder into the window.
 - **New folder / delete**, and Quick Look preview with Space or a double-click.
 - **Korean file names**: names that macOS stores decomposed (NFD) are written to the phone in standard form (NFC).
-- Works alongside AndroidFileSync by sharing its adb server when it holds the phone.
 - **Korean by default, English supported**: see [Language](#language).
 
 ## Install
+
+### 1. Install adb (once)
+
+LimoDrop talks to the phone through Google's `adb`. It isn't bundled with the app, so install it first.
+
+1. Install [Homebrew](https://brew.sh) if you don't have it.
+2. Run this in Terminal:
+
+   ```bash
+   brew install --cask android-platform-tools
+   ```
+
+3. Check the install. You should see `Android Debug Bridge version …`.
+
+   ```bash
+   adb version
+   ```
+
+LimoDrop looks for adb in Homebrew, then the Android SDK (`~/Library/Android/sdk/platform-tools`).
+If you already use Android Studio, you don't need to install anything.
+
+### 2. Install the app
 
 1. Download `LimoDrop-<version>.dmg` from [Releases](../../releases), open it, and drag `LimoDrop` onto `Applications`.
 2. The app isn't notarized by Apple, so macOS blocks the first launch.
@@ -42,13 +63,33 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
    xattr -dr com.apple.quarantine /Applications/LimoDrop.app
    ```
 
+### 3. Connect the phone (once)
+
+1. Turn on Developer options on the phone. On Samsung: **Settings → About phone → Software information**, then tap
+   **Build number** seven times.
+2. Turn on **Settings → Developer options → USB debugging**.
+3. Connect the phone to the Mac with a USB cable. The phone asks "Allow USB debugging?";
+   tick **Always allow from this computer** and tap **Allow**.
+4. Open LimoDrop: the phone's name appears under **Device** at the top left.
+
+### If the phone doesn't show up
+
+Run `adb devices` in Terminal and check the status.
+
+| Status | Fix |
+|---|---|
+| `unauthorized` | Tap **Allow** on the phone's prompt. If it stays unauthorized, run `adb reconnect` or replug the cable. |
+| No prompt appears | Tap **Developer options → Revoke USB debugging authorizations**, then replug the cable. |
+| Empty list | Make sure the cable carries data (not charge-only) and the phone is unlocked. |
+
+If another phone manager that ships its own adb is running, the two may fight over the phone. Keep just one open.
+
 ## Requirements
 
 - macOS 14 or later, on **both Apple silicon and Intel Macs** (universal app)
   - Multi-item drag needs macOS 26 or later; older versions drag one item at a time.
-- **USB debugging** turned on on the phone
-- `adb` (not bundled): found automatically from Homebrew (`brew install android-platform-tools`),
-  the Android SDK, or the copy inside AndroidFileSync.
+- **USB debugging** turned on on the phone (see [Connect the phone](#3-connect-the-phone-once))
+- `adb`, installed separately since it isn't bundled (see [Install adb](#1-install-adb-once))
 
 ## Language
 

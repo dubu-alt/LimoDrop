@@ -27,10 +27,31 @@ USB로 연결한 안드로이드 폰의 파일을 Mac에서 보고 주고받는 
 - **업로드**: 업로드 버튼, 또는 Finder에서 창으로 끌어다 놓기 (폴더 포함)
 - **새 폴더 / 삭제**, 스페이스바 또는 더블클릭으로 Quick Look 미리보기
 - **한글 파일명 지원**: Mac의 자모 분리(NFD) 이름을 폰에서는 정상 한글(NFC)로 맞춥니다.
-- AndroidFileSync가 실행 중이어도 그 앱의 adb 서버를 같이 써서 폰을 찾습니다.
 - **한국어 기본, 영어 지원**: 아래 [언어](#언어)를 참고하세요.
 
 ## 설치
+
+### 1. adb 설치 (처음 한 번)
+
+LimoDrop은 폰과 통신할 때 구글의 `adb`를 씁니다. 앱에는 들어 있지 않으니 먼저 설치하세요.
+
+1. [Homebrew](https://brew.sh)가 없다면 먼저 설치합니다.
+2. 터미널에서 다음을 실행합니다.
+
+   ```bash
+   brew install --cask android-platform-tools
+   ```
+
+3. 설치를 확인합니다. `Android Debug Bridge version …`이 나오면 됩니다.
+
+   ```bash
+   adb version
+   ```
+
+LimoDrop은 adb를 Homebrew → Android SDK(`~/Library/Android/sdk/platform-tools`) 순서로 찾습니다.
+Android Studio를 이미 쓰고 있다면 따로 설치하지 않아도 됩니다.
+
+### 2. 앱 설치
 
 1. [Releases](../../releases)에서 `LimoDrop-<버전>.dmg`를 받아 열고, `LimoDrop`을 `Applications`로 끌어다 놓습니다.
 2. Apple 개발자 서명(공증)이 없는 앱이라 처음 열 때 macOS가 막습니다.
@@ -40,13 +61,32 @@ USB로 연결한 안드로이드 폰의 파일을 Mac에서 보고 주고받는 
    xattr -dr com.apple.quarantine /Applications/LimoDrop.app
    ```
 
+### 3. 폰 연결 (처음 한 번)
+
+1. 폰에서 개발자 옵션을 켭니다. 삼성 기준 **설정 → 휴대전화 정보 → 소프트웨어 정보**에서 **빌드번호**를 7번 누릅니다.
+2. **설정 → 개발자 옵션 → USB 디버깅**을 켭니다.
+3. USB 케이블로 Mac에 연결하면 폰에 "USB 디버깅을 허용하시겠습니까?" 창이 뜹니다.
+   **이 컴퓨터에서 항상 허용**을 체크하고 **허용**을 누릅니다.
+4. LimoDrop을 열면 왼쪽 위 **기기**에 폰 이름이 보입니다.
+
+### 폰이 안 보일 때
+
+터미널에서 `adb devices`를 실행해 상태를 확인하세요.
+
+| 상태 | 해결 방법 |
+|---|---|
+| `unauthorized` | 폰의 허용 창에서 **허용**을 누릅니다. 눌렀는데도 그대로면 `adb reconnect`를 실행하거나 케이블을 다시 꽂습니다. |
+| 허용 창이 안 뜸 | **개발자 옵션 → USB 디버깅 권한 승인 취소**를 누른 뒤 케이블을 다시 꽂습니다. |
+| 목록이 비어 있음 | 충전 전용 케이블이 아닌지, 폰 잠금이 풀려 있는지 확인합니다. |
+
+자기 adb를 따로 들고 있는 다른 폰 관리 앱이 함께 켜져 있으면 폰 연결을 서로 가져가려 할 수 있습니다. 하나만 켜 두세요.
+
 ## 요구 사항
 
 - macOS 14 이상, **Apple 실리콘과 인텔 Mac 모두 지원** (유니버설 앱)
   - 여러 개 끌어다 놓기는 macOS 26 이상, 그 아래에서는 하나씩 끌어다 놓기
-- 폰에서 **USB 디버깅** 켜기
-- `adb` (앱에 들어 있지 않음): Homebrew(`brew install android-platform-tools`), Android SDK,
-  또는 AndroidFileSync에 들어 있는 것을 자동으로 찾습니다.
+- 폰에서 **USB 디버깅** 켜기 ([폰 연결](#3-폰-연결-처음-한-번) 참고)
+- `adb`: 앱에 들어 있지 않으니 따로 설치합니다 ([adb 설치](#1-adb-설치-처음-한-번) 참고).
 
 ## 언어
 
