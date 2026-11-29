@@ -1,0 +1,20 @@
+# main에 푸시되면 커밋 메시지(feat:/fix:)를 읽어 릴리즈 PR(버전 + CHANGELOG)을 만들고,
+# 그 PR이 병합되면 태그와 GitHub 릴리즈를 만든다.
+name: 릴리즈
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
