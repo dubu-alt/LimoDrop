@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.1](https://github.com/dubu-alt/LimoDrop/compare/v1.7.0...v1.7.1) (2026-11-29)
+
+
+### 버그 수정
+
+* 새로고침하거나 파일이 바뀐 뒤 썸네일이 비어 있던 문제 ([6554b70](https://github.com/dubu-alt/LimoDrop/commit/6554b70e1866ae2d74d152b05bc0090de3bcea4f))
+* 폴더를 더블클릭해 들어가면 '1개 선택됨'이 남던 문제 ([6554b70](https://github.com/dubu-alt/LimoDrop/commit/6554b70e1866ae2d74d152b05bc0090de3bcea4f))
+
+
+### 문서
+
+* README 실행 영상·스크린샷 갱신과 v1.7.1 업데이트 노트 ([d247c13](https://github.com/dubu-alt/LimoDrop/commit/d247c13dad8a562b1bae296d819db8a5dcf81aa7))
+
 ## [1.7.0](https://github.com/dubu-alt/LimoDrop/compare/v1.6.0...v1.7.0) (2026-11-29)
 
 
