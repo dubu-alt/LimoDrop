@@ -108,6 +108,10 @@ connection.
 
 A phone you disconnected with ⓧ isn't reconnected at launch until you press **Reconnect**. To drop it from the list,
 right-click → **Forget This Phone**.
+
+**Plugged in by USB means USB only.** If the same phone is also connected wirelessly, that connection is dropped so the
+phone appears once. For Wireless debugging phones, Wireless debugging is turned off on the phone too (Samsung phones do
+this themselves on USB). A phone connected with **Switch to Wi-Fi** picks up over Wi-Fi when you unplug the cable.
 To remove the pairing itself, tap the Mac under **Wireless debugging → Paired devices** on the phone and choose **Forget**;
 it can't be removed from the Mac side.
 Wi-Fi is slower than USB, so use the cable for large videos.
@@ -153,6 +157,7 @@ The first time you open Downloads or an external drive, macOS asks whether LimoD
 
 ## What's new
 
+- [v1.3.1 update notes](docs/updates/v1.3.1.md): USB only while plugged in, picks up over Wi-Fi when unplugged
 - [v1.3.0 update notes](docs/updates/v1.3.0.md): remembered wireless phones and Reconnect, UI polish
 - [v1.2.2 update notes](docs/updates/v1.2.2.md): preview fixes, phone (green) and Mac (blue) told apart
 - [v1.2.1 update notes](docs/updates/v1.2.1.md): asks before replacing, sidebar shows where you are, shortcuts
