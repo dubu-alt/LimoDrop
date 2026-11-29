@@ -95,7 +95,19 @@ The phone and the Mac must be on the **same Wi-Fi**. Click **Device → Connect 
      address and port shown at the top of Wireless debugging under **Connect a paired phone**.
 
 A wireless phone shows a Wi-Fi icon in the device list. Its **ⓧ button** (or right-click → **Disconnect**) ends the
-connection and turns off Wireless debugging on the phone, so it doesn't reconnect by itself.
+connection.
+
+**Phones you've connected are remembered**, so closing the window or the app doesn't mean starting over.
+
+| Situation | Wireless debugging (QR, pairing code) | Switch to Wi-Fi |
+|---|---|---|
+| Close and reopen the window or app | Stays connected | Stays connected |
+| Mac restarts | Connects by itself while Wireless debugging is on | The app reconnects when it opens |
+| After ⓧ | Wireless debugging is turned off on the phone; turn it back on and it connects by itself (no re-pairing) | Press **Reconnect** in the sidebar |
+| Phone restarts | Turn Wireless debugging back on | Plug in by USB and press **Switch to Wi-Fi** again |
+
+A phone you disconnected with ⓧ isn't reconnected at launch until you press **Reconnect**. To drop it from the list,
+right-click → **Forget This Phone**.
 To remove the pairing itself, tap the Mac under **Wireless debugging → Paired devices** on the phone and choose **Forget**;
 it can't be removed from the Mac side.
 Wi-Fi is slower than USB, so use the cable for large videos.
@@ -141,6 +153,7 @@ The first time you open Downloads or an external drive, macOS asks whether LimoD
 
 ## What's new
 
+- [v1.3.0 update notes](docs/updates/v1.3.0.md): remembered wireless phones and Reconnect, UI polish
 - [v1.2.2 update notes](docs/updates/v1.2.2.md): preview fixes, phone (green) and Mac (blue) told apart
 - [v1.2.1 update notes](docs/updates/v1.2.1.md): asks before replacing, sidebar shows where you are, shortcuts
 - [v1.2.0 update notes](docs/updates/v1.2.0.md): wireless (QR code), Mac panel and external drives, sort and group
