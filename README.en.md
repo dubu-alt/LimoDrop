@@ -28,7 +28,8 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Download**: select and press Download, or drag to Finder (several items at once on macOS 26+).
 - **Upload**: press Upload, or drag files and folders from Finder into the window.
 - **Clean up what's backed up**: compares photos and videos on the phone with an external drive and clears from the phone only
-  the ones that are backed up byte for byte. See [Backup check](#backup-check-and-trash).
+  the ones that are backed up byte for byte, even renamed or moved into other folders. Plugging in the backup drive checks
+  again. See [Backup check](#backup-check-and-trash).
 - **Trash**: deleted items aren't erased at once; they wait in the phone's `LimoDrop 휴지통` (LimoDrop Trash) for 30 days.
 - **New folder / delete**, and Quick Look preview with Space or a double-click.
 - **Mac panel and external drives**: Mac folders and external SSDs or USB drives open next to the phone's files, so you
@@ -149,16 +150,23 @@ The first time you open Downloads or an external drive, macOS asks whether LimoD
 When photos and videos you copied to an external drive (or a Mac folder) are still on the phone, LimoDrop can clear just
 the backed-up ones from the phone.
 
-1. On the phone side, open the folder to clean up (e.g. Camera). In the **Mac panel**, open the backup folder (e.g. on your SSD).
-2. Press **Check Backup…** in the phone header. Select some files first to check only those.
-3. For each phone photo or video, LimoDrop looks for a file with the **same name and size** in the Mac folder (subfolders
-   included), then checks that the **content (checksum)** matches. Checksums are computed on the phone, so large videos
-   aren't copied again.
-4. Results come in three groups:
-   - **Backed up**: same name, size and content
-   - **Different content**: same name and size but different content; left alone
+1. In the **Mac panel**, open the backup. If you sorted it into several folders, open the top of the SSD.
+2. Press **Check Backup…** in the phone header and pick **All photos and videos** (the whole phone) or **This folder**
+   (the open folder, or the selected files). Hidden folders, `Android/` and the trash are skipped.
+3. For each phone photo or video, LimoDrop looks for files of the **same size** in the Mac folder (subfolders included)
+   and checks that the **content (checksum)** matches, **whatever the name or folder**. Phone checksums are computed on
+   the phone, so large videos aren't copied again; Mac checksums are remembered, so later checks are faster.
+4. Results:
+   - **Backed up**: the same content is on the Mac
+   - **Kept on the phone**: backed up, but newer than **Keep recent ones on the phone** (7, 30 or 90 days)
+   - **Different content**: a same-named file is on the Mac but differs (edited or converted); left alone
    - **Not on the Mac**: left alone
-5. **Move N to Trash** moves only the backed-up files to the phone's trash.
+5. **Move N to Trash** moves only the backed-up files to the phone's trash. Then **Delete Now** empties them from the
+   trash to free the space at once, or **Keep for 30 Days** leaves them there.
+
+**Automatic check**: LimoDrop remembers the folder you last checked. When you plug in that drive with a phone connected,
+it opens the folder and checks right away; it still asks before moving anything. Turn it off with **Check again when this
+drive is plugged in**.
 
 **Trash**: open **LimoDrop Trash** in the sidebar. Every delete (⌘⌫) goes here too.
 
@@ -183,6 +191,7 @@ the backed-up ones from the phone.
 
 ## What's new
 
+- [v1.5.0 update notes](docs/updates/v1.5.0.md): finds renamed or moved backups, whole-phone check, checks when the drive is plugged in
 - [v1.4.0 update notes](docs/updates/v1.4.0.md): backup check and cleanup, phone trash
 - [v1.3.1 update notes](docs/updates/v1.3.1.md): USB only while plugged in, picks up over Wi-Fi when unplugged
 - [v1.3.0 update notes](docs/updates/v1.3.0.md): remembered wireless phones and Reconnect, UI polish
