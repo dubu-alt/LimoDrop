@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.0](https://github.com/dubu-alt/LimoDrop/compare/v1.3.1...v1.4.0) (2026-11-29)
+
+
+### 새 기능
+
+* 외장하드에 백업된 사진·동영상을 확인해 폰에서 정리 ([edbbb39](https://github.com/dubu-alt/LimoDrop/commit/edbbb3948b6fa688fc1a7a7d7613fa4736336d91))
+* 폰 휴지통 (LimoDrop 휴지통) ([edbbb39](https://github.com/dubu-alt/LimoDrop/commit/edbbb3948b6fa688fc1a7a7d7613fa4736336d91))
+
+
+### 문서
+
+* 백업 확인·휴지통 안내와 v1.4.0 업데이트 노트 ([cc7cbbc](https://github.com/dubu-alt/LimoDrop/commit/cc7cbbc1102035dc7d2067674f044036c0b32b2f))
+
 ## [1.3.1](https://github.com/dubu-alt/LimoDrop/compare/v1.3.0...v1.3.1) (2026-11-29)
 
 
