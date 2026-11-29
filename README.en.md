@@ -31,6 +31,8 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
   the ones that are backed up byte for byte, even renamed or moved into other folders. Plugging in the backup drive checks
   again. See [Backup check](#backup-check-and-trash).
 - **Trash**: deleted items aren't erased at once; they wait in the phone's `LimoDrop 휴지통` (LimoDrop Trash) for 30 days.
+- **Waits in the menu bar**: closing the window keeps LimoDrop in the menu bar; plug in a phone and a notification opens it.
+  See [Menu bar](#menu-bar-and-opening-on-plug-in).
 - **New folder / delete**, and Quick Look preview with Space or a double-click.
 - **Mac panel and external drives**: Mac folders and external SSDs or USB drives open next to the phone's files, so you
   can move files inside the app without Finder. See [Mac panel](#mac-panel-and-external-drives).
@@ -175,6 +177,27 @@ drive is plugged in**.
 - After **30 days** they're deleted for good when the app opens, or use **Empty Trash** any time.
 - Items in the trash still use space on the phone. Empty it to free that space right away.
 
+## Menu bar and opening on plug-in
+
+Closing the window doesn't quit LimoDrop: it stays in the menu bar as a phone icon (and leaves the Dock). To quit, use
+**Quit LimoDrop** in the menu bar icon, or ⌘Q.
+
+When a phone is plugged in by USB while the window is closed or behind other apps, **When a Phone Is Plugged In** in the
+menu bar icon decides what happens:
+
+| Setting | What happens |
+|---|---|
+| Ask with a Notification (default) | Clicking the "SM S931N connected" notification opens the window on that phone |
+| Open LimoDrop | The window comes forward right away |
+| Do Nothing | Nothing |
+
+- If the phone is asking to **Allow USB debugging**, LimoDrop reminds you to tap Allow. Tick **Always allow from this
+  computer** so it doesn't ask again.
+- macOS asks once whether LimoDrop may send notifications: click **Allow**.
+- **Open at Login (in the Menu Bar)** starts LimoDrop at login with no window, only the menu bar icon. macOS shows a
+  "Background item added" notice, and the login item may be listed as `open`.
+- With the window closed, LimoDrop checks for phones less often to save battery, and checks right away when USB is plugged in.
+
 ## Requirements
 
 - macOS 14 or later, on **both Apple silicon and Intel Macs** (universal app)
@@ -191,6 +214,7 @@ drive is plugged in**.
 
 ## What's new
 
+- [v1.6.0 update notes](docs/updates/v1.6.0.md): waits in the menu bar, opens on plug-in, open at login
 - [v1.5.0 update notes](docs/updates/v1.5.0.md): finds renamed or moved backups, whole-phone check, checks when the drive is plugged in
 - [v1.4.0 update notes](docs/updates/v1.4.0.md): backup check and cleanup, phone trash
 - [v1.3.1 update notes](docs/updates/v1.3.1.md): USB only while plugged in, picks up over Wi-Fi when unplugged
