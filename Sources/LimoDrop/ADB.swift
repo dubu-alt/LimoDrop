@@ -161,6 +161,20 @@ enum ADB {
         run(["disconnect", serial])
     }
 
+    /// The phone's own serial behind a wireless connection, to spot the same phone on USB.
+    static func phoneSerial(_ serial: String) -> String? {
+        if let s = phoneSerial(tlsName: serial) { return s }
+        let s = shell(serial, "getprop ro.serialno").0.trimmingCharacters(in: .whitespacesAndNewlines)
+        return s.isEmpty ? nil : s
+    }
+
+    /// "adb-R3KYC03SHRV-b3nHR7._adb-tls-connect._tcp" -> "R3KYC03SHRV".
+    static func phoneSerial(tlsName serial: String) -> String? {
+        guard let r = serial.range(of: "._adb-tls-connect."), serial.hasPrefix("adb-") else { return nil }
+        let parts = serial[serial.index(serial.startIndex, offsetBy: 4)..<r.lowerBound].split(separator: "-")
+        return parts.count >= 2 ? parts.dropLast().joined(separator: "-") : nil
+    }
+
     static func reconnect(_ p: KnownPhone) -> String? {
         if !p.address.isEmpty {
             return connect(p.address) == nil ? nil

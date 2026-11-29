@@ -59,7 +59,7 @@ final class AppModel: ObservableObject {
     @Published var heldBack = Set(UserDefaults.standard.stringArray(forKey: "heldBackPhones") ?? []) {
         didSet { UserDefaults.standard.set(Array(heldBack), forKey: "heldBackPhones") }
     }
-    var knownOffline: [KnownPhone] { known.filter { k in !devices.contains { $0.ready && $0.wireless && $0.model == k.model } } }
+    var knownOffline: [KnownPhone] { known.filter { k in !devices.contains { $0.ready && $0.model == k.model } } }
     @Published var showWireless = false
     // Mac panel: nil hides it.
     @Published var macDir: URL?
@@ -70,6 +70,8 @@ final class AppModel: ObservableObject {
     @Published var conflict: Conflict?
     struct Conflict { let names: [String]; let resolve: (_ replace: Bool) -> Void }
     let thumbs = ThumbnailStore()
+    private var phoneSerials: [String: String] = [:] // wireless serial -> the phone's own serial
+    private var parkedForUSB: [String: String] = [:]  // phone serial -> Wi-Fi address to resume when unplugged
     private var history: [String] = []
 
     var selectedFiles: [RemoteFile] { files.filter { selection.contains($0.id) } }
@@ -88,7 +90,22 @@ final class AppModel: ObservableObject {
         let addresses = known.filter { !heldBack.contains($0.model) }.map(\.address).filter { !$0.isEmpty }
         Task { for a in addresses { _ = await bg { ADB.connect(a) } } }
         while !Task.isCancelled {
-            let d = await bg { ADB.devices() }
+            var d = await bg { ADB.devices() }
+            // A phone plugged in by USB is used over USB only and its wireless twin is dropped. Wireless debugging is
+            // turned off over the cable (Samsung does this itself on USB), or adb's mDNS would reconnect it in seconds.
+            // A Switch to Wi-Fi phone is only disconnected, and resumes over Wi-Fi when the cable comes out.
+            let usb = Set(d.filter { $0.ready && !$0.wireless }.map(\.serial))
+            for w in d where w.ready && w.wireless && !usb.isEmpty {
+                if phoneSerials[w.serial] == nil { phoneSerials[w.serial] = await bg { ADB.phoneSerial(w.serial) } }
+                guard let own = phoneSerials[w.serial], usb.contains(own) else { continue }
+                if w.tcpMode { parkedForUSB[own] = w.serial } else { _ = await bg { ADB.shell(own, "settings put global adb_wifi_enabled 0") } }
+                await bg { ADB.run(["disconnect", w.serial]) }
+                d.removeAll { $0.serial == w.serial }
+            }
+            for (own, address) in parkedForUSB where !usb.contains(own) {
+                parkedForUSB[own] = nil
+                _ = await bg { ADB.connect(address) }
+            }
             if d != devices { devices = d }
             for w in d where w.ready && w.wireless {
                 let k = KnownPhone(model: w.model, address: w.tcpMode ? w.serial : "")
@@ -581,7 +598,7 @@ struct ContentView: View {
         .onAppear { model.loadVolumes() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in model.loadVolumes() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in model.loadVolumes() }
-        .sheet(isPresented: $model.showWireless) { WirelessSheet().environmentObject(model) }
+        .sheet(isPresented: $model.showWireless) { WirelessSheet(model: model).environmentObject(model) }
         .confirmationDialog("Delete \(model.selection.count) item(s) from the phone? This can't be undone.",
                             isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) { model.deleteSelected() }
@@ -657,7 +674,7 @@ struct QRPairing {
 struct WirelessSheet: View {
     enum Method: String, CaseIterable { case qr = "QR Code", code = "Pairing Code", usb = "USB Cable" }
     @EnvironmentObject var model: AppModel
-    @State private var method = Method.qr
+    @State private var method: Method
     @State private var qr = QRPairing()
     @State private var qrPairing = false
     @State private var pairAddr = ""
@@ -665,6 +682,8 @@ struct WirelessSheet: View {
     @State private var connectAddr = ""
 
     var usbPhone: Device? { model.devices.first { $0.ready && !$0.wireless } }
+
+    init(model: AppModel) { _method = State(initialValue: model.devices.contains { $0.ready && !$0.wireless } ? .usb : .qr) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1027,6 +1046,8 @@ enum SelfTest {
         let photo = RemoteFile(path: "/a.jpg", name: "a.jpg", size: 1, mtime: Date(timeIntervalSince1970: 1), isDir: false)
         let replaced = RemoteFile(path: "/a.jpg", name: "a.jpg", size: 1, mtime: Date(timeIntervalSince1970: 2), isDir: false)
         assert(ThumbnailStore.key(photo) != ThumbnailStore.key(replaced)) // a replaced photo gets a new thumbnail
+        assert(ADB.phoneSerial(tlsName: "adb-R3KYC03SHRV-b3nHR7._adb-tls-connect._tcp") == "R3KYC03SHRV")
+        assert(ADB.phoneSerial(tlsName: "192.168.0.23:5555") == nil)
         assert(QRPairing().payload.hasPrefix("WIFI:T:ADB;S:limodrop-") && QRPairing().image != nil)
 
         let day: TimeInterval = 86_400, t0 = Date(timeIntervalSince1970: 1_700_000_000)
