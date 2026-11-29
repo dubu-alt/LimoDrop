@@ -1,11 +1,22 @@
+<p align="center"><img src="docs/brand/banner.png" alt="LimoDrop" width="820"></p>
+
 # LimoDrop
 
 **한국어** | [English](README.en.md)
 
 > 폰과 Mac 사이로 파일을 태워 나르는 리무진(Limo), 끌어다 놓기(Drop) 한 번이면 됩니다.
 
+<p align="center"><img src="docs/media/demo.gif" alt="LimoDrop 실행 영상: 썸네일 자동 표시와 Finder로 끌어다 놓기" width="820"></p>
+<p align="center"><sub>실행 영상 (<a href="docs/media/demo.mp4">MP4로 보기</a>) · 썸네일이 바로 뜨고, 여러 장을 골라 Finder로 끌어다 놓아 받습니다.</sub></p>
+
 USB로 연결한 안드로이드 폰의 파일을 Mac에서 보고 주고받는 macOS 앱입니다.
 사진과 동영상 썸네일이 스페이스바(Quick Look)를 누르지 않아도 목록에 바로 보입니다.
+
+## 실행 화면
+
+| 그리드 보기 | 리스트 보기 |
+|---|---|
+| ![그리드 보기](docs/media/grid-ko.png) | ![리스트 보기](docs/media/list-ko.png) |
 
 ## 기능
 
@@ -42,6 +53,11 @@ USB로 연결한 안드로이드 폰의 파일을 Mac에서 보고 주고받는 
 - 기본 언어는 **한국어**입니다. Mac의 언어가 영어이면 영어로, 그 밖의 언어이면 한국어로 나옵니다.
 - 이 앱만 다른 언어로 쓰려면 **시스템 설정 → 일반 → 언어 및 지역 → 앱별 설정**에서 LimoDrop을 추가하고 언어를 고르세요.
 - 화면 문구는 `Localization/ko.lproj/Localizable.strings`(한국어)에 있습니다. 키는 코드에 쓰인 영어 문구입니다.
+
+## 업데이트 소식
+
+- [v1.1.0 업데이트 노트](docs/updates/v1.1.0.md): 새 앱 아이콘, 실행 화면과 데모 영상
+- 전체 변경 기록은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 
 ## 빌드
 

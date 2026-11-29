@@ -1,11 +1,24 @@
+<p align="center"><img src="docs/brand/banner.png" alt="LimoDrop" width="820"></p>
+
 # LimoDrop
 
 [한국어](README.md) | **English**
 
 > A limo that carries your files between your phone and your Mac: one drag and drop is all it takes.
 
+<p align="center"><img src="docs/media/demo.gif" alt="LimoDrop demo: instant thumbnails and dragging to Finder" width="820"></p>
+<p align="center"><sub>Demo (<a href="docs/media/demo.mp4">watch as MP4</a>) · Thumbnails show up instantly; pick several photos and drag them into Finder.</sub></p>
+
 A macOS app for browsing and transferring files on an Android phone connected over USB.
 Photo and video thumbnails show up in the list right away, with no need to press Space for Quick Look.
+
+## Screenshots
+
+Shown with the Korean UI (the default). On an English Mac the same screens appear in English.
+
+| Grid view | List view |
+|---|---|
+| ![Grid view](docs/media/grid-ko.png) | ![List view](docs/media/list-ko.png) |
 
 ## Features
 
@@ -43,6 +56,11 @@ Photo and video thumbnails show up in the list right away, with no need to press
 - To use a different language for this app only, add LimoDrop under
   **System Settings → General → Language & Region → Applications**.
 - UI text lives in `Localization/ko.lproj/Localizable.strings` (Korean). The keys are the English strings used in the code.
+
+## What's new
+
+- [v1.1.0 update notes](docs/updates/v1.1.0.md): new app icon, screenshots and a demo video
+- The full history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Build
 
