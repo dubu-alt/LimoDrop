@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.2](https://github.com/dubu-alt/LimoDrop/compare/v1.7.1...v1.7.2) (2026-11-30)
+
+
+### 새 기능
+
+* adb 자동 설치와 시작 가이드 ([5d5a02e](https://github.com/dubu-alt/LimoDrop/commit/5d5a02e77f649ef857627914f3571a8da676285b))
+
+
+### 문서
+
+* adb 자동 설치·시작 가이드 안내와 v1.7.2 업데이트 노트 ([1907e68](https://github.com/dubu-alt/LimoDrop/commit/1907e68d00b0d52b090037f9b8c55913b9474972))
+
 ## [1.7.1](https://github.com/dubu-alt/LimoDrop/compare/v1.7.0...v1.7.1) (2026-11-29)
 
 
