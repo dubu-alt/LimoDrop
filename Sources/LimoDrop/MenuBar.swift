@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         usb = USBWatcher { [weak self] in self?.model.usbPlugged() }
         model.onPlug = { [weak self] d in self?.plugged(d) }
-        Task { await model.pollDevices() }
+        Task { await model.ensureADB(); await model.pollDevices() }
         Task { // once at launch, then daily while LimoDrop waits in the menu bar
             try? await Task.sleep(for: .seconds(5))
             while true {

@@ -221,3 +221,32 @@
 "Couldn't open the update." = "업데이트 파일을 열지 못했습니다.";
 "The downloaded update didn't check out, so nothing was changed." = "내려받은 업데이트를 확인할 수 없어 아무것도 바꾸지 않았습니다.";
 "Couldn't copy the update." = "업데이트를 복사하지 못했습니다.";
+
+/* adb 자동 설치 */
+"Installing adb…" = "adb 설치 중…";
+"Install" = "설치";
+"Install adb" = "adb 설치";
+"Couldn't download adb. Check the internet connection." = "adb를 내려받지 못했습니다. 인터넷 연결을 확인하세요.";
+"The downloaded adb didn't check out, so it wasn't installed." = "내려받은 adb가 확인을 통과하지 못해 설치하지 않았습니다.";
+
+/* 시작 가이드 */
+"Getting Started" = "시작 가이드";
+"Done" = "완료";
+"Connect your Android phone" = "안드로이드 폰 연결하기";
+"Three steps, the first time only. Each one ticks itself off." = "처음 한 번만 하면 되는 세 단계입니다. 끝난 단계는 저절로 체크됩니다.";
+"Get adb, Android's connection tool" = "adb(안드로이드 연결 도구) 준비";
+"LimoDrop downloads it from Google by itself. It needs the internet once." = "LimoDrop이 구글에서 직접 내려받습니다. 처음 한 번만 인터넷이 필요합니다.";
+"Turn on USB debugging on the phone" = "폰에서 USB 디버깅 켜기";
+"1. Settings → About phone → Software information → tap **Build number** 7 times." = "1. 설정 → 휴대전화 정보 → 소프트웨어 정보 → **빌드번호**를 7번 누릅니다.";
+"2. Back in Settings → **Developer options** → turn on **USB debugging**." = "2. 설정으로 돌아가 **개발자 옵션** → **USB 디버깅**을 켭니다.";
+"Menu names differ a little by phone maker." = "메뉴 이름은 제조사마다 조금씩 다릅니다.";
+"Plug in the cable and tap Allow on the phone" = "케이블을 꽂고 폰에서 허용 누르기";
+"The phone is asking now. Tick **Always allow from this computer**, then tap **Allow**." = "지금 폰에서 묻고 있어요. **이 컴퓨터에서 항상 허용**에 체크하고 **허용**을 누르세요.";
+"When the phone asks “Allow USB debugging?”, tick **Always allow from this computer** and tap **Allow**." = "폰에 “USB 디버깅을 허용하시겠습니까?”가 뜨면 **이 컴퓨터에서 항상 허용**에 체크하고 **허용**을 누르세요.";
+"Nothing on the phone? Unplug the cable, unlock the phone and plug it in again." = "폰에 아무것도 안 뜨나요? 케이블을 뽑고, 폰 잠금을 푼 뒤 다시 꽂아 보세요.";
+"No cable? Connect Wirelessly…" = "케이블이 없나요? 무선으로 연결…";
+"Once it's connected" = "연결되면 이렇게 쓰세요";
+"Drag photos to the Mac panel or Finder to copy them to the Mac." = "사진을 Mac 패널이나 Finder로 끌어다 놓으면 Mac에 복사됩니다.";
+"Drop Mac files on the phone side to send them to the phone." = "Mac 파일을 폰 쪽에 끌어다 놓으면 폰으로 보냅니다.";
+"Press Space to preview, ⌘⌫ to delete. Deleted items wait 30 days in LimoDrop Trash." = "스페이스로 미리 보고, ⌘⌫로 삭제합니다. 삭제한 항목은 LimoDrop 휴지통에 30일 동안 남습니다.";
+"Moved photos to an external drive? **Check Backup…** then clears just the ones that are safe." = "외장하드로 사진을 옮겼나요? **백업 확인…** 버튼으로 안전하게 백업된 것만 폰에서 정리하세요.";

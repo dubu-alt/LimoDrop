@@ -18,6 +18,7 @@ struct LimoDropApp: App {
         Window("LimoDrop", id: "main") { ContentView().environmentObject(delegate.model).frame(minWidth: 800, minHeight: 500) }
         .commands {
             CommandGroup(after: .appInfo) { Button("Check for Updates…") { Task { await delegate.checkForUpdates(manual: true) } } }
+            CommandGroup(replacing: .help) { Button("Getting Started") { delegate.model.showGuide = true; delegate.showMain() } }
         }
         MenuBarExtra { MenuContent(delegate: delegate).environmentObject(delegate.model) } label: { MenuIcon(delegate: delegate) }
     }
@@ -74,6 +75,7 @@ final class AppModel: ObservableObject {
     }
     var knownOffline: [KnownPhone] { known.filter { k in !devices.contains { $0.ready && $0.model == k.model } } }
     @Published var showWireless = false
+    @Published var showGuide = false
     // Menu bar: see MenuBar.swift.
     @Published var plugAction = PlugAction(rawValue: UserDefaults.standard.string(forKey: "plugAction") ?? "") ?? .ask {
         didSet { UserDefaults.standard.set(plugAction.rawValue, forKey: "plugAction") }
@@ -123,6 +125,15 @@ final class AppModel: ObservableObject {
     }
 
     var deviceName: String { devices.first { $0.serial == serial }?.model ?? String(localized: "Phone") }
+
+    /// No adb on this Mac: fetch Google's own copy once, so the first launch just works.
+    func ensureADB() async {
+        guard ADB.path == nil, busy == nil else { return }
+        busy = String(localized: "Installing adb…")
+        let err = await ADB.install()
+        busy = nil
+        if let err { error = err }
+    }
 
     func pollDevices() async {
         // Switch to Wi-Fi phones don't come back by themselves after the Mac or adb restarts: try them once.
@@ -561,7 +572,14 @@ struct ContentView: View {
             List {
                 Section("Device") {
                     // How to connect is explained in the middle of the window; the sidebar only flags a missing adb.
-                    if ADB.path == nil { Text("adb not found").foregroundStyle(.red) }
+                    if ADB.path == nil {
+                        HStack {
+                            Text("adb not found").foregroundStyle(.red)
+                            Spacer()
+                            Button("Install") { Task { await model.ensureADB() } }
+                                .buttonStyle(.borderless).controlSize(.small).disabled(model.busy != nil)
+                        }
+                    }
                     ForEach(model.devices) { d in
                         HStack {
                             Button { if d.ready { model.serial = d.serial } } label: {
@@ -623,13 +641,7 @@ struct ContentView: View {
             Divider()
             Group {
                 if model.serial == nil {
-                    ContentUnavailableView {
-                        Label("No device", systemImage: "cable.connector")
-                    } description: {
-                        Text("Plug in an Android phone with USB debugging on, or connect it over Wi-Fi.")
-                    } actions: {
-                        Button("Connect Wirelessly…") { model.showWireless = true }.disabled(ADB.path == nil)
-                    }
+                    SetupGuide()
                 } else if model.showTrash {
                     TrashView()
                 } else if !model.loading && model.files.isEmpty && model.error == nil {
@@ -723,6 +735,14 @@ struct ContentView: View {
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in model.loadVolumes() }
         .sheet(isPresented: $model.showWireless) { WirelessSheet(model: model).environmentObject(model) }
+        .sheet(isPresented: $model.showGuide) {
+            VStack(spacing: 0) {
+                SetupGuide()
+                Divider()
+                HStack { Spacer(); Button("Done") { model.showGuide = false }.keyboardShortcut(.defaultAction) }.padding(12)
+            }
+            .frame(width: 560, height: 600).environmentObject(model)
+        }
         .confirmationDialog("Move \(model.selection.count) item(s) to the LimoDrop trash on the phone?",
                             isPresented: $confirmDelete) {
             Button("Move to Trash", role: .destructive) { model.deleteSelected() }
@@ -747,6 +767,77 @@ struct ContentView: View {
 }
 
 /// A sidebar entry: the whole row is clickable and the current place is highlighted.
+/// Shown while no phone is open: each step ticks itself off as LimoDrop sees it happen, then a few tips.
+struct SetupGuide: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        let usb = model.devices.filter { !$0.wireless }
+        let adbOK = ADB.path != nil, seen = !usb.isEmpty, ready = model.devices.contains(where: \.ready)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Connect your Android phone").font(.title2.bold())
+                    Text("Three steps, the first time only. Each one ticks itself off.").foregroundStyle(.secondary)
+                }
+                GuideStep(1, "Get adb, Android's connection tool", done: adbOK, current: !adbOK) {
+                    if let b = model.busy, !adbOK {
+                        HStack { ProgressView().controlSize(.small); Text(b) }
+                    } else {
+                        Text("LimoDrop downloads it from Google by itself. It needs the internet once.")
+                        Button("Install adb") { Task { await model.ensureADB() } }
+                    }
+                }
+                GuideStep(2, "Turn on USB debugging on the phone", done: seen || ready, current: adbOK && !seen && !ready) {
+                    Text("1. Settings → About phone → Software information → tap **Build number** 7 times.")
+                    Text("2. Back in Settings → **Developer options** → turn on **USB debugging**.")
+                    Text("Menu names differ a little by phone maker.").font(.caption).foregroundStyle(.secondary)
+                }
+                GuideStep(3, "Plug in the cable and tap Allow on the phone", done: ready, current: seen && !ready) {
+                    if usb.contains(where: { $0.state == "unauthorized" }) {
+                        Label("The phone is asking now. Tick **Always allow from this computer**, then tap **Allow**.", systemImage: "hand.tap.fill")
+                            .foregroundStyle(.orange)
+                    } else {
+                        Text("When the phone asks “Allow USB debugging?”, tick **Always allow from this computer** and tap **Allow**.")
+                        Text("Nothing on the phone? Unplug the cable, unlock the phone and plug it in again.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Button("No cable? Connect Wirelessly…") { model.showGuide = false; model.showWireless = true }
+                    .buttonStyle(.link).disabled(!adbOK)
+                Divider()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Once it's connected").font(.headline)
+                    Label("Drag photos to the Mac panel or Finder to copy them to the Mac.", systemImage: "arrow.down.doc")
+                    Label("Drop Mac files on the phone side to send them to the phone.", systemImage: "arrow.up.doc")
+                    Label("Press Space to preview, ⌘⌫ to delete. Deleted items wait 30 days in LimoDrop Trash.", systemImage: "eye")
+                    Label("Moved photos to an external drive? **Check Backup…** then clears just the ones that are safe.", systemImage: "checkmark.shield")
+                }
+                .foregroundStyle(.secondary)
+            }
+            .padding(28).frame(maxWidth: 560, alignment: .leading).frame(maxWidth: .infinity)
+        }
+    }
+}
+
+struct GuideStep<Content: View>: View {
+    let n: Int, title: LocalizedStringKey, done: Bool, current: Bool
+    @ViewBuilder let content: Content
+    init(_ n: Int, _ title: LocalizedStringKey, done: Bool, current: Bool, @ViewBuilder content: () -> Content) {
+        (self.n, self.title, self.done, self.current, self.content) = (n, title, done, current, content())
+    }
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: done ? "checkmark.circle.fill" : current ? "\(n).circle.fill" : "\(n).circle")
+                .font(.title2).foregroundStyle(done ? Color.green : current ? Color.accentColor : Color.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.headline).foregroundStyle(done || current ? .primary : .secondary)
+                if !done { VStack(alignment: .leading, spacing: 6) { content }.opacity(current ? 1 : 0.6) } // finished steps fold away
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(done ? Text("Done") : Text(""))
+    }
+}
+
 struct SidebarRow<Trailing: View>: View {
     let title: LocalizedStringKey, icon: String, current: Bool, action: () -> Void
     @ViewBuilder var trailing: Trailing
@@ -1343,6 +1434,7 @@ enum SelfTest {
         assert(!Device(serial: "R3CX", state: "device", model: "x").wireless)
         assert(Updater.isNewer("1.10.0", than: "1.9.2") && Updater.isNewer("1.6.1", than: "1.6") && !Updater.isNewer("1.6.0", than: "1.6.0"))
         assert(!Updater.isNewer("1.5.9", than: "1.6.0"))
+        assert(!ADB.isGoogleSigned("/bin/ls") && !ADB.isGoogleSigned("/nonexistent")) // Apple-signed or missing: refused
         let rel = Updater.parse(Data(#"{"tag_name":"v1.7.0","html_url":"https://github.com/dubu-alt/LimoDrop/releases/tag/v1.7.0","assets":[{"browser_download_url":"https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.0/LimoDrop-1.7.0.dmg"}]}"#.utf8))
         assert(rel?.version == "1.7.0" && rel?.dmg.lastPathComponent == "LimoDrop-1.7.0.dmg")
         assert(Updater.parse(Data(#"{"tag_name":"v9","html_url":"https://x","assets":[{"browser_download_url":"https://evil.example/LimoDrop.dmg"}]}"#.utf8)) == nil)
