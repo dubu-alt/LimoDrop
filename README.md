@@ -44,25 +44,13 @@ USB로 연결한 안드로이드 폰의 파일을 Mac에서 보고 주고받는 
 
 ## 설치
 
-### 1. adb 설치 (처음 한 번)
+### 1. adb (자동 설치)
 
-LimoDrop은 폰과 통신할 때 구글의 `adb`를 씁니다. 앱에는 들어 있지 않으니 먼저 설치하세요.
+LimoDrop은 폰과 통신할 때 구글의 `adb`를 씁니다. **따로 설치할 필요가 없습니다.**
 
-1. [Homebrew](https://brew.sh)가 없다면 먼저 설치합니다.
-2. 터미널에서 다음을 실행합니다.
-
-   ```bash
-   brew install --cask android-platform-tools
-   ```
-
-3. 설치를 확인합니다. `Android Debug Bridge version …`이 나오면 됩니다.
-
-   ```bash
-   adb version
-   ```
-
-LimoDrop은 adb를 Homebrew → Android SDK(`~/Library/Android/sdk/platform-tools`) 순서로 찾습니다.
-Android Studio를 이미 쓰고 있다면 따로 설치하지 않아도 됩니다.
+- 이미 있으면 그대로 씁니다. Homebrew(`/opt/homebrew/bin`, `/usr/local/bin`) → Android SDK(`~/Library/Android/sdk/platform-tools`) 순서로 찾습니다.
+- 없으면 LimoDrop을 처음 열 때 구글 공식 platform-tools를 내려받아 `~/Library/Application Support/LimoDrop`에 넣습니다.
+  **구글 서명(Google LLC)이 확인된 경우에만** 설치합니다. 인터넷이 꺼져 있었다면 사이드바나 시작 가이드의 **adb 설치**를 누르세요.
 
 ### 2. 앱 설치
 
@@ -80,6 +68,9 @@ Android Studio를 이미 쓰고 있다면 따로 설치하지 않아도 됩니�
 **자동으로 업데이트 확인**으로 끌 수 있습니다. `Applications` 폴더에 있어야 스스로 바꿀 수 있습니다.
 
 ### 3. 폰 연결 (처음 한 번)
+
+폰이 연결되어 있지 않으면 LimoDrop 창에 **시작 가이드**가 떠서 아래 단계를 하나씩 안내합니다.
+끝난 단계는 저절로 체크되고, 폰에서 허용 창을 기다리는 중이면 그것도 알려 줍니다. 나중에는 **도움말 → 시작 가이드**로 다시 볼 수 있습니다.
 
 1. 폰에서 개발자 옵션을 켭니다. 삼성 기준 **설정 → 휴대전화 정보 → 소프트웨어 정보**에서 **빌드번호**를 7번 누릅니다.
 2. **설정 → 개발자 옵션 → USB 디버깅**을 켭니다.
@@ -201,7 +192,7 @@ USB보다 느려서 큰 동영상은 케이블이 낫습니다.
 - macOS 14 이상, **Apple 실리콘과 인텔 Mac 모두 지원** (유니버설 앱)
   - 여러 개 끌어다 놓기는 macOS 26 이상, 그 아래에서는 하나씩 끌어다 놓기
 - 폰에서 **USB 디버깅** 켜기 ([폰 연결](#3-폰-연결-처음-한-번) 참고)
-- `adb`: 앱에 들어 있지 않으니 따로 설치합니다 ([adb 설치](#1-adb-설치-처음-한-번) 참고).
+- `adb`: 있으면 그것을 쓰고, 없으면 LimoDrop이 구글 공식 adb를 내려받습니다 ([adb](#1-adb-자동-설치) 참고).
 
 ## 언어
 
@@ -211,6 +202,7 @@ USB보다 느려서 큰 동영상은 케이블이 낫습니다.
 
 ## 업데이트 소식
 
+- [v1.7.2 업데이트 노트](docs/updates/v1.7.2.md): adb 자동 설치, 시작 가이드
 - [v1.7.1 업데이트 노트](docs/updates/v1.7.1.md): 썸네일·선택 표시 버그 수정, 새 실행 영상
 - [v1.7.0 업데이트 노트](docs/updates/v1.7.0.md): 자동 업데이트
 - [v1.6.0 업데이트 노트](docs/updates/v1.6.0.md): 메뉴 막대에서 대기, 폰을 꽂으면 알림으로 열기, 로그인할 때 열기

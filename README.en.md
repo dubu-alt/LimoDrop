@@ -49,25 +49,15 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 
 ## Install
 
-### 1. Install adb (once)
+### 1. adb (installed for you)
 
-LimoDrop talks to the phone through Google's `adb`. It isn't bundled with the app, so install it first.
+LimoDrop talks to the phone through Google's `adb`. **You don't need to install it.**
 
-1. Install [Homebrew](https://brew.sh) if you don't have it.
-2. Run this in Terminal:
-
-   ```bash
-   brew install --cask android-platform-tools
-   ```
-
-3. Check the install. You should see `Android Debug Bridge version …`.
-
-   ```bash
-   adb version
-   ```
-
-LimoDrop looks for adb in Homebrew, then the Android SDK (`~/Library/Android/sdk/platform-tools`).
-If you already use Android Studio, you don't need to install anything.
+- If you already have it, LimoDrop uses it: Homebrew (`/opt/homebrew/bin`, `/usr/local/bin`), then the Android SDK
+  (`~/Library/Android/sdk/platform-tools`).
+- If not, the first launch downloads Google's official platform-tools into `~/Library/Application Support/LimoDrop`,
+  **only after checking Google's signature (Google LLC)**. If you were offline, click **Install adb** in the sidebar or
+  in the getting-started guide.
 
 ### 2. Install the app
 
@@ -85,6 +75,10 @@ bar it sends a notification instead. Use **Check for Updates…** (LimoDrop menu
 **Check for Updates Automatically** to turn it off. LimoDrop must be in `Applications` to replace itself.
 
 ### 3. Connect the phone (once)
+
+With no phone connected, the LimoDrop window shows a **getting-started guide** that walks you through these steps.
+Each step ticks itself off, and it tells you when the phone is waiting for you to tap Allow. Open it again any time with
+**Help → Getting Started**.
 
 1. Turn on Developer options on the phone. On Samsung: **Settings → About phone → Software information**, then tap
    **Build number** seven times.
@@ -212,7 +206,7 @@ menu bar icon decides what happens:
 - macOS 14 or later, on **both Apple silicon and Intel Macs** (universal app)
   - Multi-item drag needs macOS 26 or later; older versions drag one item at a time.
 - **USB debugging** turned on on the phone (see [Connect the phone](#3-connect-the-phone-once))
-- `adb`, installed separately since it isn't bundled (see [Install adb](#1-install-adb-once))
+- `adb`: LimoDrop uses yours or downloads Google's itself (see [adb](#1-adb-installed-for-you))
 
 ## Language
 
@@ -223,6 +217,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.2 update notes](docs/updates/v1.7.2.md): adb installed for you, getting-started guide
 - [v1.7.1 update notes](docs/updates/v1.7.1.md): thumbnail and selection fixes, new demo video
 - [v1.7.0 update notes](docs/updates/v1.7.0.md): automatic updates
 - [v1.6.0 update notes](docs/updates/v1.6.0.md): waits in the menu bar, opens on plug-in, open at login
