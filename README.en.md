@@ -31,6 +31,11 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
   - Thumbnails are cached in `~/Library/Caches/LimoDrop`, so they aren't fetched twice.
 - **Download**: select and press Download, or drag to Finder (several items at once on macOS 26+).
 - **Upload**: press Upload, or drag files and folders from Finder into the window.
+- **Live progress**: a bar under every copy shows how much has moved, the speed and about how long is left
+  (also in the menu bar menu).
+- **Finder's Share menu**: select files in Finder and pick **Share → LimoDrop**, then choose the phone folder. The first
+  time, switch it on with **Add to Finder's Share Menu…** in the menu bar menu (System Settings → General → Login Items &
+  Extensions → Sharing). Dropping files on the Dock icon does the same.
 - **Clean up what's backed up**: compares photos and videos on the phone with an external drive and clears from the phone only
   the ones that are backed up byte for byte, even renamed or moved into other folders. Plugging in the backup drive checks
   again. See [Backup check](#backup-check-and-trash).
@@ -217,6 +222,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.3 update notes](docs/updates/v1.7.3.md): live transfer progress, Finder Share menu
 - [v1.7.2 update notes](docs/updates/v1.7.2.md): adb installed for you, getting-started guide
 - [v1.7.1 update notes](docs/updates/v1.7.1.md): thumbnail and selection fixes, new demo video
 - [v1.7.0 update notes](docs/updates/v1.7.0.md): automatic updates
