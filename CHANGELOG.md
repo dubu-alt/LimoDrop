@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.3](https://github.com/dubu-alt/LimoDrop/compare/v1.7.2...v1.7.3) (2026-12-01)
+
+
+### 새 기능
+
+* 실시간 전송 진행 표시와 Finder 공유 메뉴 ([936a97c](https://github.com/dubu-alt/LimoDrop/commit/936a97c4759ae4ad3822b6fa6ce5b7299444c1e9))
+
+
+### 문서
+
+* 전송 진행 표시·공유 메뉴 안내와 v1.7.3 업데이트 노트 ([ca60f9b](https://github.com/dubu-alt/LimoDrop/commit/ca60f9b353bf60b6f1a11a85e1d87618c5d2b1d7))
+
 ## [1.7.2](https://github.com/dubu-alt/LimoDrop/compare/v1.7.1...v1.7.2) (2026-11-30)
 
 
