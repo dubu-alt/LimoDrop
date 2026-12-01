@@ -76,6 +76,8 @@ final class AppModel: ObservableObject {
     var knownOffline: [KnownPhone] { known.filter { k in !devices.contains { $0.ready && $0.model == k.model } } }
     @Published var showWireless = false
     @Published var showGuide = false
+    /// Mac files handed over by Finder's Share menu (or dropped on the Dock icon), waiting for a phone folder.
+    @Published var sharing: [URL]?
     // Menu bar: see MenuBar.swift.
     @Published var plugAction = PlugAction(rawValue: UserDefaults.standard.string(forKey: "plugAction") ?? "") ?? .ask {
         didSet { UserDefaults.standard.set(plugAction.rawValue, forKey: "plugAction") }
@@ -230,7 +232,7 @@ final class AppModel: ObservableObject {
         // shortcut: drag copies stay in the temp folder until macOS clears it.
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LimoDrop-drag/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        if let err = ADB.pull(serial, f.path, toDir: dir.path) {
+        if let err = ADB.pull(serial, f.path, toDir: dir.path, size: f.isDir ? nil : f.size) {
             throw NSError(domain: "LimoDrop", code: 1, userInfo: [NSLocalizedDescriptionKey: err])
         }
         return dir.appendingPathComponent(f.name)
@@ -263,7 +265,7 @@ final class AppModel: ObservableObject {
         let dir = Self.previewRoot.appendingPathComponent(UUID().uuidString)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         run("Loading preview…") {
-            for f in items { if let err = ADB.pull(serial, f.path, toDir: dir.path) { return err } }
+            for f in items { if let err = ADB.pull(serial, f.path, toDir: dir.path, size: f.size) { return err } }
             return nil
         } then: {
             self.previewItems = items.map { dir.appendingPathComponent($0.name) }
@@ -293,8 +295,11 @@ final class AppModel: ObservableObject {
                 for n in clashes { try? FileManager.default.trashItem(at: dir.appendingPathComponent(n), resultingItemURL: nil) }
             }
             self.run("Downloading \(items.count) item(s)…") {
-                for f in items { if let err = ADB.pull(serial, f.path, toDir: dir.path) { return err } }
-                return nil
+                let sizes = items.map { $0.isDir ? ADB.size(serial, $0.path) : $0.size }
+                return Transfers.shared.batch(sizes.reduce(0, +)) {
+                    for (f, n) in zip(items, sizes) { if let err = ADB.pull(serial, f.path, toDir: dir.path, size: n) { return err } }
+                    return nil
+                }
             } then: { done(items.map { dir.appendingPathComponent($0.name) }) }
         }
     }
@@ -401,18 +406,23 @@ final class AppModel: ObservableObject {
         if panel.runModal() == .OK { upload(panel.urls) }
     }
 
-    func upload(_ all: [URL]) {
+    /// Sends Mac files to the open phone folder, or to `dest` (then opens it).
+    func upload(_ all: [URL], to dest: String? = nil) {
         guard let serial, !all.isEmpty else { return }
-        let dir = path
-        let onPhone = Set(files.map(\.name))
-        let clashes = all.map { $0.lastPathComponent.precomposedStringWithCanonicalMapping }.filter(onPhone.contains)
-        ask(clashes) { replace in
-            let urls = replace ? all : all.filter { !clashes.contains($0.lastPathComponent.precomposedStringWithCanonicalMapping) }
-            guard !urls.isEmpty else { return }
-            self.run("Uploading \(urls.count) item(s)…") {
-                for u in urls { if let err = ADB.push(serial, u, toDir: dir) { return err } }
-                return nil
-            } then: { self.load() }
+        let dir = dest ?? path
+        Task {
+            let onPhone = dest == nil ? Set(files.map(\.name)) : Set(await bg { ADB.list(serial, dir).0 }.map(\.name))
+            let clashes = all.map { $0.lastPathComponent.precomposedStringWithCanonicalMapping }.filter(onPhone.contains)
+            ask(clashes) { replace in
+                let urls = replace ? all : all.filter { !clashes.contains($0.lastPathComponent.precomposedStringWithCanonicalMapping) }
+                guard !urls.isEmpty else { return }
+                self.run("Uploading \(urls.count) item(s)…") {
+                    Transfers.shared.batch(urls.reduce(0) { $0 + Transfers.localSize($1) }) {
+                        for u in urls { if let err = ADB.push(serial, u, toDir: dir) { return err } }
+                        return nil
+                    }
+                } then: { dest == nil || dir == self.path ? self.load() : self.open(dir) }
+            }
         }
     }
 
@@ -670,8 +680,16 @@ struct ContentView: View {
             if model.macDir != nil { MacPane().frame(minWidth: 280, idealWidth: 380, maxWidth: .infinity) }
             }
             .overlay(alignment: .bottom) {
-                if let b = model.busy {
-                    HStack { ProgressView().controlSize(.small); Text(b) }.padding(8).background(.regularMaterial, in: Capsule()).padding()
+                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                    let t = Transfers.shared.last
+                    if model.busy != nil || t != nil { // a drag to Finder copies with no busy label of its own
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack { ProgressView().controlSize(.small); Text(model.busy ?? String(localized: "Copying…")) }
+                            if let t, t.total > 0 { TransferProgress(t: t) }
+                        }
+                        .padding(.vertical, 8).padding(.horizontal, 12)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)).padding()
+                    }
                 }
             }
             .onKeyPress(.space) { model.previewSelection() ? .handled : .ignored }
@@ -735,6 +753,9 @@ struct ContentView: View {
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in model.loadVolumes() }
         .sheet(isPresented: $model.showWireless) { WirelessSheet(model: model).environmentObject(model) }
+        .sheet(isPresented: Binding(get: { model.sharing != nil }, set: { if !$0 { model.sharing = nil } })) {
+            SendSheet(urls: model.sharing ?? []).environmentObject(model)
+        }
         .sheet(isPresented: $model.showGuide) {
             VStack(spacing: 0) {
                 SetupGuide()
@@ -767,6 +788,86 @@ struct ContentView: View {
 }
 
 /// A sidebar entry: the whole row is clickable and the current place is highlighted.
+enum ShareMenu {
+    /// macOS lists new Share extensions switched off; this opens the page where the user switches LimoDrop on.
+    static func openSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier=com.apple.share-services")!)
+    }
+}
+
+/// Where Finder's Share → LimoDrop sends the files on the phone.
+struct SendSheet: View {
+    @EnvironmentObject var model: AppModel
+    let urls: [URL]
+    @AppStorage("shareDest") private var dest = "/Download"
+    @State private var bytes: Int64?
+
+    var body: some View {
+        let ready = model.devices.filter(\.ready)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Send to Phone").font(.title3.bold())
+            HStack {
+                Image(systemName: "doc.on.doc")
+                Text(urls.count == 1 ? urls[0].lastPathComponent : String(localized: "\(urls[0].lastPathComponent) and \(urls.count - 1) more"))
+                    .lineLimit(1).truncationMode(.middle)
+                if let bytes { Text(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)).foregroundStyle(.secondary) }
+            }
+            if ready.isEmpty {
+                Label("Connect a phone to send these. Plug it in and LimoDrop picks it up.", systemImage: "cable.connector")
+                    .foregroundStyle(.orange)
+            } else {
+                if ready.count > 1 {
+                    Picker("Phone", selection: $model.serial) { ForEach(ready) { Text($0.model).tag(Optional($0.serial)) } }
+                }
+                Picker("Folder", selection: $dest) {
+                    ForEach(places, id: \.2) { p in Label(LocalizedStringKey(p.0), systemImage: p.1).tag(p.2) }
+                    let open = String(model.path.dropFirst(deviceRoot.count))
+                    if model.path.hasPrefix(deviceRoot), !places.contains(where: { $0.2 == open }) {
+                        Label(String(localized: "Open folder: \((model.path as NSString).lastPathComponent)"), systemImage: "folder").tag(open)
+                    }
+                }
+                .pickerStyle(.radioGroup)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { model.sharing = nil }.keyboardShortcut(.cancelAction)
+                Button("Send") { model.sharing = nil; model.upload(urls, to: deviceRoot + dest) }
+                    .keyboardShortcut(.defaultAction).disabled(ready.isEmpty || model.busy != nil)
+            }
+        }
+        .padding(20).frame(width: 420)
+        .task { bytes = await bg { urls.reduce(0) { $0 + Transfers.localSize($1) } } }
+    }
+}
+
+/// The bar under a running copy: how much, how fast, and about how long is left.
+struct TransferProgress: View {
+    let t: Transfers.Snapshot
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ProgressView(value: t.fraction)
+            Text(t.summary).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+        }
+        .frame(width: 300)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension Transfers.Snapshot {
+    /// "120 MB of 1.2 GB · 12 MB/s · About 2 min left"
+    var summary: String {
+        let b = { (n: Int64) in ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+        var parts = [String(localized: "\(b(done)) of \(b(total))")]
+        if speed > 0 { parts.append(String(localized: "\(b(Int64(speed)))/s")) }
+        if let r = remaining {
+            let left = Duration.seconds(r < 60 ? max(1, r.rounded()) : (r / 60).rounded() * 60)
+                .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
+            parts.append(String(localized: "About \(left) left"))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
 /// Shown while no phone is open: each step ticks itself off as LimoDrop sees it happen, then a few tips.
 struct SetupGuide: View {
     @EnvironmentObject var model: AppModel
@@ -810,6 +911,10 @@ struct SetupGuide: View {
                     Label("Drop Mac files on the phone side to send them to the phone.", systemImage: "arrow.up.doc")
                     Label("Press Space to preview, ⌘⌫ to delete. Deleted items wait 30 days in LimoDrop Trash.", systemImage: "eye")
                     Label("Moved photos to an external drive? **Check Backup…** then clears just the ones that are safe.", systemImage: "checkmark.shield")
+                    HStack {
+                        Label("In Finder, **Share → LimoDrop** sends files to the phone.", systemImage: "square.and.arrow.up")
+                        Button("Turn On…") { ShareMenu.openSettings() }.buttonStyle(.link)
+                    }
                 }
                 .foregroundStyle(.secondary)
             }
@@ -1435,6 +1540,11 @@ enum SelfTest {
         assert(Updater.isNewer("1.10.0", than: "1.9.2") && Updater.isNewer("1.6.1", than: "1.6") && !Updater.isNewer("1.6.0", than: "1.6.0"))
         assert(!Updater.isNewer("1.5.9", than: "1.6.0"))
         assert(!ADB.isGoogleSigned("/bin/ls") && !ADB.isGoogleSigned("/nonexistent")) // Apple-signed or missing: refused
+        let snap = Transfers.Snapshot(done: 50, total: 100, started: Date() - 10) // 5 B/s, 50 B to go
+        assert(snap.fraction == 0.5 && abs(snap.speed - 5) < 0.1 && abs((snap.remaining ?? 0) - 10) < 0.5)
+        let moving = Transfers()
+        moving.batch(10) { moving.file(10, measure: { 4 }) {} }
+        assert(moving.last == nil) // idle again once the batch ends
         let rel = Updater.parse(Data(#"{"tag_name":"v1.7.0","html_url":"https://github.com/dubu-alt/LimoDrop/releases/tag/v1.7.0","assets":[{"browser_download_url":"https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.0/LimoDrop-1.7.0.dmg"}]}"#.utf8))
         assert(rel?.version == "1.7.0" && rel?.dmg.lastPathComponent == "LimoDrop-1.7.0.dmg")
         assert(Updater.parse(Data(#"{"tag_name":"v9","html_url":"https://x","assets":[{"browser_download_url":"https://evil.example/LimoDrop.dmg"}]}"#.utf8)) == nil)

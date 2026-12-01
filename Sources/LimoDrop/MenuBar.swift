@@ -37,7 +37,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    /// Files from Finder's Share menu (via the share extension) or dropped on the Dock icon: ask where on the phone.
+    func application(_ app: NSApplication, open urls: [URL]) {
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty else { return }
+        model.sharing = files
+        showMain()
+    }
+
+        func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     /// Clicking the Dock icon with no window open brings the window back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -193,6 +201,7 @@ struct MenuContent: View {
     let delegate: AppDelegate
     var body: some View {
         Button("Open LimoDrop") { delegate.showMain() }
+        if let t = Transfers.shared.last, t.total > 0 { Text("\(Int(t.fraction * 100))% · \(t.summary)") }
         Divider()
         let ready = model.devices.filter(\.ready)
         if ready.isEmpty { Text("No phone connected") }
@@ -204,6 +213,7 @@ struct MenuContent: View {
             ForEach(PlugAction.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
         }
         Toggle("Open at Login (in the Menu Bar)", isOn: $model.openAtLogin)
+        Button("Add to Finder's Share Menu…") { ShareMenu.openSettings() }
         Divider()
         Button("Check for Updates…") { Task { await delegate.checkForUpdates(manual: true) } }
         Toggle("Check for Updates Automatically", isOn: $model.autoUpdate)

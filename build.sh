@@ -4,7 +4,8 @@ set -e
 cd "$(dirname "$0")"
 VERSION=$(cat version.txt)
 swift build -c release --arch arm64 --arch x86_64
-BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/LimoDrop
+BINDIR=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)
+BIN=$BINDIR/LimoDrop
 
 APP=LimoDrop.app
 rm -rf "$APP"
@@ -30,9 +31,53 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSLocalNetworkUsageDescription</key><string>LimoDrop finds and connects to phones with Wireless debugging on your Wi-Fi.</string>
+  <!-- Files from the Share extension or the Dock icon; rank None so LimoDrop never becomes anyone's default app. -->
+  <key>CFBundleDocumentTypes</key><array><dict>
+    <key>CFBundleTypeName</key><string>File</string>
+    <key>CFBundleTypeRole</key><string>Viewer</string>
+    <key>LSHandlerRank</key><string>None</string>
+    <key>LSItemContentTypes</key><array><string>public.item</string><string>public.folder</string></array>
+  </dict></array>
 </dict></plist>
 EOF
-codesign --force --deep -s - "$APP"
+
+# Finder's Share menu: an app extension that hands the files to LimoDrop. Extensions must be sandboxed.
+EXT="$APP/Contents/PlugIns/LimoDropShare.appex"
+mkdir -p "$EXT/Contents/MacOS" "$EXT/Contents/Resources"
+cp "$BINDIR/LimoDropShare" "$EXT/Contents/MacOS/"
+cp Assets/AppIcon.icns "$EXT/Contents/Resources/"
+cat > "$EXT/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>ko</string>
+  <key>CFBundleDisplayName</key><string>LimoDrop</string>
+  <key>CFBundleExecutable</key><string>LimoDropShare</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIdentifier</key><string>app.limodrop.share</string>
+  <key>CFBundleName</key><string>LimoDrop</string>
+  <key>CFBundlePackageType</key><string>XPC!</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSExtension</key><dict>
+    <key>NSExtensionPointIdentifier</key><string>com.apple.share-services</string>
+    <key>NSExtensionPrincipalClass</key><string>ShareViewController</string>
+    <key>NSExtensionAttributes</key><dict>
+      <key>NSExtensionActivationRule</key>
+      <string>SUBQUERY(extensionItems, \$item, SUBQUERY(\$item.attachments, \$a, ANY \$a.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url").@count &gt; 0).@count &gt; 0</string>
+    </dict>
+  </dict>
+</dict></plist>
+EOF
+cat > "$BINDIR/share.entitlements" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><true/></dict></plist>
+EOF
+# Inside out, and no --deep: that would re-sign the extension without its sandbox entitlement.
+codesign --force -s - --entitlements "$BINDIR/share.entitlements" "$EXT"
+codesign --force -s - "$APP"
 
 # DMG: the app plus an Applications shortcut to drag it onto.
 DMG="LimoDrop-$VERSION.dmg"

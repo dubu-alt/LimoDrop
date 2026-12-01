@@ -138,9 +138,18 @@ enum ADB {
 
     // File operations: each returns an error message, or nil on success.
 
-    static func pull(_ serial: String, _ remote: String, toDir local: String) -> String? {
-        let r = text(["-s", serial, "pull", remote, local])
+    /// `size` is the bytes coming (nil asks the phone), for the progress bar.
+    static func pull(_ serial: String, _ remote: String, toDir local: String, size: Int64? = nil) -> String? {
+        let dest = URL(fileURLWithPath: local).appendingPathComponent((remote as NSString).lastPathComponent)
+        let r = Transfers.shared.file(size ?? self.size(serial, remote), measure: { Transfers.localSize(dest) }) {
+            text(["-s", serial, "pull", remote, local])
+        }
         return r.1 == 0 ? nil : r.0
+    }
+
+    /// Bytes in a phone file, or in everything under a phone folder.
+    static func size(_ serial: String, _ path: String) -> Int64 {
+        shell(serial, "find \(shq(path)) -type f -exec stat -c %s {} +").0.split(separator: "\n").reduce(0) { $0 + (Int64($1) ?? 0) }
     }
 
     /// Uploads a file or folder into `dir`, naming everything on the phone in NFC: Finder often
@@ -160,7 +169,9 @@ enum ADB {
         }
         for (file, rel) in files {
             let remote = dir + "/" + rel.precomposedStringWithCanonicalMapping
-            let r = text(["-s", serial, "push", file.path, remote])
+            let r = Transfers.shared.file(Transfers.localSize(file), measure: { Int64(shell(serial, "stat -c %s \(shq(remote))").0.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0 }) {
+                text(["-s", serial, "push", file.path, remote])
+            }
             if r.1 != 0 { return r.0 }
         }
         // Make new media show up in MediaStore (gallery apps, video thumbnails).
