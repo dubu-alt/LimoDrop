@@ -209,6 +209,23 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Where a ⇧-click range starts: the last item clicked without ⇧.
+    private var anchor: String?
+
+    /// Click selects one, ⌘-click adds or removes one, ⇧-click selects everything from the last click to here, as in Finder.
+    func click(_ f: RemoteFile, command: Bool = false, shift: Bool = false) {
+        activePane = .phone
+        if shift, let range = Self.range(shown.map(\.id), from: anchor, to: f.id) { selection = Set(range); return }
+        anchor = f.id
+        if !command { selection = [f.id] } else if selection.contains(f.id) { selection.remove(f.id) } else { selection.insert(f.id) }
+    }
+
+    /// The ids from `from` to `to` in list order, either way round; nil when `from` isn't listed.
+    nonisolated static func range(_ ids: [String], from: String?, to: String) -> ArraySlice<String>? {
+        guard let a = ids.firstIndex(where: { $0 == from }), let b = ids.firstIndex(of: to) else { return nil }
+        return ids[min(a, b)...max(a, b)]
+    }
+
     func activate(_ f: RemoteFile) { f.isDir ? open(f.path) : preview([f]) }
 
     /// Drag-out to Finder: a file promise that pulls from the phone only when dropped.
@@ -576,6 +593,8 @@ struct ContentView: View {
     @State private var confirmDelete = false
     @State private var askFolder = false
     @State private var folderName = ""
+    @AppStorage("sidebarPhoneOpen") private var phoneOpen = true // the sidebar's Phone and My Mac sections fold
+    @AppStorage("sidebarMacOpen") private var macOpen = true
 
     var body: some View {
         NavigationSplitView {
@@ -621,26 +640,32 @@ struct ContentView: View {
                         .buttonStyle(.plain).foregroundStyle(.secondary).disabled(ADB.path == nil)
                 }
                 Section {
-                    ForEach(places, id: \.0) { p in
-                        SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: !model.showTrash && model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
+                    if phoneOpen {
+                        ForEach(places, id: \.0) { p in
+                            SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: !model.showTrash && model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
+                        }
+                        SidebarRow(title: "LimoDrop Trash", icon: "trash", current: model.showTrash) { model.openTrash() }
                     }
-                    SidebarRow(title: "LimoDrop Trash", icon: "trash", current: model.showTrash) { model.openTrash() }
                 } header: {
-                    Label(model.serial == nil ? String(localized: "Phone") : model.deviceName, systemImage: "iphone").foregroundStyle(Side.phone)
+                    FoldHeader(open: $phoneOpen) {
+                        Label(model.serial == nil ? String(localized: "Phone") : model.deviceName, systemImage: "iphone").foregroundStyle(Side.phone)
+                    }
                 }
                 Section {
-                    ForEach(macPlaces, id: \.0) { p in
-                        SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: model.macDir == p.2) { model.openMac(p.2) }
-                    }
-                    ForEach(model.volumes, id: \.self) { v in
-                        SidebarRow(title: LocalizedStringKey((try? v.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName) ?? v.lastPathComponent),
-                                   icon: "externaldrive.fill", current: model.macDir == v) { model.openMac(v) } trailing: {
-                            Button { model.eject(v) } label: { Image(systemName: "eject.fill") }
-                                .buttonStyle(.plain).foregroundStyle(.secondary).help("Eject").accessibilityLabel("Eject")
+                    if macOpen {
+                        ForEach(macPlaces, id: \.0) { p in
+                            SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: model.macDir == p.2) { model.openMac(p.2) }
+                        }
+                        ForEach(model.volumes, id: \.self) { v in
+                            SidebarRow(title: LocalizedStringKey((try? v.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName) ?? v.lastPathComponent),
+                                       icon: "externaldrive.fill", current: model.macDir == v) { model.openMac(v) } trailing: {
+                                Button { model.eject(v) } label: { Image(systemName: "eject.fill") }
+                                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Eject").accessibilityLabel("Eject")
+                            }
                         }
                     }
                 } header: {
-                    Label("My Mac", systemImage: "laptopcomputer").foregroundStyle(Side.mac)
+                    FoldHeader(open: $macOpen) { Label("My Mac", systemImage: "laptopcomputer").foregroundStyle(Side.mac) }
                 }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
@@ -940,6 +965,26 @@ struct GuideStep<Content: View>: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(done ? Text("Done") : Text(""))
+    }
+}
+
+/// A sidebar heading that folds its section away on click, with the arrow always showing (the system one hides until hover).
+struct FoldHeader<Title: View>: View {
+    @Binding var open: Bool
+    @ViewBuilder let title: Title
+    var body: some View {
+        Button { withAnimation(.easeOut(duration: 0.15)) { open.toggle() } } label: {
+            HStack {
+                title
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(open ? 90 : 0))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
+        .help(open ? "Collapse" : "Expand")
     }
 }
 
@@ -1463,12 +1508,10 @@ extension View {
     /// Click selects, ⌘-click toggles, double-click opens, right-click menu, drag out to Finder.
     func fileItem(_ f: RemoteFile, model: AppModel) -> some View {
         contentShape(Rectangle())
-            .onTapGesture { model.selection = [f.id]; model.activePane = .phone }
-            // SwiftUI matches ⌘ on the click itself (reading NSEvent flags later misses it).
-            .highPriorityGesture(TapGesture().modifiers(.command).onEnded {
-                if model.selection.contains(f.id) { model.selection.remove(f.id) } else { model.selection.insert(f.id) }
-                model.activePane = .phone
-            })
+            .onTapGesture { model.click(f) }
+            // SwiftUI matches ⌘ and ⇧ on the click itself (reading NSEvent flags later misses them).
+            .highPriorityGesture(TapGesture().modifiers(.command).onEnded { model.click(f, command: true) })
+            .highPriorityGesture(TapGesture().modifiers(.shift).onEnded { model.click(f, shift: true) })
             .simultaneousGesture(TapGesture(count: 2).onEnded { model.activate(f) })
             .contextMenu { FileMenu(file: f) }
             .dragSource(f, model: model)
@@ -1542,6 +1585,8 @@ enum SelfTest {
         assert(!ADB.isGoogleSigned("/bin/ls") && !ADB.isGoogleSigned("/nonexistent")) // Apple-signed or missing: refused
         let snap = Transfers.Snapshot(done: 50, total: 100, started: Date() - 10) // 5 B/s, 50 B to go
         assert(snap.fraction == 0.5 && abs(snap.speed - 5) < 0.1 && abs((snap.remaining ?? 0) - 10) < 0.5)
+        assert(AppModel.range(["a", "b", "c", "d"], from: "c", to: "a") == ["a", "b", "c"])
+        assert(AppModel.range(["a", "b"], from: nil, to: "b") == nil && AppModel.range(["a", "b"], from: "x", to: "b") == nil)
         let moving = Transfers()
         moving.batch(10) { moving.file(10, measure: { 4 }) {} }
         assert(moving.last == nil) // idle again once the batch ends

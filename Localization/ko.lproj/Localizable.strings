@@ -265,3 +265,9 @@
 "In Finder, **Share → LimoDrop** sends files to the phone." = "Finder에서 **공유 → LimoDrop**으로 파일을 폰에 보낼 수 있습니다.";
 "Turn On…" = "켜기…";
 "Add to Finder's Share Menu…" = "Finder 공유 메뉴에 추가…";
+
+/* 사이드바 접기 */
+"Expanded" = "펼쳐짐";
+"Collapsed" = "접힘";
+"Collapse" = "접기";
+"Expand" = "펼치기";

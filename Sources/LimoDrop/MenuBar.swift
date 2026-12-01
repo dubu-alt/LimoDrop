@@ -189,10 +189,40 @@ enum LoginItem {
 /// The menu bar icon. It also hands the app delegate a way to open the window, since it's always on screen.
 struct MenuIcon: View {
     @Environment(\.openWindow) private var openWindow
+    @StateObject private var ticker = TransferTicker()
     let delegate: AppDelegate
     var body: some View {
-        Image(systemName: "iphone.gen3")
-            .onAppear { delegate.openMain = { openWindow(id: "main") } }
+        // While files move, the menu bar shows how far along and how long is left, even with the window closed.
+        Group {
+            if let t = ticker.now, t.total > 0 {
+                Image(systemName: "arrow.up.arrow.down.circle")
+                Text(ticker.label(t))
+            } else {
+                Image(systemName: "iphone.gen3")
+            }
+        }
+        .onAppear { delegate.openMain = { openWindow(id: "main") } }
+    }
+}
+
+/// Republishes the running copy once a second, for the menu bar label.
+@MainActor
+final class TransferTicker: ObservableObject {
+    @Published var now: Transfers.Snapshot?
+    private var timer: Timer?
+    init() {
+        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { let s = Transfers.shared.last; if self?.now != s { self?.now = s } }
+        }
+    }
+    /// "45% · 2 min"
+    func label(_ t: Transfers.Snapshot) -> String {
+        var s = "\(Int(t.fraction * 100))%"
+        if let r = t.remaining {
+            s += " · " + Duration.seconds(r < 60 ? max(1, r.rounded()) : (r / 60).rounded() * 60)
+                .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 1))
+        }
+        return s
     }
 }
 
