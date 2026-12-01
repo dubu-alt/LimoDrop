@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.4](https://github.com/dubu-alt/LimoDrop/compare/v1.7.3...v1.7.4) (2026-12-01)
+
+
+### 새 기능
+
+* 사이드바 접기, ⇧-클릭 범위 선택, 메뉴 막대 전송 진행 표시 ([c625a88](https://github.com/dubu-alt/LimoDrop/commit/c625a888578844cc1214b1a03d05e9fdf82c9bec))
+
+
+### 문서
+
+* 여러 개 선택·메뉴 막대 진행 안내와 v1.7.4 업데이트 노트 ([0f3ff8e](https://github.com/dubu-alt/LimoDrop/commit/0f3ff8e61543c2abcc83164561f270d580130994))
+
 ## [1.7.3](https://github.com/dubu-alt/LimoDrop/compare/v1.7.2...v1.7.3) (2026-12-01)
 
 
