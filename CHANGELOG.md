@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.5](https://github.com/dubu-alt/LimoDrop/compare/v1.7.4...v1.7.5) (2026-12-01)
+
+
+### 새 기능
+
+* 보내기 이름 통일, 보내는 곳 색의 보내기 버튼, 경로 이동, 쉬운 폰 상태 문구 ([212cff4](https://github.com/dubu-alt/LimoDrop/commit/212cff4ba14d3cd01c0a6cd11ab13dba983d6a90))
+
+
+### 문서
+
+* 보내기 이름과 경로 이동 안내, v1.7.5 업데이트 노트 ([deb6efa](https://github.com/dubu-alt/LimoDrop/commit/deb6efa4cf9d472911a9f1a83223060b1d1d4e3d))
+
 ## [1.7.4](https://github.com/dubu-alt/LimoDrop/compare/v1.7.3...v1.7.4) (2026-12-01)
 
 
