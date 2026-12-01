@@ -32,7 +32,7 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Download**: select and press Download, or drag to Finder (several items at once on macOS 26+).
 - **Upload**: press Upload, or drag files and folders from Finder into the window.
 - **Live progress**: a bar under every copy shows how much has moved, the speed and about how long is left
-  (also in the menu bar menu).
+  (with the window closed, the menu bar icon shows it too, like `16% · 10s`).
 - **Finder's Share menu**: select files in Finder and pick **Share → LimoDrop**, then choose the phone folder. The first
   time, switch it on with **Add to Finder's Share Menu…** in the menu bar menu (System Settings → General → Login Items &
   Extensions → Sharing). Dropping files on the Dock icon does the same.
@@ -48,6 +48,7 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Sort and group**: sort by name, date, size or kind, and group by kind or by day. Pick them from the ⇅ toolbar button; the choice is remembered.
 - **Wireless**: scan one QR code and it works over Wi-Fi without a cable. See [Connect wirelessly](#4-connect-wirelessly-optional).
 - **Asks before replacing**: when a same-named file exists, choose Replace, Skip or Cancel. Files replaced on the Mac go to the Trash.
+- **Select several**: ⌘-click adds or removes one; ⇧-click selects everything from the last click to here, as in Finder.
 - **Shortcuts**: ⌘⌫ delete, ⌘R refresh, ⌘[ back, ⌘↑ up, ⌘A select all, ⇧⌘N new folder
 - **Korean file names**: names that macOS stores decomposed (NFD) are written to the phone in standard form (NFC).
 - **Korean by default, English supported**: see [Language](#language).
@@ -222,6 +223,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.4 update notes](docs/updates/v1.7.4.md): folding sidebar, Shift-click range selection, menu bar progress
 - [v1.7.3 update notes](docs/updates/v1.7.3.md): live transfer progress, Finder Share menu
 - [v1.7.2 update notes](docs/updates/v1.7.2.md): adb installed for you, getting-started guide
 - [v1.7.1 update notes](docs/updates/v1.7.1.md): thumbnail and selection fixes, new demo video
