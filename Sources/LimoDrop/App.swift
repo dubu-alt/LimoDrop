@@ -295,7 +295,7 @@ final class AppModel: ObservableObject {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.prompt = String(localized: "Download Here")
+        panel.prompt = String(localized: "Send Here")
         guard panel.runModal() == .OK, let to = panel.url else { return }
         download(to: to) { NSWorkspace.shared.activateFileViewerSelecting($0) }
     }
@@ -311,7 +311,7 @@ final class AppModel: ObservableObject {
             if replace { // like Finder: replaced files go to the Trash
                 for n in clashes { try? FileManager.default.trashItem(at: dir.appendingPathComponent(n), resultingItemURL: nil) }
             }
-            self.run("Downloading \(items.count) item(s)…") {
+            self.run("Sending \(items.count) item(s) to the Mac…") {
                 let sizes = items.map { $0.isDir ? ADB.size(serial, $0.path) : $0.size }
                 return Transfers.shared.batch(sizes.reduce(0, +)) {
                     for (f, n) in zip(items, sizes) { if let err = ADB.pull(serial, f.path, toDir: dir.path, size: n) { return err } }
@@ -419,7 +419,7 @@ final class AppModel: ObservableObject {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.prompt = String(localized: "Upload")
+        panel.prompt = String(localized: "Send to Phone")
         if panel.runModal() == .OK { upload(panel.urls) }
     }
 
@@ -433,7 +433,7 @@ final class AppModel: ObservableObject {
             ask(clashes) { replace in
                 let urls = replace ? all : all.filter { !clashes.contains($0.lastPathComponent.precomposedStringWithCanonicalMapping) }
                 guard !urls.isEmpty else { return }
-                self.run("Uploading \(urls.count) item(s)…") {
+                self.run("Sending \(urls.count) item(s) to the phone…") {
                     Transfers.shared.batch(urls.reduce(0) { $0 + Transfers.localSize($1) }) {
                         for u in urls { if let err = ADB.push(serial, u, toDir: dir) { return err } }
                         return nil
@@ -612,8 +612,17 @@ struct ContentView: View {
                     ForEach(model.devices) { d in
                         HStack {
                             Button { if d.ready { model.serial = d.serial } } label: {
-                                Label(d.ready ? d.model : "\(d.model) (\(d.state))", systemImage: d.wireless ? "wifi" : "iphone")
-                                    .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                                HStack {
+                                    Label(d.model, systemImage: d.wireless ? "wifi" : "iphone")
+                                    Spacer()
+                                    if !d.ready {
+                                        Text(d.state == "unauthorized" ? "Tap Allow on the phone" : "Connecting…")
+                                            .font(.caption).foregroundStyle(.orange)
+                                    } else if d.serial == model.serial, model.devices.filter(\.ready).count > 1 {
+                                        Image(systemName: "checkmark").foregroundStyle(Side.phone).accessibilityLabel("Selected")
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             if d.wireless {
@@ -746,8 +755,9 @@ struct ContentView: View {
                     .help("Sort and Group")
                     Button("New Folder", systemImage: "folder.badge.plus") { askFolder = true }.help("New Folder")
                         .keyboardShortcut("n", modifiers: [.command, .shift])
-                    Button("Upload to phone", systemImage: "square.and.arrow.up") { model.chooseUpload() }.help("Upload to phone")
-                    Button("Download to Mac", systemImage: "square.and.arrow.down") { model.download() }.help("Download to Mac")
+                    // Arrows that say which way, not the share icon (that's Finder's Share menu).
+                    Button("Send to Phone…", systemImage: "iphone.and.arrow.forward") { model.chooseUpload() }.help("Send Mac files to the phone")
+                    Button("Send to Mac…", systemImage: "laptopcomputer.and.arrow.down") { model.download() }.help("Send the selected files to a Mac folder")
                         .disabled(model.selection.isEmpty)
                     Button("Delete", systemImage: "trash") { confirmDelete = true }.help("Delete")
                         .disabled(model.selection.isEmpty).keyboardShortcut(.delete, modifiers: .command)
@@ -1158,12 +1168,13 @@ struct PhoneHeader: View {
         HStack(spacing: 6) {
             Image(systemName: model.devices.first { $0.serial == model.serial }?.wireless == true ? "wifi" : "iphone").foregroundStyle(Side.phone)
             Text(model.serial == nil ? String(localized: "Phone") : model.deviceName).font(.headline).fixedSize()
-            Text(model.serial == nil ? String(localized: "Not connected")
-                 : model.showTrash ? String(localized: "LimoDrop Trash")
-                 : model.path.replacingOccurrences(of: deviceRoot, with: String(localized: "Internal Storage")))
-                .foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
-            Spacer()
-            if model.serial != nil && !model.showTrash {
+            if model.serial == nil || model.showTrash {
+                Text(model.serial == nil ? "Not connected" : "LimoDrop Trash").foregroundStyle(.secondary).lineLimit(1)
+            } else {
+                PathBar(path: model.path) { model.open($0) }
+            }
+            Spacer(minLength: 8)
+            if model.serial != nil && !model.showTrash && model.macDir == nil { // with the Mac panel, the send button carries the count
                 Text(model.selection.isEmpty ? "\(model.files.count) items" : "\(model.selection.count) selected")
                     .foregroundStyle(.secondary).monospacedDigit().fixedSize()
             }
@@ -1173,13 +1184,53 @@ struct PhoneHeader: View {
                     .help("Find photos and videos on the phone that are already copied to the Mac panel's folder")
             }
             if model.macDir != nil && !model.showTrash {
-                Button { model.copyToMac() } label: { Label("Send to Mac", systemImage: "arrow.right.circle.fill") }
-                    .buttonStyle(.borderless).labelStyle(.titleAndIcon).fixedSize()
+                Button { model.copyToMac() } label: {
+                    Label(model.selection.isEmpty ? "Send to Mac" : "Send \(model.selection.count) to Mac", systemImage: "arrow.right").monospacedDigit()
+                }
+                    .buttonStyle(.borderedProminent).tint(Side.mac).controlSize(.small).fixedSize() // coloured by where files go
                     .disabled(model.selection.isEmpty)
             }
         }
         .padding(8)
         .background(Side.phone.opacity(0.10))
+    }
+}
+
+/// The phone folder as clickable steps: Internal Storage › DCIM › Camera. Long paths keep the first and last two.
+struct PathBar: View {
+    let path: String
+    let open: (String) -> Void
+    var body: some View {
+        let all = Self.crumbs(path)
+        // Narrow header: drop the middle, then everything but the open folder.
+        ViewThatFits(in: .horizontal) {
+            steps(all)
+            if all.count > 2 { steps([all[0], ("…", nil), all[all.count - 1]]) }
+            steps([all[all.count - 1]]).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func steps(_ crumbs: [(name: String, path: String?)]) -> some View {
+        HStack(spacing: 3) {
+            ForEach(Array(crumbs.enumerated()), id: \.offset) { i, c in
+                if i > 0 { Image(systemName: "chevron.compact.right").font(.caption).foregroundStyle(.tertiary) }
+                if let p = c.path, i < crumbs.count - 1 {
+                    Button(c.name) { open(p) }.buttonStyle(.plain).foregroundStyle(.secondary).help(p)
+                } else { // the open folder, or "…"
+                    Text(c.name).foregroundStyle(c.path == nil ? .tertiary : .primary)
+                }
+            }
+        }
+        .lineLimit(1)
+        .fixedSize(horizontal: crumbs.count > 1, vertical: false) // a lone folder name may still truncate
+    }
+
+    /// Steps from Internal Storage down to `path`; a nil path is the "…" standing in for skipped folders.
+    static func crumbs(_ path: String) -> [(name: String, path: String?)] {
+        let parts = path.hasPrefix(deviceRoot) ? path.dropFirst(deviceRoot.count).split(separator: "/").map(String.init) : []
+        var all: [(name: String, path: String?)] = [(String(localized: "Internal Storage"), deviceRoot)]
+        for (i, n) in parts.enumerated() { all.append((n, deviceRoot + "/" + parts[...i].joined(separator: "/"))) }
+        return all.count > 4 ? [all[0], ("…", nil)] + all.suffix(2) : all
     }
 }
 
@@ -1366,7 +1417,10 @@ struct MacPane: View {
                     .font(.headline).fixedSize()
                 Text(FileManager.default.displayName(atPath: dir.path)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Button { model.upload(Array(model.macSelection)) } label: { Label("Send to Phone", systemImage: "arrow.left.circle.fill") }
+                Button { model.upload(Array(model.macSelection)) } label: {
+                    Label(model.macSelection.isEmpty ? "Send to Phone" : "Send \(model.macSelection.count) to Phone", systemImage: "arrow.left").monospacedDigit()
+                }
+                    .buttonStyle(.borderedProminent).tint(Side.phone).controlSize(.small)
                     .fixedSize().disabled(model.macSelection.isEmpty || model.serial == nil)
                 Button { model.loadMac() } label: { Image(systemName: "arrow.clockwise") }.help("Refresh")
             }
@@ -1552,7 +1606,7 @@ struct FileMenu: View {
     let file: RemoteFile
     var body: some View {
         Button(file.isDir ? LocalizedStringKey("Open") : "Quick Look") { model.activate(file) }
-        Button("Download…") {
+        Button("Send to Mac…") {
             if !model.selection.contains(file.id) { model.selection = [file.id] }
             model.download()
         }
@@ -1587,6 +1641,9 @@ enum SelfTest {
         assert(snap.fraction == 0.5 && abs(snap.speed - 5) < 0.1 && abs((snap.remaining ?? 0) - 10) < 0.5)
         assert(AppModel.range(["a", "b", "c", "d"], from: "c", to: "a") == ["a", "b", "c"])
         assert(AppModel.range(["a", "b"], from: nil, to: "b") == nil && AppModel.range(["a", "b"], from: "x", to: "b") == nil)
+        let deep = PathBar.crumbs(deviceRoot + "/DCIM/Camera/2026/12")
+        assert(deep.count == 4 && deep[1].path == nil && deep[3].path == deviceRoot + "/DCIM/Camera/2026/12" && deep[2].name == "2026")
+        assert(PathBar.crumbs(deviceRoot).count == 1 && PathBar.crumbs(deviceRoot + "/DCIM")[1].path == deviceRoot + "/DCIM")
         let moving = Transfers()
         moving.batch(10) { moving.file(10, measure: { 4 }) {} }
         assert(moving.last == nil) // idle again once the batch ends

@@ -22,21 +22,15 @@
 /* 도구 막대 */
 "View" = "보기";
 "New Folder" = "새 폴더";
-"Upload to phone" = "폰으로 업로드";
-"Download to Mac" = "Mac으로 다운로드";
 "Delete" = "삭제";
 "Refresh" = "새로고침";
 
 /* 진행 상태 */
 "Loading preview…" = "미리보기 불러오는 중…";
-"Downloading %lld item(s)…" = "%lld개 항목 다운로드 중…";
-"Uploading %lld item(s)…" = "%lld개 항목 업로드 중…";
 "Deleting…" = "삭제 중…";
 "Creating folder…" = "폴더 만드는 중…";
 
 /* 대화상자 */
-"Download Here" = "여기에 다운로드";
-"Upload" = "업로드";
 "Delete %lld item(s) from the phone? This can't be undone." = "폰에서 %lld개 항목을 삭제할까요? 되돌릴 수 없습니다.";
 "Name" = "이름";
 "Create" = "만들기";
@@ -47,7 +41,6 @@
 /* 우클릭 메뉴 */
 "Open" = "열기";
 "Quick Look" = "훑어보기";
-"Download…" = "다운로드…";
 
 /* 무선 디버깅 */
 "Connect Wirelessly…" = "무선으로 연결…";
@@ -271,3 +264,17 @@
 "Collapsed" = "접힘";
 "Collapse" = "접기";
 "Expand" = "펼치기";
+
+/* 보내기 이름 통일 */
+"Send to Phone…" = "폰으로 보내기…";
+"Send to Mac…" = "Mac으로 보내기…";
+"Send Mac files to the phone" = "Mac 파일을 폰으로 보냅니다";
+"Send the selected files to a Mac folder" = "고른 파일을 Mac 폴더로 보냅니다";
+"Send Here" = "여기로 보내기";
+"Sending %lld item(s) to the Mac…" = "Mac으로 %lld개 보내는 중…";
+"Sending %lld item(s) to the phone…" = "폰으로 %lld개 보내는 중…";
+"Tap Allow on the phone" = "폰에서 허용을 누르세요";
+"Connecting…" = "연결 중…";
+"Selected" = "선택됨";
+"Send %lld to Mac" = "Mac으로 %lld개 보내기";
+"Send %lld to Phone" = "폰으로 %lld개 보내기";
