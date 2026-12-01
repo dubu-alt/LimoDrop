@@ -29,8 +29,8 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Automatic thumbnails** in both grid and list view.
   - Photos are read and downscaled; videos use the phone's MediaStore thumbnails.
   - Thumbnails are cached in `~/Library/Caches/LimoDrop`, so they aren't fetched twice.
-- **Download**: select and press Download, or drag to Finder (several items at once on macOS 26+).
-- **Upload**: press Upload, or drag files and folders from Finder into the window.
+- **Send to Mac**: select and press **Send to Mac**, or drag to Finder (several items at once on macOS 26+).
+- **Send to Phone**: press **Send to Phone**, or drag files and folders from Finder into the window. Click a folder in the path at the top to jump back to it.
 - **Live progress**: a bar under every copy shows how much has moved, the speed and about how long is left
   (with the window closed, the menu bar icon shows it too, like `16% · 10s`).
 - **Finder's Share menu**: select files in Finder and pick **Share → LimoDrop**, then choose the phone folder. The first
@@ -223,6 +223,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.5 update notes](docs/updates/v1.7.5.md): one name for sending, coloured send buttons, clickable path
 - [v1.7.4 update notes](docs/updates/v1.7.4.md): folding sidebar, Shift-click range selection, menu bar progress
 - [v1.7.3 update notes](docs/updates/v1.7.3.md): live transfer progress, Finder Share menu
 - [v1.7.2 update notes](docs/updates/v1.7.2.md): adb installed for you, getting-started guide
