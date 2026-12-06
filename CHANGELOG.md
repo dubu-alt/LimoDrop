@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.7](https://github.com/dubu-alt/LimoDrop/compare/v1.7.6...v1.7.7) (2026-12-06)
+
+
+### 새 기능
+
+* 폰 안에서 복사·이동, 새 사진 가져오기, 저장 공간 막대와 SD 카드 ([bf9d6aa](https://github.com/dubu-alt/LimoDrop/commit/bf9d6aa6b31e80455db1245b7a60b7a5831253c5))
+
+
+### 문서
+
+* 복사·이동·가져오기·저장 공간 안내, v1.7.7 업데이트 노트 ([66b2229](https://github.com/dubu-alt/LimoDrop/commit/66b22292e837f28e8ca741449cc9f0e31f374d76))
+
 ## [1.7.6](https://github.com/dubu-alt/LimoDrop/compare/v1.7.5...v1.7.6) (2026-12-06)
 
 
