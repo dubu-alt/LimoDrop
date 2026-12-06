@@ -56,6 +56,11 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(group.rawValue, forKey: "group"); arrange() }
     }
     @Published var selection = Set<String>()
+    /// The search field: shows only names in this phone folder that contain it.
+    @Published var query = "" { didSet { arrange(); selection.formIntersection(shown.map(\.id)) } } // never act on hidden items
+    /// The item whose name is being edited, and the name typed so far.
+    @Published var renaming: RemoteFile?
+    @Published var newName = ""
     @Published var loading = false
     @Published var busy: String?
     @Published var error: String?
@@ -183,12 +188,14 @@ final class AppModel: ObservableObject {
     }
 
     private func arrange() {
-        sections = FileSection.arrange(files, sort: sort, ascending: ascending, group: group)
+        let q = query.trimmingCharacters(in: .whitespaces)
+        sections = FileSection.arrange(q.isEmpty ? files : files.filter { $0.name.localizedStandardContains(q) },
+                                       sort: sort, ascending: ascending, group: group)
         shown = sections.flatMap(\.files)
     }
 
-    func open(_ p: String) { showTrash = false; history.append(path); path = p; load() }
-    func back() { if let p = history.popLast() { showTrash = false; path = p; load() } }
+    func open(_ p: String) { showTrash = false; query = ""; history.append(path); path = p; load() }
+    func back() { if let p = history.popLast() { showTrash = false; query = ""; path = p; load() } }
     func up() { if path != "/" { open((path as NSString).deletingLastPathComponent) } }
     var canGoBack: Bool { !history.isEmpty }
 
@@ -370,7 +377,9 @@ final class AppModel: ObservableObject {
         Task {
             var items: [URL] = []
             for p in providers {
-                do { if let u = try await Self.fetch(p) { items.append(u) } } catch let e { self.error = e.localizedDescription }
+                do { if let u = try await Self.fetch(p) { items.append(u) } } catch let e {
+                    if e.localizedDescription != Transfers.cancelMessage { self.error = e.localizedDescription }
+                }
             }
             busy = nil
             items.removeAll { $0.deletingLastPathComponent().standardizedFileURL == dir.standardizedFileURL } // dropped on its own folder
@@ -501,6 +510,23 @@ final class AppModel: ObservableObject {
         run("Emptying the trash…", { ADB.emptyTrash(serial, ADB.trashItems(serial).filter { origins.contains($0.origin) }) }, then: done)
     }
 
+    /// Return or Rename… on one item: opens the name field.
+    func beginRename(_ f: RemoteFile? = nil) -> Bool {
+        guard !showTrash, let f = f ?? (selection.count == 1 ? shown.first { selection.contains($0.id) } : nil) else { return false }
+        newName = f.name
+        renaming = f
+        return true
+    }
+
+    func rename(_ f: RemoteFile, to typed: String) {
+        let name = typed.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+        guard let serial, name != f.name else { return }
+        guard Self.validName(name) else { error = String(localized: "A name can't be empty or contain “/”."); return }
+        run("Renaming…") { ADB.rename(serial, f.path, to: name) } then: { self.load() }
+    }
+
+    nonisolated static func validName(_ n: String) -> Bool { !n.isEmpty && !n.contains("/") && n != "." && n != ".." }
+
     func mkdir(_ name: String) {
         guard let serial, !name.isEmpty, !name.contains("/") else { return }
         let p = path + "/" + name
@@ -524,7 +550,8 @@ final class AppModel: ObservableObject {
         Task {
             let err = await bg(work)
             busy = nil
-            if let err { error = err } else { done() }
+            if err == Transfers.cancelMessage { load(); loadMac() } // show what got through before Stop
+            else if let err { error = err } else { done() }
         }
     }
 }
@@ -690,6 +717,8 @@ struct ContentView: View {
                     TrashView()
                 } else if !model.loading && model.files.isEmpty && model.error == nil {
                     ContentUnavailableView("Empty folder", systemImage: "folder", description: Text("Drop files here to upload them to the phone."))
+                } else if !model.loading && model.shown.isEmpty && !model.query.isEmpty {
+                    ContentUnavailableView.search(text: model.query)
                 } else if model.grid {
                     GridBrowser()
                 } else {
@@ -717,9 +746,17 @@ struct ContentView: View {
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                     let t = Transfers.shared.last
                     if model.busy != nil || t != nil { // a drag to Finder copies with no busy label of its own
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack { ProgressView().controlSize(.small); Text(model.busy ?? String(localized: "Copying…")) }
-                            if let t, t.total > 0 { TransferProgress(t: t) }
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack { ProgressView().controlSize(.small); Text(model.busy ?? String(localized: "Copying…")) }
+                                if let t, t.total > 0 { TransferProgress(t: t) }
+                            }
+                            if t != nil {
+                                Button { Transfers.shared.cancel() } label: { Image(systemName: "xmark.circle.fill").font(.title2) }
+                                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                                    .help("Stop Transfer").accessibilityLabel("Stop Transfer")
+                                    .keyboardShortcut(".", modifiers: .command)
+                            }
                         }
                         .padding(.vertical, 8).padding(.horizontal, 12)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)).padding()
@@ -727,6 +764,8 @@ struct ContentView: View {
                 }
             }
             .onKeyPress(.space) { model.previewSelection() ? .handled : .ignored }
+            .onKeyPress(.return) { model.activePane == .phone && model.beginRename() ? .handled : .ignored } // as in Finder
+            .searchable(text: $model.query, placement: .toolbar, prompt: Text("Search This Folder"))
             .quickLookPreview($model.previewURL, in: model.previewItems)
             .navigationTitle("LimoDrop")
             .toolbar {
@@ -808,6 +847,12 @@ struct ContentView: View {
             TextField("Name", text: $folderName)
             Button("Create") { model.mkdir(folderName); folderName = "" }
             Button("Cancel", role: .cancel) { folderName = "" }
+        }
+        .alert("Rename", isPresented: Binding(get: { model.renaming != nil }, set: { if !$0 { model.renaming = nil } }),
+               presenting: model.renaming) { f in
+            TextField("Name", text: $model.newName)
+            Button("Rename") { model.rename(f, to: model.newName) }
+            Button("Cancel", role: .cancel) {}
         }
         .alert("Error", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK") {}
@@ -1175,7 +1220,8 @@ struct PhoneHeader: View {
             }
             Spacer(minLength: 8)
             if model.serial != nil && !model.showTrash && model.macDir == nil { // with the Mac panel, the send button carries the count
-                Text(model.selection.isEmpty ? "\(model.files.count) items" : "\(model.selection.count) selected")
+                Text(!model.selection.isEmpty ? "\(model.selection.count) selected"
+                     : model.query.isEmpty ? "\(model.files.count) items" : "\(model.shown.count) of \(model.files.count) items")
                     .foregroundStyle(.secondary).monospacedDigit().fixedSize()
             }
             if model.macDir != nil && model.serial != nil && !model.showTrash {
@@ -1504,7 +1550,7 @@ struct GridBrowser: View {
         .id(model.path) // new folder starts at the top
         .focusable()
         .focusEffectDisabled()
-        .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.files.map(\.id)) }
+        .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.shown.map(\.id)) }
     }
 }
 
@@ -1554,7 +1600,7 @@ struct ListBrowser: View {
         .id(model.path)
         .focusable()
         .focusEffectDisabled()
-        .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.files.map(\.id)) }
+        .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.shown.map(\.id)) }
     }
 }
 
@@ -1606,6 +1652,7 @@ struct FileMenu: View {
     let file: RemoteFile
     var body: some View {
         Button(file.isDir ? LocalizedStringKey("Open") : "Quick Look") { model.activate(file) }
+        Button("Rename…") { _ = model.beginRename(file) }
         Button("Send to Mac…") {
             if !model.selection.contains(file.id) { model.selection = [file.id] }
             model.download()
@@ -1647,6 +1694,10 @@ enum SelfTest {
         let moving = Transfers()
         moving.batch(10) { moving.file(10, measure: { 4 }) {} }
         assert(moving.last == nil) // idle again once the batch ends
+        let stopping = Transfers()
+        stopping.batch(10) { stopping.cancel(); assert(stopping.cancelled) }
+        stopping.batch(10) { assert(!stopping.cancelled) } // the next transfer starts fresh
+        assert(AppModel.validName("사진 1.jpg") && !AppModel.validName("") && !AppModel.validName("a/b") && !AppModel.validName(".."))
         let rel = Updater.parse(Data(#"{"tag_name":"v1.7.0","html_url":"https://github.com/dubu-alt/LimoDrop/releases/tag/v1.7.0","assets":[{"browser_download_url":"https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.0/LimoDrop-1.7.0.dmg"}]}"#.utf8))
         assert(rel?.version == "1.7.0" && rel?.dmg.lastPathComponent == "LimoDrop-1.7.0.dmg")
         assert(Updater.parse(Data(#"{"tag_name":"v9","html_url":"https://x","assets":[{"browser_download_url":"https://evil.example/LimoDrop.dmg"}]}"#.utf8)) == nil)

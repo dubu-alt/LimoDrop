@@ -94,14 +94,14 @@ enum ADB {
     }
 
     @discardableResult
-    static func run(_ args: [String], mergeStderr: Bool = true) -> (out: Data, code: Int32) {
+    static func run(_ args: [String], mergeStderr: Bool = true, stoppable: Bool = false) -> (out: Data, code: Int32) {
         guard let path else { return (Data(String(localized: "adb not found").utf8), -1) }
-        return spawn(path, args, mergeStderr: mergeStderr)
+        return spawn(path, args, mergeStderr: mergeStderr, stoppable: stoppable)
     }
 
     /// Like Process, but passes arguments as raw UTF-8. Process decomposes them (NFD), which turns
     /// Korean paths like "야구" into separate jamo the phone doesn't match.
-    static func spawn(_ exe: String, _ args: [String], mergeStderr: Bool) -> (out: Data, code: Int32) {
+    static func spawn(_ exe: String, _ args: [String], mergeStderr: Bool, stoppable: Bool = false) -> (out: Data, code: Int32) {
         var fds: [Int32] = [0, 0]
         guard pipe(&fds) == 0 else { return (Data("pipe failed".utf8), -1) }
         var fa: posix_spawn_file_actions_t?
@@ -123,14 +123,16 @@ enum ADB {
         close(fds[1])
         let reader = FileHandle(fileDescriptor: fds[0], closeOnDealloc: true)
         guard rc == 0 else { return (Data("spawn failed: \(String(cString: strerror(rc)))".utf8), -1) }
+        if stoppable { Transfers.shared.track(pid) }
+        defer { if stoppable { Transfers.shared.untrack(pid) } }
         let data = reader.readDataToEndOfFile() // read before wait: avoids pipe-full deadlock
         var status: Int32 = 0
         while waitpid(pid, &status, 0) == -1 && errno == EINTR {}
         return (data, status & 0x7f == 0 ? (status >> 8) & 0xff : -1)
     }
 
-    static func text(_ args: [String]) -> (String, Int32) {
-        let r = run(args)
+    static func text(_ args: [String], stoppable: Bool = false) -> (String, Int32) {
+        let r = run(args, stoppable: stoppable)
         return (String(decoding: r.out, as: UTF8.self), r.code)
     }
 
@@ -141,8 +143,13 @@ enum ADB {
     /// `size` is the bytes coming (nil asks the phone), for the progress bar.
     static func pull(_ serial: String, _ remote: String, toDir local: String, size: Int64? = nil) -> String? {
         let dest = URL(fileURLWithPath: local).appendingPathComponent((remote as NSString).lastPathComponent)
+        if Transfers.shared.cancelled { return Transfers.cancelMessage }
         let r = Transfers.shared.file(size ?? self.size(serial, remote), measure: { Transfers.localSize(dest) }) {
-            text(["-s", serial, "pull", remote, local])
+            text(["-s", serial, "pull", remote, local], stoppable: true)
+        }
+        if r.1 != 0, Transfers.shared.cancelled { // don't leave half a file behind
+            try? FileManager.default.removeItem(at: dest)
+            return Transfers.cancelMessage
         }
         return r.1 == 0 ? nil : r.0
     }
@@ -168,9 +175,14 @@ enum ADB {
             // shortcut: empty subfolders aren't recreated on the phone; add mkdir if anyone needs them.
         }
         for (file, rel) in files {
+            if Transfers.shared.cancelled { return Transfers.cancelMessage }
             let remote = dir + "/" + rel.precomposedStringWithCanonicalMapping
             let r = Transfers.shared.file(Transfers.localSize(file), measure: { Int64(shell(serial, "stat -c %s \(shq(remote))").0.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0 }) {
-                text(["-s", serial, "push", file.path, remote])
+                text(["-s", serial, "push", file.path, remote], stoppable: true)
+            }
+            if r.1 != 0, Transfers.shared.cancelled { // only the half-sent file goes; finished ones and anything already there stay
+                _ = shell(serial, "rm -f \(shq(remote))")
+                return Transfers.cancelMessage
             }
             if r.1 != 0 { return r.0 }
         }
@@ -184,6 +196,22 @@ enum ADB {
         for start in stride(from: 0, to: paths.count, by: 100) { // keeps the command line short
             let r = shell(serial, "rm -rf " + paths[start..<min(start + 100, paths.count)].map(shq).joined(separator: " "))
             if r.1 != 0 { return r.0 }
+        }
+        return nil
+    }
+
+    /// Renames in place, refusing a name that's already taken instead of overwriting it.
+    static func rename(_ serial: String, _ path: String, to name: String) -> String? {
+        let dest = (path as NSString).deletingLastPathComponent + "/" + name
+        // Phone storage ignores case, so "a.jpg" -> "A.JPG" would look taken: go through a temporary name.
+        let cmd = path.lowercased() == dest.lowercased()
+            ? "mv \(shq(path)) \(shq(path + ".limodrop-rename")) && mv \(shq(path + ".limodrop-rename")) \(shq(dest))"
+            : "if [ -e \(shq(dest)) ]; then echo LIMODROP_EXISTS; else mv \(shq(path)) \(shq(dest)); fi"
+        let r = shell(serial, cmd)
+        if r.0.contains("LIMODROP_EXISTS") { return String(localized: "“\(name)” already exists in this folder.") }
+        if r.1 != 0 { return r.0 }
+        for p in [path, dest] { // so the gallery forgets the old name and finds the new one
+            _ = shell(serial, "content call --uri content://media --method scan_file --arg \(shq(p)) >/dev/null 2>&1")
         }
         return nil
     }

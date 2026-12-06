@@ -278,3 +278,14 @@
 "Selected" = "선택됨";
 "Send %lld to Mac" = "Mac으로 %lld개 보내기";
 "Send %lld to Phone" = "폰으로 %lld개 보내기";
+
+/* 전송 멈춤, 이름 바꾸기, 검색 */
+"Stop Transfer" = "전송 멈추기";
+"Transfer stopped." = "전송을 멈췄습니다.";
+"Rename" = "이름 바꾸기";
+"Rename…" = "이름 바꾸기…";
+"Renaming…" = "이름 바꾸는 중…";
+"“%@” already exists in this folder." = "이 폴더에 “%@”이(가) 이미 있습니다.";
+"A name can't be empty or contain “/”." = "이름은 비워 둘 수 없고 “/”를 넣을 수 없습니다.";
+"Search This Folder" = "이 폴더에서 검색";
+"%lld of %lld items" = "%2$lld개 중 %1$lld개";

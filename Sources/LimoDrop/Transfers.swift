@@ -20,6 +20,23 @@ final class Transfers: @unchecked Sendable {
     private var batches = 0, expected: Int64 = 0, finished: Int64 = 0, started: Date?
     private var active: [UUID: (size: Int64, measure: () -> Int64)] = [:]
     private var latest: Snapshot?
+    private var pids = Set<pid_t>(), stopped = false
+
+    /// What a pull or push returns when the user stopped it; shown as nothing, not as an error.
+    static let cancelMessage = String(localized: "Transfer stopped.")
+
+    /// True from Stop until the next transfer starts; copies check it before and after each file.
+    var cancelled: Bool { lock.withLock { stopped } }
+
+    /// Stops what's copying now and everything queued behind it in the same run.
+    func cancel() {
+        let running = lock.withLock { stopped = started != nil; return pids }
+        running.forEach { kill($0, SIGKILL) } // adb ignores SIGTERM mid-copy (seen on a real pull)
+    }
+
+    /// The adb processes doing the copying, so Stop can end them.
+    func track(_ pid: pid_t) { lock.withLock { _ = pids.insert(pid) } }
+    func untrack(_ pid: pid_t) { lock.withLock { _ = pids.remove(pid) } }
 
     /// The latest measurement, refreshed twice a second while anything moves; nil when idle.
     var last: Snapshot? { lock.withLock { latest } }
@@ -41,6 +58,7 @@ final class Transfers: @unchecked Sendable {
 
     private func begin() { // under the lock
         guard started == nil else { return }
+        stopped = false
         let start = Date()
         started = start
         latest = Snapshot(done: 0, total: 0, started: start)

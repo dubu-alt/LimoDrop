@@ -231,7 +231,10 @@ struct MenuContent: View {
     let delegate: AppDelegate
     var body: some View {
         Button("Open LimoDrop") { delegate.showMain() }
-        if let t = Transfers.shared.last, t.total > 0 { Text("\(Int(t.fraction * 100))% · \(t.summary)") }
+        if let t = Transfers.shared.last {
+            if t.total > 0 { Text("\(Int(t.fraction * 100))% · \(t.summary)") }
+            Button("Stop Transfer") { Transfers.shared.cancel() }
+        }
         Divider()
         let ready = model.devices.filter(\.ready)
         if ready.isEmpty { Text("No phone connected") }
