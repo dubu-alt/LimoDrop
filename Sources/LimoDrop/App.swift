@@ -229,12 +229,64 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// What failed, for the error alert's title; nil says just "Error".
+    var errorTitle: String?
+
     /// Where a ⇧-click range starts: the last item clicked without ⇧.
     private var anchor: String?
+
+    /// Where arrow keys move from: the last item clicked or reached with an arrow.
+    @Published private(set) var cursor: String?
+    /// Tiles per row in the grid, set by the grid as it lays out (1 in the list).
+    var columns = 1
+
+    enum Step { case up, down, left, right }
+
+    /// The item an arrow key goes to. Up and down jump a row (`cols` items) within a group, and into the
+    /// neighbouring group at the same column when there's no row left; left and right go item by item.
+    nonisolated static func step(_ groups: [[String]], from id: String?, _ dir: Step, cols: Int) -> String? {
+        let flat = groups.flatMap { $0 }
+        guard let id, let at = flat.firstIndex(of: id) else { return flat.first }
+        switch dir {
+        case .left: return flat[max(0, at - 1)]
+        case .right: return flat[min(flat.count - 1, at + 1)]
+        case .up, .down:
+            let cols = max(1, cols)
+            guard let g = groups.firstIndex(where: { $0.contains(id) }), let i = groups[g].firstIndex(of: id) else { return id }
+            let items = groups[g], lastRow = (items.count - 1) / cols
+            if dir == .down {
+                if i + cols < items.count { return items[i + cols] }
+                if i / cols < lastRow { return items[items.count - 1] } // a short last row: its last item
+                guard let next = groups[(g + 1)...].first(where: { !$0.isEmpty }) else { return id }
+                return next[min(i % cols, next.count - 1)]
+            }
+            if i - cols >= 0 { return items[i - cols] }
+            guard let prev = groups[..<g].last(where: { !$0.isEmpty }) else { return id }
+            return prev[min((prev.count - 1) / cols * cols + i % cols, prev.count - 1)]
+        }
+    }
+
+    /// Arrow-key selection as in Finder: moves it, or with ⇧ stretches it from where the arrows started.
+    @discardableResult func move(_ dir: Step, extend: Bool) -> String? {
+        guard activePane == .phone, !showTrash,
+              let to = Self.step(sections.map { $0.files.map(\.id) }, from: cursor ?? anchor, dir, cols: columns) else { return nil }
+        cursor = to
+        if extend, let range = Self.range(shown.map(\.id), from: anchor, to: to) { selection = Set(range) }
+        else { anchor = to; selection = [to] }
+        return to
+    }
+
+    /// ⌘↓: opens the one selected folder, or previews the selected files.
+    func openSelection() -> Bool {
+        guard activePane == .phone, !showTrash, let f = selectedFiles.first else { return false }
+        if selectedFiles.count == 1 { activate(f) } else { preview(selectedFiles.filter { !$0.isDir }) }
+        return true
+    }
 
     /// Click selects one, ⌘-click adds or removes one, ⇧-click selects everything from the last click to here, as in Finder.
     func click(_ f: RemoteFile, command: Bool = false, shift: Bool = false) {
         activePane = .phone
+        cursor = f.id
         if shift, let range = Self.range(shown.map(\.id), from: anchor, to: f.id) { selection = Set(range); return }
         anchor = f.id
         if !command { selection = [f.id] } else if selection.contains(f.id) { selection.remove(f.id) } else { selection.insert(f.id) }
@@ -301,7 +353,7 @@ final class AppModel: ObservableObject {
         try? FileManager.default.removeItem(at: Self.previewRoot)
         let dir = Self.previewRoot.appendingPathComponent(UUID().uuidString)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        run("Loading preview…") {
+        run("Loading preview…", failed: "Couldn't Open the Preview") {
             for f in items { if let err = ADB.pull(serial, f.path, toDir: dir.path, size: f.size) { return err } }
             return nil
         } then: {
@@ -331,7 +383,7 @@ final class AppModel: ObservableObject {
             if replace { // like Finder: replaced files go to the Trash
                 for n in clashes { try? FileManager.default.trashItem(at: dir.appendingPathComponent(n), resultingItemURL: nil) }
             }
-            self.run("Sending \(items.count) item(s) to the Mac…") {
+            self.run("Sending \(items.count) item(s) to the Mac…", failed: "Couldn't Send to the Mac") {
                 let sizes = items.map { $0.isDir ? ADB.size(serial, $0.path) : $0.size }
                 return Transfers.shared.batch(sizes.reduce(0, +)) {
                     for (f, n) in zip(items, sizes) { if let err = ADB.pull(serial, f.path, toDir: dir.path, size: n) { return err } }
@@ -372,7 +424,7 @@ final class AppModel: ObservableObject {
     }
 
     func eject(_ v: URL) {
-        run("Ejecting…") {
+        run("Ejecting…", failed: "Couldn't Eject") {
             do { try NSWorkspace.shared.unmountAndEjectDevice(at: v); return nil } catch { return error.localizedDescription }
         } then: { self.loadVolumes() }
     }
@@ -455,7 +507,7 @@ final class AppModel: ObservableObject {
             ask(clashes) { replace in
                 let urls = replace ? all : all.filter { !clashes.contains($0.lastPathComponent.precomposedStringWithCanonicalMapping) }
                 guard !urls.isEmpty else { return }
-                self.run("Sending \(urls.count) item(s) to the phone…") {
+                self.run("Sending \(urls.count) item(s) to the phone…", failed: "Couldn't Send to the Phone") {
                     Transfers.shared.batch(urls.reduce(0) { $0 + Transfers.localSize($1) }) {
                         for u in urls { if let err = ADB.push(serial, u, toDir: dir) { return err } }
                         return nil
@@ -471,7 +523,7 @@ final class AppModel: ObservableObject {
     func moveToTrash(_ items: [RemoteFile], then done: @escaping () -> Void = {}) {
         guard let serial, !items.isEmpty else { return }
         let paths = items.map(\.path)
-        run("Moving \(items.count) item(s) to the trash…") { ADB.trash(serial, paths) } then: { self.load(); done() }
+        run("Moving \(items.count) item(s) to the trash…", failed: "Couldn't Move to Trash") { ADB.trash(serial, paths) } then: { self.load(); done() }
     }
 
     func openTrash() { query = ""; showTrash = true; loadTrash() }
@@ -484,12 +536,12 @@ final class AppModel: ObservableObject {
 
     func restore(_ items: [TrashItem]) {
         guard let serial, !items.isEmpty else { return }
-        run("Restoring…") { ADB.restore(serial, items) } then: { self.loadTrash() }
+        run("Restoring…", failed: "Couldn't Restore") { ADB.restore(serial, items) } then: { self.loadTrash() }
     }
 
     func emptyTrash(_ items: [TrashItem]) {
         guard let serial, !items.isEmpty else { return }
-        run("Emptying the trash…") { ADB.emptyTrash(serial, items) } then: { self.loadTrash() }
+        run("Emptying the trash…", failed: "Couldn't Empty the Trash") { ADB.emptyTrash(serial, items) } then: { self.loadTrash() }
     }
 
     /// Compares the phone's photos and videos (all of them, or the ones here or selected) with the Mac panel's
@@ -520,7 +572,7 @@ final class AppModel: ObservableObject {
     /// Deletes for good the trash entries that came from `origins`, e.g. files a backup check just cleaned up.
     func emptyTrash(from origins: Set<String>, then done: @escaping () -> Void) {
         guard let serial else { return }
-        run("Emptying the trash…", { ADB.emptyTrash(serial, ADB.trashItems(serial).filter { origins.contains($0.origin) }) }, then: done)
+        run("Emptying the trash…", failed: "Couldn't Empty the Trash", { ADB.emptyTrash(serial, ADB.trashItems(serial).filter { origins.contains($0.origin) }) }, then: done)
     }
 
     /// Return or Rename… on one item: opens the name field.
@@ -535,7 +587,7 @@ final class AppModel: ObservableObject {
         let name = typed.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
         guard let serial, name != f.name else { return }
         guard Self.validName(name) else { error = String(localized: "A name can't be empty or contain “/”."); return }
-        run("Renaming…") { ADB.rename(serial, f.path, to: name) } then: { self.load() }
+        run("Renaming…", failed: "Couldn't Rename") { ADB.rename(serial, f.path, to: name) } then: { self.load() }
     }
 
     nonisolated static func validName(_ n: String) -> Bool { !n.isEmpty && !n.contains("/") && n != "." && n != ".." }
@@ -569,7 +621,7 @@ final class AppModel: ObservableObject {
                 let go = replace ? pairs : pairs.filter { p in !clashes.contains { $0.lowercased() == (p.to as NSString).lastPathComponent.lowercased() } }
                 guard !go.isEmpty else { return }
                 let old = replace ? clashes.map { dir + "/" + $0 } : []
-                self.run(move ? "Moving \(go.count) item(s)…" : "Copying \(go.count) item(s)…") {
+                self.run(move ? "Moving \(go.count) item(s)…" : "Copying \(go.count) item(s)…", failed: move ? "Couldn't Move" : "Couldn't Copy") {
                     if !old.isEmpty, let err = ADB.trash(serial, old) { return err } // replaced items wait in the trash, not gone
                     return ADB.copy(serial, go, move: move)
                 } then: {
@@ -599,7 +651,7 @@ final class AppModel: ObservableObject {
     /// name and size, into `dir`. A same-named file of another size is left alone, never overwritten.
     func importNew(to dir: URL) {
         guard let serial else { return }
-        run("Looking for new photos and videos…") {
+        run("Looking for new photos and videos…", failed: "Couldn't Import") {
             var have = Set<String>() // "name|size" of every file under dir
             let walker = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles, .skipsPackageDescendants])
             while let u = walker?.nextObject() as? URL {
@@ -626,7 +678,7 @@ final class AppModel: ObservableObject {
     func mkdir(_ name: String) {
         guard let serial, !name.isEmpty, !name.contains("/") else { return }
         let p = path + "/" + name
-        run("Creating folder…") { ADB.mkdir(serial, p) } then: { self.load() }
+        run("Creating folder…", failed: "Couldn't Create the Folder") { ADB.mkdir(serial, p) } then: { self.load() }
     }
 
     // Wireless debugging. The sheet closes itself once a wireless phone shows up.
@@ -641,14 +693,29 @@ final class AppModel: ObservableObject {
     func forget(_ k: KnownPhone) { known.removeAll { $0 == k } }
 
     /// Runs `work` off the main thread; it returns an error message or nil.
-    private func run(_ label: String.LocalizationValue, _ work: @escaping () -> String?, then done: @escaping () -> Void) {
+    private func run(_ label: String.LocalizationValue, failed: String.LocalizationValue? = nil,
+                     _ work: @escaping () -> String?, then done: @escaping () -> Void) {
         busy = String(localized: label)
         Task {
             let err = await bg(work)
             busy = nil
             if err == Transfers.cancelMessage { load(); loadMac() } // show what got through before Stop
-            else if let err { error = err } else { done() }
+            else if let err { errorTitle = failed.map { String(localized: $0) }; error = err } else { done() }
         }
+    }
+
+    /// The alert's wording for an error: a plain cause and what to do, then the phone's own message when that's all we had.
+    nonisolated static func explain(_ raw: String) -> String {
+        let r = raw.lowercased()
+        let plain: String.LocalizationValue? =
+            r.contains("no space left") ? "There isn't enough space. Free some up and try again."
+            : r.contains("permission denied") || r.contains("read-only file system") ? "The phone doesn't allow writing here. Pick another folder."
+            : r.contains("no such file") ? "It isn't there any more. Refresh (⌘R) to see the folder as it is now."
+            : r.contains("device offline") || r.contains("no devices") || r.contains("device not found") || r.contains("device '") && r.contains("not found")
+                ? "The phone disconnected. Check the cable and that USB debugging is on, then try again."
+            : nil
+        guard let plain else { return raw }
+        return String(localized: plain) + "\n\n" + raw.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 
@@ -954,9 +1021,10 @@ struct ContentView: View {
             Button("Rename") { model.rename(f, to: model.newName) }
             Button("Cancel", role: .cancel) {}
         }
-        .alert("Error", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
+        .alert(Text(model.errorTitle ?? String(localized: "Error")),
+               isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil; model.errorTitle = nil } })) {
             Button("OK") {}
-        } message: { Text(model.error ?? "") }
+        } message: { Text(AppModel.explain(model.error ?? "")) }
         .alert("Import New Photos", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button("OK") {}
         } message: { Text(model.notice ?? "") }
@@ -1290,9 +1358,10 @@ struct WirelessSheet: View {
             .padding()
         }
         .frame(width: 460, height: 480)
-        .alert("Error", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
+        .alert(Text(model.errorTitle ?? String(localized: "Error")),
+               isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil; model.errorTitle = nil } })) {
             Button("OK") {}
-        } message: { Text(model.error ?? "") }
+        } message: { Text(AppModel.explain(model.error ?? "")) }
         .onChange(of: model.error) { _, err in
             if err != nil, qrPairing { qr = QRPairing(); qrPairing = false } // failed: offer a fresh code
         }
@@ -1653,6 +1722,7 @@ struct GridBrowser: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 12)], spacing: 12, pinnedViews: .sectionHeaders) {
                 ForEach(model.sections) { s in Section { ForEach(s.files) { f in
@@ -1672,13 +1742,17 @@ struct GridBrowser: View {
             .padding()
             .dragsSelection(model)
         }
+        // Same sums as .adaptive(minimum: 120) with 12 between tiles and 16 padding each side, for ↑ and ↓.
+        .onGeometryChange(for: Int.self) { max(1, Int(($0.size.width - 32 + 12) / 132)) } action: { model.columns = $0 }
+        .onChange(of: model.cursor) { _, id in if let id { proxy.scrollTo(id) } }
         .id(model.path) // new folder starts at the top
-        .focusable()
-        .focusEffectDisabled()
+        .focusable() // Tab reaches the files; the system ring shows it's here
+        .arrowKeys(model) // on the scroll view itself, or it takes the arrows to scroll
         // Copy also puts the phone paths on the Mac clipboard as text; Paste is enabled while that text is there.
         .onCopyCommand { model.copySelection(); return model.clipboard.isEmpty ? [] : [NSItemProvider(object: model.clipboardText as NSString)] }
         .onPasteCommand(of: [.plainText]) { _ in model.paste(move: false) }
         .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.shown.map(\.id)) }
+        }
     }
 }
 
@@ -1719,6 +1793,7 @@ struct ListBrowser: View {
         }
         .font(.caption).padding(.horizontal, 18).padding(.vertical, 4)
         Divider()
+        ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
                 ForEach(model.sections) { s in Section { ForEach(s.files) { f in
@@ -1742,13 +1817,16 @@ struct ListBrowser: View {
             .padding(8)
             .dragsSelection(model)
         }
+        .onAppear { model.columns = 1 }
+        .onChange(of: model.cursor) { _, id in if let id { proxy.scrollTo(id) } }
         .id(model.path)
-        .focusable()
-        .focusEffectDisabled()
+        .focusable() // Tab reaches the files; the system ring shows it's here
+        .arrowKeys(model) // on the scroll view itself, or it takes the arrows to scroll
         // Copy also puts the phone paths on the Mac clipboard as text; Paste is enabled while that text is there.
         .onCopyCommand { model.copySelection(); return model.clipboard.isEmpty ? [] : [NSItemProvider(object: model.clipboardText as NSString)] }
         .onPasteCommand(of: [.plainText]) { _ in model.paste(move: false) }
         .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.shown.map(\.id)) }
+        }
         }
     }
 
@@ -1766,6 +1844,18 @@ struct ListBrowser: View {
 }
 
 extension View {
+    /// ↑↓←→ move the selection (⇧ stretches it) and ⌘↓ opens it, as in Finder.
+    func arrowKeys(_ model: AppModel) -> some View {
+        onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
+            if press.key == .downArrow && press.modifiers.contains(.command) { return model.openSelection() ? .handled : .ignored }
+            // Arrow keys always carry the function and keypad flags on a Mac; only ⇧ may be added. (⌘↑ is Up, in the toolbar.)
+            guard press.modifiers.subtracting([.shift, .function, .numericPad]).isEmpty else { return .ignored }
+            let dir: AppModel.Step = press.key == .upArrow ? .up : press.key == .downArrow ? .down : press.key == .leftArrow ? .left : .right
+            if !model.grid && (dir == .left || dir == .right) { return .ignored } // one column: nothing beside
+            return model.move(dir, extend: press.modifiers.contains(.shift)) != nil ? .handled : .ignored
+        }
+    }
+
     /// Click selects, ⌘-click toggles, double-click opens, right-click menu, drag out to Finder.
     func fileItem(_ f: RemoteFile, model: AppModel) -> some View {
         contentShape(Rectangle())
@@ -1776,6 +1866,14 @@ extension View {
             .simultaneousGesture(TapGesture(count: 2).onEnded { model.activate(f) })
             .contextMenu { FileMenu(file: f) }
             .dragSource(f, model: model)
+            // The tile's image and name read as one item (the image alone said "Move", from the drag); taps aren't buttons to VoiceOver.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(f.name)
+            .accessibilityValue(f.isDir ? String(localized: "Folder") : ByteCountFormatter.string(fromByteCount: f.size, countStyle: .file))
+            .accessibilityAddTraits(model.selection.contains(f.id) ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { model.click(f) }
+            .accessibilityAction(named: f.isDir ? Text("Open") : Text("Quick Look")) { model.activate(f) }
+            .accessibilityAction(named: Text("Send to Mac…")) { model.click(f); model.download() }
     }
 
     @ViewBuilder func dragSource(_ f: RemoteFile, model: AppModel) -> some View {
@@ -1864,6 +1962,15 @@ enum SelfTest {
         assert(AppModel.range(["a", "b", "c", "d"], from: "c", to: "a") == ["a", "b", "c"])
         let dirA = RemoteFile(path: "/s/A", name: "A", size: 0, mtime: .now, isDir: true)
         assert(AppModel.intoItself([dirA], "/s/A") && AppModel.intoItself([dirA], "/s/A/B") && !AppModel.intoItself([dirA], "/s/AB"))
+        // Two groups of 5 and 2 in 3 columns: a b c / d e  |  f g
+        let gs = [["a", "b", "c", "d", "e"], ["f", "g"]]
+        assert(AppModel.step(gs, from: "b", .down, cols: 3) == "e" && AppModel.step(gs, from: "c", .down, cols: 3) == "e")
+        assert(AppModel.step(gs, from: "e", .down, cols: 3) == "g" && AppModel.step(gs, from: "f", .up, cols: 3) == "d")
+        assert(AppModel.step(gs, from: "g", .up, cols: 3) == "e" && AppModel.step(gs, from: "g", .down, cols: 3) == "g")
+        assert(AppModel.step(gs, from: "e", .right, cols: 3) == "f" && AppModel.step(gs, from: "a", .left, cols: 3) == "a")
+        assert(AppModel.step(gs, from: nil, .down, cols: 3) == "a" && AppModel.step(gs, from: "b", .down, cols: 1) == "c")
+        assert(AppModel.explain("cp: /x: No space left on device").hasSuffix("cp: /x: No space left on device"))
+        assert(AppModel.explain("cp: /x: No space left on device").count > 40 && AppModel.explain("뭔가") == "뭔가")
         assert(GridBrowser.wrappable("IMG_1-a.png") == "IMG_\u{200B}1-\u{200B}a.png")
         assert(AppModel.range(["a", "b"], from: nil, to: "b") == nil && AppModel.range(["a", "b"], from: "x", to: "b") == nil)
         let deep = PathBar.crumbs(deviceRoot + "/DCIM/Camera/2026/12")
