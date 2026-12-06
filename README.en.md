@@ -45,13 +45,18 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
   See [Menu bar](#menu-bar-and-opening-on-plug-in).
 - **New folder / rename / delete**, and Quick Look preview with Space or a double-click. Rename with Return or right-click → **Rename…**, as in Finder.
 - **Search**: type in the toolbar search field to show only the items in this folder whose names contain it.
+- **Copy and move on the phone**: ⌘C, then ⌘V (copy) or ⌥⌘V (move) in another folder, as in Finder. Right-click a folder
+  for **Paste / Move into “folder”**. Same-named items are asked about first; replaced ones go to the LimoDrop trash.
+- **Import new photos**: the photo button at the top of the Mac panel copies the phone's DCIM photos and videos that the
+  folder (or its subfolders) doesn't have yet, by name and size. A same-named file with different content is skipped, never overwritten.
+- **Storage and SD card**: the sidebar shows how much space is left on the phone. Phones with an SD card get an **SD Card** entry.
 - **Mac panel and external drives**: Mac folders and external SSDs or USB drives open next to the phone's files, so you
   can move files inside the app without Finder. See [Mac panel](#mac-panel-and-external-drives).
 - **Sort and group**: sort by name, date, size or kind, and group by kind or by day. Pick them from the ⇅ toolbar button; the choice is remembered.
 - **Wireless**: scan one QR code and it works over Wi-Fi without a cable. See [Connect wirelessly](#4-connect-wirelessly-optional).
 - **Asks before replacing**: when a same-named file exists, choose Replace, Skip or Cancel. Files replaced on the Mac go to the Trash.
 - **Select several**: ⌘-click adds or removes one; ⇧-click selects everything from the last click to here, as in Finder.
-- **Shortcuts**: ⌘⌫ delete, ⌘R refresh, ⌘[ back, ⌘↑ up, ⌘A select all, ⇧⌘N new folder, Return rename, ⌘. stop transfer
+- **Shortcuts**: ⌘⌫ delete, ⌘R refresh, ⌘[ back, ⌘↑ up, ⌘A select all, ⇧⌘N new folder, Return rename, ⌘. stop transfer, ⌘C/⌘V copy, ⌥⌘V move
 - **Korean file names**: names that macOS stores decomposed (NFD) are written to the phone in standard form (NFC).
 - **Korean by default, English supported**: see [Language](#language).
 
@@ -225,6 +230,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.7 update notes](docs/updates/v1.7.7.md): copy and move on the phone, import new photos, storage and SD card
 - [v1.7.6 update notes](docs/updates/v1.7.6.md): stop a transfer, rename, search
 - [v1.7.5 update notes](docs/updates/v1.7.5.md): one name for sending, coloured send buttons, clickable path
 - [v1.7.4 update notes](docs/updates/v1.7.4.md): folding sidebar, Shift-click range selection, menu bar progress
