@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.6](https://github.com/dubu-alt/LimoDrop/compare/v1.7.5...v1.7.6) (2026-12-06)
+
+
+### 새 기능
+
+* 전송 멈추기, 이름 바꾸기, 폴더 검색 ([b983a0c](https://github.com/dubu-alt/LimoDrop/commit/b983a0c52663cc0b7d89c566dd376e9f7a1ad8c4))
+
+
+### 문서
+
+* 전송 멈추기·이름 바꾸기·검색 안내, v1.7.6 업데이트 노트 ([180f0c6](https://github.com/dubu-alt/LimoDrop/commit/180f0c6725dfcbe21fc5b8dc84c2729383039d9a))
+
 ## [1.7.5](https://github.com/dubu-alt/LimoDrop/compare/v1.7.4...v1.7.5) (2026-12-01)
 
 
