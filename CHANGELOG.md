@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.9](https://github.com/dubu-alt/LimoDrop/compare/v1.7.8...v1.7.9) (2026-12-06)
+
+
+### 버그 수정
+
+* 방향키 선택과 ⌘↓ 열기, VoiceOver 파일 이름·동작, 무엇이 안 됐는지 말하는 오류 창 ([ea5644c](https://github.com/dubu-alt/LimoDrop/commit/ea5644c0548b91670f3665f73b657590b1e3709f))
+
+
+### 문서
+
+* 방향키 단축키, v1.7.9 업데이트 노트 ([043e92a](https://github.com/dubu-alt/LimoDrop/commit/043e92ab169728c3adf68e6e5ade1e50cfd2b845))
+
 ## [1.7.8](https://github.com/dubu-alt/LimoDrop/compare/v1.7.7...v1.7.8) (2026-12-06)
 
 
