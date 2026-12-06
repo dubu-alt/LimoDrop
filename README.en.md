@@ -47,7 +47,7 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Search**: type in the toolbar search field to show only the items in this folder whose names contain it.
 - **Copy and move on the phone**: ⌘C, then ⌘V (copy) or ⌥⌘V (move) in another folder, as in Finder. Right-click a folder
   for **Paste / Move into “folder”**. Same-named items are asked about first; replaced ones go to the LimoDrop trash.
-- **Import new photos**: the photo button at the top of the Mac panel copies the phone's DCIM photos and videos that the
+- **Import new photos**: **Photos ▾ → Import New Photos** at the top of the Mac panel copies the phone's DCIM photos and videos that the
   folder (or its subfolders) doesn't have yet, by name and size. A same-named file with different content is skipped, never overwritten.
 - **Storage and SD card**: the sidebar shows how much space is left on the phone. Phones with an SD card get an **SD Card** entry.
 - **Mac panel and external drives**: Mac folders and external SSDs or USB drives open next to the phone's files, so you
@@ -169,7 +169,7 @@ When photos and videos you copied to an external drive (or a Mac folder) are sti
 the backed-up ones from the phone.
 
 1. In the **Mac panel**, open the backup. If you sorted it into several folders, open the top of the SSD.
-2. Press **Check Backup…** in the phone header and pick **All photos and videos** (the whole phone) or **This folder**
+2. Choose **Photos ▾ → Check Backup…** at the top of the Mac panel and pick **All photos and videos** (the whole phone) or **This folder**
    (the open folder, or the selected files). Hidden folders, `Android/` and the trash are skipped.
 3. For each phone photo or video, LimoDrop looks for files of the **same size** in the Mac folder (subfolders included)
    and checks that the **content (checksum)** matches, **whatever the name or folder**. Phone checksums are computed on
@@ -230,6 +230,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.8 update notes](docs/updates/v1.7.8.md): tidier toolbar and Mac panel, sortable list headers, progress for copies on the phone
 - [v1.7.7 update notes](docs/updates/v1.7.7.md): copy and move on the phone, import new photos, storage and SD card
 - [v1.7.6 update notes](docs/updates/v1.7.6.md): stop a transfer, rename, search
 - [v1.7.5 update notes](docs/updates/v1.7.5.md): one name for sending, coloured send buttons, clickable path
