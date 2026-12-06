@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.8](https://github.com/dubu-alt/LimoDrop/compare/v1.7.7...v1.7.8) (2026-12-06)
+
+
+### 버그 수정
+
+* 도구 막대·Mac 패널 정리, 목록 머리글 정렬, 폰 안 복사 진행 막대와 멈추기 ([3e5a332](https://github.com/dubu-alt/LimoDrop/commit/3e5a332b0454d3c0bd72b0d27f3e1ef3ebfd1d0c))
+
+
+### 문서
+
+* 사진 메뉴 안내, v1.7.8 업데이트 노트 ([680071d](https://github.com/dubu-alt/LimoDrop/commit/680071d7e879c39fdb238de2fbffbc33222137c2))
+
 ## [1.7.7](https://github.com/dubu-alt/LimoDrop/compare/v1.7.6...v1.7.7) (2026-12-06)
 
 
