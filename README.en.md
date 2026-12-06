@@ -56,7 +56,7 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Wireless**: scan one QR code and it works over Wi-Fi without a cable. See [Connect wirelessly](#4-connect-wirelessly-optional).
 - **Asks before replacing**: when a same-named file exists, choose Replace, Skip or Cancel. Files replaced on the Mac go to the Trash.
 - **Select several**: ⌘-click adds or removes one; ⇧-click selects everything from the last click to here, as in Finder.
-- **Shortcuts**: ⌘⌫ delete, ⌘R refresh, ⌘[ back, ⌘↑ up, ⌘A select all, ⇧⌘N new folder, Return rename, ⌘. stop transfer, ⌘C/⌘V copy, ⌥⌘V move
+- **Shortcuts**: ⌘⌫ delete, ⌘R refresh, ↑↓←→ move the selection (⇧ to extend), ⌘↓ open, ⌘[ back, ⌘↑ up, ⌘A select all, ⇧⌘N new folder, Return rename, ⌘. stop transfer, ⌘C/⌘V copy, ⌥⌘V move
 - **Korean file names**: names that macOS stores decomposed (NFD) are written to the phone in standard form (NFC).
 - **Korean by default, English supported**: see [Language](#language).
 
@@ -230,6 +230,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.9 update notes](docs/updates/v1.7.9.md): arrow-key selection, VoiceOver support, errors that say what failed
 - [v1.7.8 update notes](docs/updates/v1.7.8.md): tidier toolbar and Mac panel, sortable list headers, progress for copies on the phone
 - [v1.7.7 update notes](docs/updates/v1.7.7.md): copy and move on the phone, import new photos, storage and SD card
 - [v1.7.6 update notes](docs/updates/v1.7.6.md): stop a transfer, rename, search
