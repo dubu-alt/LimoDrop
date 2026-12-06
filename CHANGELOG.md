@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.10](https://github.com/dubu-alt/LimoDrop/compare/v1.7.9...v1.7.10) (2026-12-06)
+
+
+### 버그 수정
+
+* 백업 정리는 Return으로 실행되지 않게, Mac 패널을 열면 도구 막대 보내기 버튼 숨김, 폰으로 보내기 버튼 대비 높임 ([#22](https://github.com/dubu-alt/LimoDrop/issues/22)) ([cd05a44](https://github.com/dubu-alt/LimoDrop/commit/cd05a44c85e78051e1a8ba7fe67ced59ea87e76a))
+
 ## [1.7.9](https://github.com/dubu-alt/LimoDrop/compare/v1.7.8...v1.7.9) (2026-12-06)
 
 
