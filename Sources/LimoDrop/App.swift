@@ -18,6 +18,9 @@ struct LimoDropApp: App {
         Window("LimoDrop", id: "main") { ContentView().environmentObject(delegate.model).frame(minWidth: 800, minHeight: 500) }
         .commands {
             CommandGroup(after: .appInfo) { Button("Check for Updates…") { Task { await delegate.checkForUpdates(manual: true) } } }
+            CommandGroup(after: .pasteboard) {
+                Button("Move Item Here") { delegate.model.paste(move: true) }.keyboardShortcut("v", modifiers: [.command, .option])
+            }
             CommandGroup(replacing: .help) { Button("Getting Started") { delegate.model.showGuide = true; delegate.showMain() } }
         }
         MenuBarExtra { MenuContent(delegate: delegate).environmentObject(delegate.model) } label: { MenuIcon(delegate: delegate) }
@@ -60,6 +63,12 @@ final class AppModel: ObservableObject {
     @Published var query = "" { didSet { arrange(); selection.formIntersection(shown.map(\.id)) } } // never act on hidden items
     /// The item whose name is being edited, and the name typed so far.
     @Published var renaming: RemoteFile?
+    /// Phone items picked with Copy (⌘C), waiting for Paste (⌘V) or Move Here (⌥⌘V).
+    @Published var clipboard: [RemoteFile] = []
+    /// Internal storage and any SD card, with free space, for the sidebar.
+    @Published var storage: [PhoneVolume] = []
+    /// A one-off message that isn't an error, such as what Import New Photos did.
+    @Published var notice: String?
     @Published var newName = ""
     @Published var loading = false
     @Published var busy: String?
@@ -206,6 +215,7 @@ final class AppModel: ObservableObject {
         let dir = path
         thumbs.reset(serial: serial, dir: dir)
         loading = true
+        Task { storage = await bg { ADB.volumes(serial) } } // free space changes with every copy and delete
         Task {
             let (f, err) = await bg { ADB.list(serial, dir) }
             guard dir == path, serial == self.serial else { return } // user moved on meanwhile
@@ -527,6 +537,87 @@ final class AppModel: ObservableObject {
 
     nonisolated static func validName(_ n: String) -> Bool { !n.isEmpty && !n.contains("/") && n != "." && n != ".." }
 
+    // Copy and move inside the phone, as in Finder: ⌘C, then ⌘V (copy) or ⌥⌘V (move) in another folder.
+
+    func copySelection() { if activePane == .phone, !showTrash, !selection.isEmpty { clipboard = selectedFiles } }
+
+    /// The phone paths as text on the Mac clipboard, as ⌘C leaves them; Paste (⌘V) is enabled while text is there.
+    var clipboardText: String { clipboard.map(\.path).joined(separator: "\n") }
+
+    /// Copies or moves the picked items into `folder`, or into the open folder.
+    func paste(move: Bool, into folder: String? = nil) {
+        guard let serial, activePane == .phone, !showTrash, !clipboard.isEmpty else { return }
+        let dir = folder ?? path, items = clipboard
+        if items.contains(where: { $0.isDir && (dir == $0.path || dir.hasPrefix($0.path + "/")) }) {
+            error = String(localized: "A folder can't go inside itself."); return
+        }
+        Task {
+            let there = folder == nil ? files.map(\.name) : await bg { ADB.list(serial, dir).0.map(\.name) }
+            var taken = Set(there.map { $0.lowercased() }) // phone storage ignores case
+            var pairs: [(from: String, to: String)] = [], clashes: [String] = []
+            for f in items {
+                if (f.path as NSString).deletingLastPathComponent == dir { // same folder: a move does nothing, a copy gets a new name
+                    if !move { let n = Self.copyName(f.name, taken: taken); taken.insert(n.lowercased()); pairs.append((f.path, dir + "/" + n)) }
+                    continue
+                }
+                if let old = there.first(where: { $0.lowercased() == f.name.lowercased() }) { clashes.append(old) }
+                pairs.append((f.path, dir + "/" + f.name))
+            }
+            guard !pairs.isEmpty else { return }
+            ask(clashes) { replace in
+                let go = replace ? pairs : pairs.filter { p in !clashes.contains { $0.lowercased() == (p.to as NSString).lastPathComponent.lowercased() } }
+                guard !go.isEmpty else { return }
+                let old = replace ? clashes.map { dir + "/" + $0 } : []
+                self.run(move ? "Moving \(go.count) item(s)…" : "Copying \(go.count) item(s)…") {
+                    if !old.isEmpty, let err = ADB.trash(serial, old) { return err } // replaced items wait in the trash, not gone
+                    return ADB.copy(serial, go, move: move)
+                } then: {
+                    if move { self.clipboard = [] } // moved items aren't where Copy saw them any more
+                    self.load()
+                }
+            }
+        }
+    }
+
+    /// "a.jpg" -> "a copy.jpg", then "a copy 2.jpg", … until the name is free (compared ignoring case).
+    nonisolated static func copyName(_ name: String, taken: Set<String>) -> String {
+        let ext = (name as NSString).pathExtension, base = (name as NSString).deletingPathExtension
+        for n in 1... {
+            let stem = n == 1 ? String(localized: "\(base) copy") : String(localized: "\(base) copy \(n)")
+            let candidate = ext.isEmpty ? stem : stem + "." + ext
+            if !taken.contains(candidate.lowercased()) { return candidate }
+        }
+        return name
+    }
+
+    /// Copies the phone's photos and videos under DCIM that `dir` (or its subfolders) doesn't have yet, judged by
+    /// name and size, into `dir`. A same-named file of another size is left alone, never overwritten.
+    func importNew(to dir: URL) {
+        guard let serial else { return }
+        run("Looking for new photos and videos…") {
+            var have = Set<String>() // "name|size" of every file under dir
+            let walker = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles, .skipsPackageDescendants])
+            while let u = walker?.nextObject() as? URL {
+                if let n = try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize { have.insert("\(u.lastPathComponent.precomposedStringWithCanonicalMapping)|\(n)") }
+            }
+            let fresh = ADB.media(serial, under: deviceRoot + "/DCIM").filter { !have.contains("\($0.name.precomposedStringWithCanonicalMapping)|\($0.size)") }
+            let fm = FileManager.default
+            let todo = fresh.filter { !fm.fileExists(atPath: dir.appendingPathComponent($0.name).path) }
+            let skipped = fresh.count - todo.count
+            DispatchQueue.main.async { self.busy = String(localized: "Importing \(todo.count) new item(s)…") }
+            let err = Transfers.shared.batch(todo.reduce(0) { $0 + $1.size }) { () -> String? in
+                for f in todo { if let err = ADB.pull(serial, f.path, toDir: dir.path, size: f.size) { return err } }
+                return nil
+            }
+            if err == nil {
+                let msg = todo.isEmpty ? String(localized: "No new photos or videos.") : String(localized: "Imported \(todo.count) new photo(s) and video(s).")
+                let note = skipped > 0 ? msg + "\n" + String(localized: "\(skipped) item(s) were skipped: a different file with the same name is already in the folder.") : msg
+                DispatchQueue.main.async { self.notice = note }
+            }
+            return err
+        } then: { self.loadMac() }
+    }
+
     func mkdir(_ name: String) {
         guard let serial, !name.isEmpty, !name.contains("/") else { return }
         let p = path + "/" + name
@@ -680,7 +771,11 @@ struct ContentView: View {
                         ForEach(places, id: \.0) { p in
                             SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: !model.showTrash && model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
                         }
+                        ForEach(model.storage.filter(\.isSD), id: \.path) { v in
+                            SidebarRow(title: "SD Card", icon: "sdcard", current: !model.showTrash && model.path.hasPrefix(v.path)) { model.open(v.path) }
+                        }
                         SidebarRow(title: "LimoDrop Trash", icon: "trash", current: model.showTrash) { model.openTrash() }
+                        ForEach(model.storage, id: \.path) { StorageBar(volume: $0) }
                     }
                 } header: {
                     FoldHeader(open: $phoneOpen) {
@@ -857,6 +952,9 @@ struct ContentView: View {
         .alert("Error", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK") {}
         } message: { Text(model.error ?? "") }
+        .alert("Import New Photos", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
+            Button("OK") {}
+        } message: { Text(model.notice ?? "") }
         .confirmationDialog("\(model.conflict?.names.count ?? 0) item(s) with the same name already exist. Replace them?",
                             isPresented: Binding(get: { model.conflict != nil }, set: { if !$0 { model.conflict = nil } }),
                             presenting: model.conflict) { c in
@@ -1040,6 +1138,22 @@ struct FoldHeader<Title: View>: View {
         .buttonStyle(.plain)
         .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
         .help(open ? "Collapse" : "Expand")
+    }
+}
+
+/// How full the phone's storage is: "48 GB free of 231 GB" over a bar.
+struct StorageBar: View {
+    let volume: PhoneVolume
+    var body: some View {
+        let b = { (n: Int64) in ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+        let used = Double(volume.total - volume.free) / Double(volume.total)
+        VStack(alignment: .leading, spacing: 3) {
+            ProgressView(value: used).tint(used > 0.9 ? .red : Side.phone)
+            Text(volume.isSD ? "SD card: \(b(volume.free)) free of \(b(volume.total))" : "\(b(volume.free)) free of \(b(volume.total))")
+                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .padding(.top, 4)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1273,9 +1387,12 @@ struct PathBar: View {
 
     /// Steps from Internal Storage down to `path`; a nil path is the "…" standing in for skipped folders.
     static func crumbs(_ path: String) -> [(name: String, path: String?)] {
-        let parts = path.hasPrefix(deviceRoot) ? path.dropFirst(deviceRoot.count).split(separator: "/").map(String.init) : []
-        var all: [(name: String, path: String?)] = [(String(localized: "Internal Storage"), deviceRoot)]
-        for (i, n) in parts.enumerated() { all.append((n, deviceRoot + "/" + parts[...i].joined(separator: "/"))) }
+        // An SD card is /storage/XXXX-XXXX; everything else counts from internal storage.
+        let sd = !path.hasPrefix(deviceRoot) && path.hasPrefix("/storage/")
+        let root = sd ? "/" + path.split(separator: "/").prefix(2).joined(separator: "/") : deviceRoot
+        let parts = path.hasPrefix(root) ? path.dropFirst(root.count).split(separator: "/").map(String.init) : []
+        var all: [(name: String, path: String?)] = [(String(localized: sd ? "SD Card" : "Internal Storage"), root)]
+        for (i, n) in parts.enumerated() { all.append((n, root + "/" + parts[...i].joined(separator: "/"))) }
         return all.count > 4 ? [all[0], ("…", nil)] + all.suffix(2) : all
     }
 }
@@ -1463,6 +1580,9 @@ struct MacPane: View {
                     .font(.headline).fixedSize()
                 Text(FileManager.default.displayName(atPath: dir.path)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer()
+                Button { model.importNew(to: dir) } label: { Label("Import New Photos", systemImage: "photo.badge.arrow.down") }
+                    .labelStyle(.iconOnly).disabled(model.serial == nil || model.busy != nil)
+                    .help("Copy photos and videos from the phone's DCIM that this folder doesn't have yet")
                 Button { model.upload(Array(model.macSelection)) } label: {
                     Label(model.macSelection.isEmpty ? "Send to Phone" : "Send \(model.macSelection.count) to Phone", systemImage: "arrow.left").monospacedDigit()
                 }
@@ -1550,6 +1670,9 @@ struct GridBrowser: View {
         .id(model.path) // new folder starts at the top
         .focusable()
         .focusEffectDisabled()
+        // Copy also puts the phone paths on the Mac clipboard as text; Paste is enabled while that text is there.
+        .onCopyCommand { model.copySelection(); return model.clipboard.isEmpty ? [] : [NSItemProvider(object: model.clipboardText as NSString)] }
+        .onPasteCommand(of: [.plainText]) { _ in model.paste(move: false) }
         .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.shown.map(\.id)) }
     }
 }
@@ -1600,6 +1723,9 @@ struct ListBrowser: View {
         .id(model.path)
         .focusable()
         .focusEffectDisabled()
+        // Copy also puts the phone paths on the Mac clipboard as text; Paste is enabled while that text is there.
+        .onCopyCommand { model.copySelection(); return model.clipboard.isEmpty ? [] : [NSItemProvider(object: model.clipboardText as NSString)] }
+        .onPasteCommand(of: [.plainText]) { _ in model.paste(move: false) }
         .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.shown.map(\.id)) }
     }
 }
@@ -1653,6 +1779,17 @@ struct FileMenu: View {
     var body: some View {
         Button(file.isDir ? LocalizedStringKey("Open") : "Quick Look") { model.activate(file) }
         Button("Rename…") { _ = model.beginRename(file) }
+        Button("Copy") {
+            if !model.selection.contains(file.id) { model.selection = [file.id] }
+            model.copySelection()
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(model.clipboardText, forType: .string)
+        }
+        if !model.clipboard.isEmpty { // on a folder: into that folder; on a file: into the open folder
+            let into = file.isDir ? file.path : nil
+            Button(file.isDir ? "Paste \(model.clipboard.count) Item(s) into “\(file.name)”" : "Paste \(model.clipboard.count) Item(s) Here") { model.paste(move: false, into: into) }
+            Button(file.isDir ? "Move \(model.clipboard.count) Item(s) into “\(file.name)”" : "Move \(model.clipboard.count) Item(s) Here") { model.paste(move: true, into: into) }
+        }
         Button("Send to Mac…") {
             if !model.selection.contains(file.id) { model.selection = [file.id] }
             model.download()
@@ -1697,6 +1834,13 @@ enum SelfTest {
         let stopping = Transfers()
         stopping.batch(10) { stopping.cancel(); assert(stopping.cancelled) }
         stopping.batch(10) { assert(!stopping.cancelled) } // the next transfer starts fresh
+        let c1 = AppModel.copyName("a.jpg", taken: ["a.jpg"]), c2 = AppModel.copyName("a.jpg", taken: ["a.jpg", c1.lowercased()])
+        assert(c1 != "a.jpg" && c1.hasSuffix(".jpg") && c2 != c1 && c2.hasSuffix(".jpg")) // words depend on the Mac's language
+        assert(!AppModel.copyName("Folder", taken: ["folder"]).contains("."))
+        let vols = ADB.parseVolumes("/storage/ABCD-1234|1000|10\n/storage/emulated/0|231305216|48107840\nbad\n")
+        assert(vols.count == 2 && !vols[0].isSD && vols[1].isSD && vols[0].free == 48107840 * 1024)
+        let sdCrumbs = PathBar.crumbs("/storage/ABCD-1234/DCIM")
+        assert(sdCrumbs.count == 2 && sdCrumbs[0].path == "/storage/ABCD-1234" && sdCrumbs[1].path == "/storage/ABCD-1234/DCIM")
         assert(AppModel.validName("사진 1.jpg") && !AppModel.validName("") && !AppModel.validName("a/b") && !AppModel.validName(".."))
         let rel = Updater.parse(Data(#"{"tag_name":"v1.7.0","html_url":"https://github.com/dubu-alt/LimoDrop/releases/tag/v1.7.0","assets":[{"browser_download_url":"https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.0/LimoDrop-1.7.0.dmg"}]}"#.utf8))
         assert(rel?.version == "1.7.0" && rel?.dmg.lastPathComponent == "LimoDrop-1.7.0.dmg")

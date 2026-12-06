@@ -26,6 +26,12 @@ struct KnownPhone: Codable, Hashable, Identifiable {
 
 enum Kind { case folder, image, video, audio, other }
 
+/// Internal storage or an SD card on the phone.
+struct PhoneVolume: Hashable {
+    let path: String, total: Int64, free: Int64
+    var isSD: Bool { path != deviceRoot }
+}
+
 struct RemoteFile: Identifiable, Hashable {
     let path: String, name: String, size: Int64, mtime: Date, isDir: Bool
     var id: String { path }
@@ -214,6 +220,41 @@ enum ADB {
             _ = shell(serial, "content call --uri content://media --method scan_file --arg \(shq(p)) >/dev/null 2>&1")
         }
         return nil
+    }
+
+    /// Copies (keeping dates) or moves phone items to new paths on the phone; each `to` must not exist yet.
+    // shortcut: no progress bar or Stop for copies inside the phone; add them if big in-phone copies get common.
+    static func copy(_ serial: String, _ pairs: [(from: String, to: String)], move: Bool) -> String? {
+        for p in pairs {
+            let r = shell(serial, "\(move ? "mv" : "cp -r --preserve=t") \(shq(p.from)) \(shq(p.to))")
+            if r.1 != 0 { return r.0 }
+            // A move keeps its gallery entry (the storage layer updates it); a new copy needs adding.
+            if !move { _ = shell(serial, "content call --uri content://media --method scan_file --arg \(shq(p.to)) >/dev/null 2>&1") }
+        }
+        return nil
+    }
+
+    /// Photos and videos anywhere under `dir`, skipping hidden folders.
+    static func media(_ serial: String, under dir: String) -> [RemoteFile] {
+        let cmd = "cd \(shq(dir)) && find . -path '*/.*' -prune -o -type f -exec stat -c '%s|%Y|%F|%n' {} +"
+        return parseStat(shell(serial, cmd).0, dir: dir)
+            .map { RemoteFile(path: $0.path, name: ($0.name as NSString).lastPathComponent, size: $0.size, mtime: $0.mtime, isDir: false) }
+            .filter { $0.kind == .image || $0.kind == .video }
+    }
+
+    /// The phone's storage (internal, then any SD card) with its size and free space in bytes.
+    static func volumes(_ serial: String) -> [PhoneVolume] {
+        parseVolumes(shell(serial, "for v in /storage/*; do case \"$v\" in */self) continue;; esac; d=$v; "
+            + "[ \"$v\" = /storage/emulated ] && d=$v/0; [ -r \"$d\" ] || continue; set -- $(df -k \"$d\" | tail -1); echo \"$d|$2|$4\"; done").0)
+    }
+
+    static func parseVolumes(_ out: String) -> [PhoneVolume] {
+        out.split(separator: "\n").compactMap { line in
+            let f = line.split(separator: "|")
+            guard f.count == 3, f[0].hasPrefix("/storage/"), let total = Int64(f[1]), let free = Int64(f[2]), total > 0 else { return nil }
+            return PhoneVolume(path: String(f[0]), total: total * 1024, free: free * 1024)
+        }
+        .sorted { ($0.isSD ? 1 : 0, $0.path) < ($1.isSD ? 1 : 0, $1.path) } // internal first
     }
 
     static func mkdir(_ serial: String, _ path: String) -> String? {

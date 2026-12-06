@@ -289,3 +289,26 @@
 "A name can't be empty or contain “/”." = "이름은 비워 둘 수 없고 “/”를 넣을 수 없습니다.";
 "Search This Folder" = "이 폴더에서 검색";
 "%lld of %lld items" = "%2$lld개 중 %1$lld개";
+
+/* 폰 안에서 복사·이동, 새 사진 가져오기, SD 카드, 저장 공간 */
+"Copy" = "복사";
+"Move Item Here" = "항목을 여기로 이동";
+"Paste %lld Item(s) Here" = "여기에 %lld개 붙여넣기";
+"Move %lld Item(s) Here" = "여기로 %lld개 옮기기";
+"Copying %lld item(s)…" = "%lld개 복사하는 중…";
+"Moving %lld item(s)…" = "%lld개 옮기는 중…";
+"A folder can't go inside itself." = "폴더를 그 폴더 안으로 넣을 수 없습니다.";
+"%@ copy" = "%@ 복사본";
+"%@ copy %lld" = "%@ 복사본 %lld";
+"Import New Photos" = "새 사진 가져오기";
+"Copy photos and videos from the phone's DCIM that this folder doesn't have yet" = "폰 DCIM의 사진·동영상 중 이 폴더에 아직 없는 것만 가져옵니다";
+"Looking for new photos and videos…" = "새 사진과 동영상을 찾는 중…";
+"Importing %lld new item(s)…" = "새 항목 %lld개 가져오는 중…";
+"No new photos or videos." = "새 사진이나 동영상이 없습니다.";
+"Imported %lld new photo(s) and video(s)." = "새 사진·동영상 %lld개를 가져왔습니다.";
+"%lld item(s) were skipped: a different file with the same name is already in the folder." = "%lld개는 건너뛰었습니다. 폴더에 이름은 같고 내용이 다른 파일이 있습니다.";
+"SD Card" = "SD 카드";
+"%@ free of %@" = "%2$@ 중 %1$@ 남음";
+"SD card: %@ free of %@" = "SD 카드: %2$@ 중 %1$@ 남음";
+"Paste %lld Item(s) into “%@”" = "“%2$@”에 %1$lld개 붙여넣기";
+"Move %lld Item(s) into “%@”" = "“%2$@”(으)로 %1$lld개 옮기기";
