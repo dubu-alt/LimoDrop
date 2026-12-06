@@ -961,11 +961,13 @@ struct ContentView: View {
                     } label: { Label("Sort and Group", systemImage: "arrow.up.arrow.down") }
                     .help("Sort and Group")
                     Button("New Folder", systemImage: "folder.badge.plus") { askFolder = true }.help("New Folder")
+                        .disabled(model.serial == nil || model.showTrash)
                         .keyboardShortcut("n", modifiers: [.command, .shift])
                     // Arrows that say which way, not the share icon (that's Finder's Share menu).
                     // With the Mac panel open its headers carry the send buttons; two "Send to Mac" that act differently confuse.
                     if model.macDir == nil {
                         Button("Send to Phone…", systemImage: "iphone.and.arrow.forward") { model.chooseUpload() }.help("Send Mac files to the phone")
+                            .disabled(model.serial == nil || model.showTrash)
                         Button("Send to Mac…", systemImage: "laptopcomputer.and.arrow.down") { model.download() }.help("Send the selected files to a Mac folder")
                             .disabled(model.selection.isEmpty)
                     }
@@ -1420,7 +1422,7 @@ struct PhoneHeader: View {
                 Button { model.copyToMac() } label: {
                     Label(model.selection.isEmpty ? "Send to Mac" : "Send \(model.selection.count) to Mac", systemImage: "arrow.right").monospacedDigit()
                 }
-                    .buttonStyle(.borderedProminent).tint(Side.mac).controlSize(.small).fixedSize() // coloured by where files go
+                    .buttonStyle(.borderedProminent).tint(model.selection.isEmpty ? Color(nsColor: .controlColor) : Side.mac).controlSize(.small).fixedSize() // coloured by where files go; plain when off, since a disabled tinted button still looks pressable
                     .disabled(model.selection.isEmpty)
             }
         }
@@ -1642,6 +1644,24 @@ struct MacPane: View {
     @EnvironmentObject var model: AppModel
     @State private var targeted = false
 
+    func actions(_ dir: URL) -> some View {
+        HStack(spacing: 6) {
+            Menu {
+                Button("Import New Photos") { model.importNew(to: dir) }.disabled(model.busy != nil)
+                    .help("Copy photos and videos from the phone's DCIM that this folder doesn't have yet")
+                Button("Check Backup…") { model.showBackupCheck = true }
+                    .help("Find photos and videos on the phone that are already copied to the Mac panel's folder")
+            } label: { Label("Photos", systemImage: "photo.on.rectangle") }
+                .menuStyle(.borderlessButton).fixedSize().disabled(model.serial == nil)
+            Button { model.upload(Array(model.macSelection)) } label: {
+                Label(model.macSelection.isEmpty ? "Send to Phone" : "Send \(model.macSelection.count) to Phone", systemImage: "arrow.left").monospacedDigit()
+            }
+                .buttonStyle(.borderedProminent).tint(model.macSelection.isEmpty || model.serial == nil || model.showTrash ? Color(nsColor: .controlColor) : Side.phoneFill).controlSize(.small)
+                .fixedSize().disabled(model.macSelection.isEmpty || model.serial == nil || model.showTrash)
+                .help("Send to Phone")
+        }
+    }
+
     var body: some View {
         let dir = model.macDir ?? FileManager.default.homeDirectoryForCurrentUser
         VStack(spacing: 0) {
@@ -1654,18 +1674,11 @@ struct MacPane: View {
                     .font(.headline).fixedSize()
                 Text(FileManager.default.displayName(atPath: dir.path)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Menu {
-                    Button("Import New Photos") { model.importNew(to: dir) }.disabled(model.busy != nil)
-                        .help("Copy photos and videos from the phone's DCIM that this folder doesn't have yet")
-                    Button("Check Backup…") { model.showBackupCheck = true }
-                        .help("Find photos and videos on the phone that are already copied to the Mac panel's folder")
-                } label: { Label("Photos", systemImage: "photo.on.rectangle") }
-                    .menuStyle(.borderlessButton).fixedSize().disabled(model.serial == nil)
-                Button { model.upload(Array(model.macSelection)) } label: {
-                    Label(model.macSelection.isEmpty ? "Send to Phone" : "Send \(model.macSelection.count) to Phone", systemImage: "arrow.left").monospacedDigit()
+                // Narrow panel: keep the icons, drop the words (tooltips still say what they do), so Up and Refresh stay on screen.
+                ViewThatFits(in: .horizontal) {
+                    actions(dir).labelStyle(.titleAndIcon)
+                    actions(dir).labelStyle(.iconOnly)
                 }
-                    .buttonStyle(.borderedProminent).tint(Side.phoneFill).controlSize(.small)
-                    .fixedSize().disabled(model.macSelection.isEmpty || model.serial == nil)
                 Button("Refresh", systemImage: "arrow.clockwise") { model.loadMac() }.labelStyle(.iconOnly).help("Refresh")
             }
             .buttonStyle(.borderless)
