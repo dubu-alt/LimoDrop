@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.7.11](https://github.com/dubu-alt/LimoDrop/compare/v1.7.10...v1.7.11) (2026-12-06)
+
+
+### 버그 수정
+
+* Mac 패널 위로·새로고침 버튼에 VoiceOver 이름, 폰·Mac 머리글 배경을 더 또렷하게 ([#26](https://github.com/dubu-alt/LimoDrop/issues/26)) ([bc2effe](https://github.com/dubu-alt/LimoDrop/commit/bc2effecb8ef093bfacfcb8a822b084e378ad488))
+* 폰이 없거나 휴지통일 때 새 폴더·폰으로 보내기 끔, 좁은 Mac 패널 머리글 잘림, 꺼진 보내기 버튼을 회색으로 ([#27](https://github.com/dubu-alt/LimoDrop/issues/27)) ([c3888e7](https://github.com/dubu-alt/LimoDrop/commit/c3888e7995678e16ab91af5726c6c9f919e27332))
+
+
+### 문서
+
+* v1.7.10 업데이트 노트 ([#24](https://github.com/dubu-alt/LimoDrop/issues/24)) ([4e3d558](https://github.com/dubu-alt/LimoDrop/commit/4e3d558c841a08096f6653a9aff921d7b2ac901f))
+* v1.7.11 업데이트 노트 ([#28](https://github.com/dubu-alt/LimoDrop/issues/28)) ([322567b](https://github.com/dubu-alt/LimoDrop/commit/322567b84f517d441757c763e91f2ed68dba9ddb))
+
 ## [1.7.10](https://github.com/dubu-alt/LimoDrop/compare/v1.7.9...v1.7.10) (2026-12-06)
 
 
