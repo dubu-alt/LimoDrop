@@ -32,7 +32,8 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Send to Mac**: select and press **Send to Mac**, or drag to Finder (several items at once on macOS 26+).
 - **Send to Phone**: press **Send to Phone**, or drag files and folders from Finder into the window. Click a folder in the path at the top to jump back to it.
 - **Live progress**: a bar under every copy shows how much has moved, the speed and about how long is left
-  (with the window closed, the menu bar icon shows it too, like `16% · 10s`).
+  (with the window closed, the menu bar icon shows it too, like `16% · 10s`). Stop it with the ✕ next to the bar (⌘.) or
+  **Stop Transfer** in the menu bar menu: the half-copied file is removed, finished ones stay.
 - **Finder's Share menu**: select files in Finder and pick **Share → LimoDrop**, then choose the phone folder. The first
   time, switch it on with **Add to Finder's Share Menu…** in the menu bar menu (System Settings → General → Login Items &
   Extensions → Sharing). Dropping files on the Dock icon does the same.
@@ -42,14 +43,15 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Trash**: deleted items aren't erased at once; they wait in the phone's `LimoDrop 휴지통` (LimoDrop Trash) for 30 days.
 - **Waits in the menu bar**: closing the window keeps LimoDrop in the menu bar; plug in a phone and a notification opens it.
   See [Menu bar](#menu-bar-and-opening-on-plug-in).
-- **New folder / delete**, and Quick Look preview with Space or a double-click.
+- **New folder / rename / delete**, and Quick Look preview with Space or a double-click. Rename with Return or right-click → **Rename…**, as in Finder.
+- **Search**: type in the toolbar search field to show only the items in this folder whose names contain it.
 - **Mac panel and external drives**: Mac folders and external SSDs or USB drives open next to the phone's files, so you
   can move files inside the app without Finder. See [Mac panel](#mac-panel-and-external-drives).
 - **Sort and group**: sort by name, date, size or kind, and group by kind or by day. Pick them from the ⇅ toolbar button; the choice is remembered.
 - **Wireless**: scan one QR code and it works over Wi-Fi without a cable. See [Connect wirelessly](#4-connect-wirelessly-optional).
 - **Asks before replacing**: when a same-named file exists, choose Replace, Skip or Cancel. Files replaced on the Mac go to the Trash.
 - **Select several**: ⌘-click adds or removes one; ⇧-click selects everything from the last click to here, as in Finder.
-- **Shortcuts**: ⌘⌫ delete, ⌘R refresh, ⌘[ back, ⌘↑ up, ⌘A select all, ⇧⌘N new folder
+- **Shortcuts**: ⌘⌫ delete, ⌘R refresh, ⌘[ back, ⌘↑ up, ⌘A select all, ⇧⌘N new folder, Return rename, ⌘. stop transfer
 - **Korean file names**: names that macOS stores decomposed (NFD) are written to the phone in standard form (NFC).
 - **Korean by default, English supported**: see [Language](#language).
 
@@ -223,6 +225,7 @@ menu bar icon decides what happens:
 
 ## What's new
 
+- [v1.7.6 update notes](docs/updates/v1.7.6.md): stop a transfer, rename, search
 - [v1.7.5 update notes](docs/updates/v1.7.5.md): one name for sending, coloured send buttons, clickable path
 - [v1.7.4 update notes](docs/updates/v1.7.4.md): folding sidebar, Shift-click range selection, menu bar progress
 - [v1.7.3 update notes](docs/updates/v1.7.3.md): live transfer progress, Finder Share menu
