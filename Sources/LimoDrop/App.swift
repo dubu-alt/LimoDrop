@@ -21,6 +21,9 @@ struct LimoDropApp: App {
             CommandGroup(after: .pasteboard) {
                 Button("Move Item Here") { delegate.model.paste(move: true) }.keyboardShortcut("v", modifiers: [.command, .option])
             }
+            CommandGroup(after: .sidebar) {
+                Button("Refresh") { delegate.model.load(); delegate.model.loadMac() }.keyboardShortcut("r")
+            }
             CommandGroup(replacing: .help) { Button("Getting Started") { delegate.model.showGuide = true; delegate.showMain() } }
         }
         MenuBarExtra { MenuContent(delegate: delegate).environmentObject(delegate.model) } label: { MenuIcon(delegate: delegate) }
@@ -471,7 +474,7 @@ final class AppModel: ObservableObject {
         run("Moving \(items.count) item(s) to the trash…") { ADB.trash(serial, paths) } then: { self.load(); done() }
     }
 
-    func openTrash() { showTrash = true; loadTrash() }
+    func openTrash() { query = ""; showTrash = true; loadTrash() }
 
     func loadTrash() {
         guard let serial else { return }
@@ -548,9 +551,7 @@ final class AppModel: ObservableObject {
     func paste(move: Bool, into folder: String? = nil) {
         guard let serial, activePane == .phone, !showTrash, !clipboard.isEmpty else { return }
         let dir = folder ?? path, items = clipboard
-        if items.contains(where: { $0.isDir && (dir == $0.path || dir.hasPrefix($0.path + "/")) }) {
-            error = String(localized: "A folder can't go inside itself."); return
-        }
+        if Self.intoItself(items, dir) { error = String(localized: "A folder can't go inside itself."); return }
         Task {
             let there = folder == nil ? files.map(\.name) : await bg { ADB.list(serial, dir).0.map(\.name) }
             var taken = Set(there.map { $0.lowercased() }) // phone storage ignores case
@@ -577,6 +578,10 @@ final class AppModel: ObservableObject {
                 }
             }
         }
+    }
+
+    nonisolated static func intoItself(_ items: [RemoteFile], _ dir: String) -> Bool {
+        items.contains { $0.isDir && (dir == $0.path || dir.hasPrefix($0.path + "/")) }
     }
 
     /// "a.jpg" -> "a copy.jpg", then "a copy 2.jpg", … until the name is free (compared ignoring case).
@@ -813,7 +818,8 @@ struct ContentView: View {
                 } else if !model.loading && model.files.isEmpty && model.error == nil {
                     ContentUnavailableView("Empty folder", systemImage: "folder", description: Text("Drop files here to upload them to the phone."))
                 } else if !model.loading && model.shown.isEmpty && !model.query.isEmpty {
-                    ContentUnavailableView.search(text: model.query)
+                    ContentUnavailableView("No Results for “\(model.query)”", systemImage: "magnifyingglass",
+                                           description: Text("Only this folder is searched, not the folders inside it."))
                 } else if model.grid {
                     GridBrowser()
                 } else {
@@ -895,7 +901,6 @@ struct ContentView: View {
                         .disabled(model.selection.isEmpty)
                     Button("Delete", systemImage: "trash") { confirmDelete = true }.help("Delete")
                         .disabled(model.selection.isEmpty).keyboardShortcut(.delete, modifiers: .command)
-                    Button("Refresh", systemImage: "arrow.clockwise") { model.load() }.help("Refresh").keyboardShortcut("r")
                     Button(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel", systemImage: "sidebar.right") {
                         model.macDir == nil ? model.openMac(macPlaces[0].2) : (model.macDir = nil)
                     }.help(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel")
@@ -1333,15 +1338,10 @@ struct PhoneHeader: View {
                 PathBar(path: model.path) { model.open($0) }
             }
             Spacer(minLength: 8)
-            if model.serial != nil && !model.showTrash && model.macDir == nil { // with the Mac panel, the send button carries the count
+            if model.serial != nil && !model.showTrash && !model.loading { // while loading, "0 of 33" would say the files are gone
                 Text(!model.selection.isEmpty ? "\(model.selection.count) selected"
                      : model.query.isEmpty ? "\(model.files.count) items" : "\(model.shown.count) of \(model.files.count) items")
                     .foregroundStyle(.secondary).monospacedDigit().fixedSize()
-            }
-            if model.macDir != nil && model.serial != nil && !model.showTrash {
-                Button { model.showBackupCheck = true } label: { Label("Check Backup…", systemImage: "checkmark.shield") }
-                    .buttonStyle(.borderless).labelStyle(.titleAndIcon).fixedSize()
-                    .help("Find photos and videos on the phone that are already copied to the Mac panel's folder")
             }
             if model.macDir != nil && !model.showTrash {
                 Button { model.copyToMac() } label: {
@@ -1580,9 +1580,13 @@ struct MacPane: View {
                     .font(.headline).fixedSize()
                 Text(FileManager.default.displayName(atPath: dir.path)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Button { model.importNew(to: dir) } label: { Label("Import New Photos", systemImage: "photo.badge.arrow.down") }
-                    .labelStyle(.iconOnly).disabled(model.serial == nil || model.busy != nil)
-                    .help("Copy photos and videos from the phone's DCIM that this folder doesn't have yet")
+                Menu {
+                    Button("Import New Photos") { model.importNew(to: dir) }.disabled(model.busy != nil)
+                        .help("Copy photos and videos from the phone's DCIM that this folder doesn't have yet")
+                    Button("Check Backup…") { model.showBackupCheck = true }
+                        .help("Find photos and videos on the phone that are already copied to the Mac panel's folder")
+                } label: { Label("Photos", systemImage: "photo.on.rectangle") }
+                    .menuStyle(.borderlessButton).fixedSize().disabled(model.serial == nil)
                 Button { model.upload(Array(model.macSelection)) } label: {
                     Label(model.macSelection.isEmpty ? "Send to Phone" : "Send \(model.macSelection.count) to Phone", systemImage: "arrow.left").monospacedDigit()
                 }
@@ -1655,7 +1659,8 @@ struct GridBrowser: View {
                     let sel = model.selection.contains(f.id)
                     VStack(spacing: 4) {
                         ThumbView(file: f, size: 100, store: model.thumbs)
-                        Text(f.name).font(.caption).lineLimit(2).multilineTextAlignment(.center)
+                        Text(Self.wrappable(f.name)).font(.caption).lineLimit(2).truncationMode(.middle).multilineTextAlignment(.center)
+                            .accessibilityLabel(f.name)
                             .padding(.horizontal, 4).background(sel ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 4))
                             .foregroundStyle(sel ? .white : .primary)
                     }
@@ -1674,6 +1679,13 @@ struct GridBrowser: View {
         .onCopyCommand { model.copySelection(); return model.clipboard.isEmpty ? [] : [NSItemProvider(object: model.clipboardText as NSString)] }
         .onPasteCommand(of: [.plainText]) { _ in model.paste(move: false) }
         .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.shown.map(\.id)) }
+    }
+}
+
+extension GridBrowser {
+    /// Lets a long name like IMG_20261201_sample.png wrap after "_" or "-" instead of mid-word.
+    static func wrappable(_ name: String) -> String {
+        name.replacingOccurrences(of: "_", with: "_\u{200B}").replacingOccurrences(of: "-", with: "-\u{200B}")
     }
 }
 
@@ -1697,6 +1709,16 @@ struct ListBrowser: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
+        VStack(spacing: 0) {
+        // Same frames as the rows below, so each title sits over its column. Click to sort; again to flip.
+        HStack {
+            column("Name", .name).padding(.leading, 40).frame(minWidth: 160, alignment: .leading).layoutPriority(1)
+            Spacer()
+            column("Size", .size).frame(minWidth: 0, maxWidth: 90, alignment: .trailing)
+            column("Date Modified", .date).frame(minWidth: 0, maxWidth: 170, alignment: .trailing)
+        }
+        .font(.caption).padding(.horizontal, 18).padding(.vertical, 4)
+        Divider()
         ScrollView {
             LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
                 ForEach(model.sections) { s in Section { ForEach(s.files) { f in
@@ -1727,6 +1749,19 @@ struct ListBrowser: View {
         .onCopyCommand { model.copySelection(); return model.clipboard.isEmpty ? [] : [NSItemProvider(object: model.clipboardText as NSString)] }
         .onPasteCommand(of: [.plainText]) { _ in model.paste(move: false) }
         .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(model.shown.map(\.id)) }
+        }
+    }
+
+    private func column(_ title: LocalizedStringKey, _ key: SortKey) -> some View {
+        let on = model.sort == key
+        return Button { if on { model.ascending.toggle() } else { model.sort = key } } label: {
+            HStack(spacing: 2) {
+                Text(title).fontWeight(on ? .semibold : .regular)
+                if on { Image(systemName: model.ascending ? "chevron.up" : "chevron.down").imageScale(.small) }
+            }
+        }
+        .buttonStyle(.plain).foregroundStyle(on ? .primary : .secondary).lineLimit(1)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -1787,8 +1822,11 @@ struct FileMenu: View {
         }
         if !model.clipboard.isEmpty { // on a folder: into that folder; on a file: into the open folder
             let into = file.isDir ? file.path : nil
+            let blocked = AppModel.intoItself(model.clipboard, into ?? model.path)
             Button(file.isDir ? "Paste \(model.clipboard.count) Item(s) into “\(file.name)”" : "Paste \(model.clipboard.count) Item(s) Here") { model.paste(move: false, into: into) }
+                .disabled(blocked)
             Button(file.isDir ? "Move \(model.clipboard.count) Item(s) into “\(file.name)”" : "Move \(model.clipboard.count) Item(s) Here") { model.paste(move: true, into: into) }
+                .disabled(blocked)
         }
         Button("Send to Mac…") {
             if !model.selection.contains(file.id) { model.selection = [file.id] }
@@ -1824,6 +1862,9 @@ enum SelfTest {
         let snap = Transfers.Snapshot(done: 50, total: 100, started: Date() - 10) // 5 B/s, 50 B to go
         assert(snap.fraction == 0.5 && abs(snap.speed - 5) < 0.1 && abs((snap.remaining ?? 0) - 10) < 0.5)
         assert(AppModel.range(["a", "b", "c", "d"], from: "c", to: "a") == ["a", "b", "c"])
+        let dirA = RemoteFile(path: "/s/A", name: "A", size: 0, mtime: .now, isDir: true)
+        assert(AppModel.intoItself([dirA], "/s/A") && AppModel.intoItself([dirA], "/s/A/B") && !AppModel.intoItself([dirA], "/s/AB"))
+        assert(GridBrowser.wrappable("IMG_1-a.png") == "IMG_\u{200B}1-\u{200B}a.png")
         assert(AppModel.range(["a", "b"], from: nil, to: "b") == nil && AppModel.range(["a", "b"], from: "x", to: "b") == nil)
         let deep = PathBar.crumbs(deviceRoot + "/DCIM/Camera/2026/12")
         assert(deep.count == 4 && deep[1].path == nil && deep[3].path == deviceRoot + "/DCIM/Camera/2026/12" && deep[2].name == "2026")

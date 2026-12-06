@@ -312,3 +312,6 @@
 "SD card: %@ free of %@" = "SD 카드: %2$@ 중 %1$@ 남음";
 "Paste %lld Item(s) into “%@”" = "“%2$@”에 %1$lld개 붙여넣기";
 "Move %lld Item(s) into “%@”" = "“%2$@”(으)로 %1$lld개 옮기기";
+"Date Modified" = "수정일";
+"No Results for “%@”" = "“%@”에 대한 결과 없음";
+"Only this folder is searched, not the folders inside it." = "이 폴더만 찾습니다. 안에 든 폴더는 찾지 않습니다.";

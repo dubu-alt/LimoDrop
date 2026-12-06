@@ -225,13 +225,33 @@ enum ADB {
     /// Copies (keeping dates) or moves phone items to new paths on the phone; each `to` must not exist yet.
     // shortcut: no progress bar or Stop for copies inside the phone; add them if big in-phone copies get common.
     static func copy(_ serial: String, _ pairs: [(from: String, to: String)], move: Bool) -> String? {
-        for p in pairs {
-            let r = shell(serial, "\(move ? "mv" : "cp -r --preserve=t") \(shq(p.from)) \(shq(p.to))")
-            if r.1 != 0 { return r.0 }
-            // A move keeps its gallery entry (the storage layer updates it); a new copy needs adding.
-            if !move { _ = shell(serial, "content call --uri content://media --method scan_file --arg \(shq(p.to)) >/dev/null 2>&1") }
+        if move { // same storage: mv only renames, so it's instant and needs no progress bar
+            for p in pairs {
+                let r = shell(serial, "mv \(shq(p.from)) \(shq(p.to))")
+                if r.1 != 0 { return r.0 }
+            }
+            return nil
         }
-        return nil
+        // Sizes from du on both ends, so a folder's progress is measured in the same units it's announced in.
+        let du = { (paths: [String]) in shell(serial, "du -sk -- " + paths.map(shq).joined(separator: " ") + " 2>/dev/null | cut -f1").0
+            .split(separator: "\n").map { (Int64($0) ?? 0) * 1024 } }
+        let sizes = du(pairs.map(\.from))
+        let t = Transfers.shared
+        return t.batch(sizes.reduce(0, +)) {
+            for (i, p) in pairs.enumerated() {
+                if t.cancelled { return Transfers.cancelMessage }
+                let r = t.file(i < sizes.count ? sizes[i] : 0, measure: { du([p.to]).first ?? 0 }) {
+                    text(["-s", serial, "shell", "cp -r --preserve=t \(shq(p.from)) \(shq(p.to))"], stoppable: true)
+                }
+                if r.1 != 0 || t.cancelled {
+                    if t.cancelled { _ = shell(serial, "rm -rf \(shq(p.to))"); return Transfers.cancelMessage } // only the half-made copy
+                    return r.0
+                }
+                // A new copy needs adding to the gallery.
+                _ = shell(serial, "content call --uri content://media --method scan_file --arg \(shq(p.to)) >/dev/null 2>&1")
+            }
+            return nil
+        }
     }
 
     /// Photos and videos anywhere under `dir`, skipping hidden folders.
