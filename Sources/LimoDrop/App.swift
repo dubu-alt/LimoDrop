@@ -963,9 +963,12 @@ struct ContentView: View {
                     Button("New Folder", systemImage: "folder.badge.plus") { askFolder = true }.help("New Folder")
                         .keyboardShortcut("n", modifiers: [.command, .shift])
                     // Arrows that say which way, not the share icon (that's Finder's Share menu).
-                    Button("Send to Phone…", systemImage: "iphone.and.arrow.forward") { model.chooseUpload() }.help("Send Mac files to the phone")
-                    Button("Send to Mac…", systemImage: "laptopcomputer.and.arrow.down") { model.download() }.help("Send the selected files to a Mac folder")
-                        .disabled(model.selection.isEmpty)
+                    // With the Mac panel open its headers carry the send buttons; two "Send to Mac" that act differently confuse.
+                    if model.macDir == nil {
+                        Button("Send to Phone…", systemImage: "iphone.and.arrow.forward") { model.chooseUpload() }.help("Send Mac files to the phone")
+                        Button("Send to Mac…", systemImage: "laptopcomputer.and.arrow.down") { model.download() }.help("Send the selected files to a Mac folder")
+                            .disabled(model.selection.isEmpty)
+                    }
                     Button("Delete", systemImage: "trash") { confirmDelete = true }.help("Delete")
                         .disabled(model.selection.isEmpty).keyboardShortcut(.delete, modifiers: .command)
                     Button(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel", systemImage: "sidebar.right") {
@@ -1391,6 +1394,7 @@ struct WirelessSheet: View {
 /// Each side keeps one color everywhere: green for the phone, blue for the Mac.
 enum Side {
     static let phone = Color(red: 0.11, green: 0.60, blue: 0.32)
+    static let phoneFill = Color(red: 0.11, green: 0.50, blue: 0.28) // behind white text: 5:1 (phone is 3.7:1); phone stays brighter for text on dark
     static let mac = Color.blue
 }
 
@@ -1593,11 +1597,12 @@ struct BackupCheckSheet: View {
         HStack {
             Spacer()
             Button(result == nil ? LocalizedStringKey("Cancel") : "Close") { model.showBackupCheck = false }.keyboardShortcut(.cancelAction)
-            Button("Move \(toMove.count) to Trash") {
+            // No Return shortcut: a stray Return while reading the results shouldn't clear the phone.
+            Button("Move \(toMove.count) to Trash", role: .destructive) {
                 let m = toMove
                 model.moveToTrash(m) { moved = m }
             }
-            .keyboardShortcut(.defaultAction).disabled(toMove.isEmpty || model.busy != nil)
+            .buttonStyle(.borderedProminent).disabled(toMove.isEmpty || model.busy != nil)
         }
         Text("They stay in the phone's LimoDrop trash for 30 days, so you can restore them.").font(.caption).foregroundStyle(.secondary)
     }
@@ -1659,7 +1664,7 @@ struct MacPane: View {
                 Button { model.upload(Array(model.macSelection)) } label: {
                     Label(model.macSelection.isEmpty ? "Send to Phone" : "Send \(model.macSelection.count) to Phone", systemImage: "arrow.left").monospacedDigit()
                 }
-                    .buttonStyle(.borderedProminent).tint(Side.phone).controlSize(.small)
+                    .buttonStyle(.borderedProminent).tint(Side.phoneFill).controlSize(.small)
                     .fixedSize().disabled(model.macSelection.isEmpty || model.serial == nil)
                 Button { model.loadMac() } label: { Image(systemName: "arrow.clockwise") }.help("Refresh")
             }
