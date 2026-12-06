@@ -1425,7 +1425,7 @@ struct PhoneHeader: View {
             }
         }
         .padding(8)
-        .background(Side.phone.opacity(0.10))
+        .background(Side.phone.opacity(0.16))
     }
 }
 
@@ -1646,7 +1646,7 @@ struct MacPane: View {
         let dir = model.macDir ?? FileManager.default.homeDirectoryForCurrentUser
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                Button { model.openMac(dir.deletingLastPathComponent()) } label: { Image(systemName: "arrow.up") }
+                Button("Up", systemImage: "arrow.up") { model.openMac(dir.deletingLastPathComponent()) }.labelStyle(.iconOnly)
                     .disabled(dir.path == "/").help("Up")
                 let onDrive = dir.path.hasPrefix("/Volumes/")
                 Image(systemName: onDrive ? "externaldrive.fill" : "laptopcomputer").foregroundStyle(Side.mac)
@@ -1666,11 +1666,11 @@ struct MacPane: View {
                 }
                     .buttonStyle(.borderedProminent).tint(Side.phoneFill).controlSize(.small)
                     .fixedSize().disabled(model.macSelection.isEmpty || model.serial == nil)
-                Button { model.loadMac() } label: { Image(systemName: "arrow.clockwise") }.help("Refresh")
+                Button("Refresh", systemImage: "arrow.clockwise") { model.loadMac() }.labelStyle(.iconOnly).help("Refresh")
             }
             .buttonStyle(.borderless)
             .padding(8)
-            .background(Side.mac.opacity(0.10))
+            .background(Side.mac.opacity(0.16))
             Divider()
             List(model.macFiles, id: \.self, selection: $model.macSelection) { u in
                 HStack {
