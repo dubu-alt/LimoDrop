@@ -17,6 +17,7 @@ struct LimoDropApp: App {
     var body: some Scene {
         Window("LimoDrop", id: "main") { ContentView().environmentObject(delegate.model).frame(minWidth: 800, minHeight: 500) }
         .commands {
+            ToolbarCommands() // View → Customize Toolbar…, where "Icon and Text" lives
             CommandGroup(after: .appInfo) { Button("Check for Updates…") { Task { await delegate.checkForUpdates(manual: true) } } }
             CommandGroup(after: .pasteboard) {
                 Button("Move Item Here") { delegate.model.paste(move: true) }.keyboardShortcut("v", modifiers: [.command, .option])
@@ -937,17 +938,22 @@ struct ContentView: View {
             .searchable(text: $model.query, placement: .toolbar, prompt: Text("Search This Folder"))
             .quickLookPreview($model.previewURL, in: model.previewItems)
             .navigationTitle("LimoDrop")
-            .toolbar {
-                ToolbarItemGroup(placement: .navigation) {
+            // Customizable, so right-clicking the toolbar offers "Icon and Text" for anyone the bare icons don't speak to.
+            .toolbar(id: "main") {
+                ToolbarItem(id: "back", placement: .navigation) {
                     Button("Back", systemImage: "chevron.left") { model.back() }.disabled(!model.canGoBack)
                         .keyboardShortcut("[")
+                }
+                ToolbarItem(id: "up", placement: .navigation) {
                     Button("Up", systemImage: "arrow.up") { model.up() }.keyboardShortcut(.upArrow)
                 }
-                ToolbarItemGroup {
+                ToolbarItem(id: "view") {
                     Picker("View", selection: $model.grid) {
                         Label("Grid", systemImage: "square.grid.2x2").tag(true)
                         Label("List", systemImage: "list.bullet").tag(false)
                     }.pickerStyle(.segmented).labelStyle(.iconOnly)
+                }
+                ToolbarItem(id: "sort") {
                     Menu {
                         Picker("Sort By", selection: $model.sort) {
                             ForEach(SortKey.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
@@ -961,18 +967,28 @@ struct ContentView: View {
                         }.pickerStyle(.inline)
                     } label: { Label("Sort and Group", systemImage: "arrow.up.arrow.down") }
                     .help("Sort and Group")
+                }
+                ToolbarItem(id: "newFolder") {
                     Button("New Folder", systemImage: "folder.badge.plus") { askFolder = true }.help("New Folder")
                         .disabled(model.serial == nil || model.showTrash)
                         .keyboardShortcut("n", modifiers: [.command, .shift])
-                    // Arrows that say which way, not the share icon (that's Finder's Share menu).
-                    // With the Mac panel open its headers carry the send buttons; two "Send to Mac" that act differently confuse.
-                    // Off rather than hidden, so the toolbar doesn't shift when the panel opens or closes.
+                }
+                // Arrows that say which way, not the share icon (that's Finder's Share menu).
+                // With the Mac panel open its headers carry the send buttons; two "Send to Mac" that act differently confuse.
+                // Off rather than hidden, so the toolbar doesn't shift when the panel opens or closes.
+                ToolbarItem(id: "sendToPhone") {
                     Button("Send to Phone…", systemImage: "iphone.and.arrow.forward") { model.chooseUpload() }.help("Send Mac files to the phone")
                         .disabled(model.serial == nil || model.showTrash || model.macDir != nil)
+                }
+                ToolbarItem(id: "sendToMac") {
                     Button("Send to Mac…", systemImage: "laptopcomputer.and.arrow.down") { model.download() }.help("Send the selected files to a Mac folder")
                         .disabled(model.selection.isEmpty || model.macDir != nil)
+                }
+                ToolbarItem(id: "delete") {
                     Button("Delete", systemImage: "trash") { confirmDelete = true }.help("Delete")
                         .disabled(model.selection.isEmpty).keyboardShortcut(.delete, modifiers: .command)
+                }
+                ToolbarItem(id: "macPanel") {
                     Button(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel", systemImage: "sidebar.right") {
                         model.macDir == nil ? model.openMac(macPlaces[0].2) : (model.macDir = nil)
                     }.help(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel")
