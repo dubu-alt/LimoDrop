@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.13](https://github.com/dubu-alt/LimoDrop/compare/v1.7.12...v1.7.13) (2026-12-08)
+
+
+### 버그 수정
+
+* 도구 막대를 사용자화할 수 있게 해 아이콘과 이름을 함께 볼 수 있게 ([#34](https://github.com/dubu-alt/LimoDrop/issues/34)) ([a034f6e](https://github.com/dubu-alt/LimoDrop/commit/a034f6e5f68dcd04cf32dc0a1ec7be59b51c00df))
+
+
+### 문서
+
+* v1.7.13 업데이트 노트 ([#36](https://github.com/dubu-alt/LimoDrop/issues/36)) ([9666f87](https://github.com/dubu-alt/LimoDrop/commit/9666f879acfc9d490c9a505bf1452560bf92814d))
+
 ## [1.7.12](https://github.com/dubu-alt/LimoDrop/compare/v1.7.11...v1.7.12) (2026-12-08)
 
 
