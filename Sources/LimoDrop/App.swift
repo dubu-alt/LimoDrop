@@ -842,11 +842,12 @@ struct ContentView: View {
                     if phoneOpen {
                         ForEach(places, id: \.0) { p in
                             SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: !model.showTrash && model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
+                                .disabled(model.serial == nil)
                         }
                         ForEach(model.storage.filter(\.isSD), id: \.path) { v in
                             SidebarRow(title: "SD Card", icon: "sdcard", current: !model.showTrash && model.path.hasPrefix(v.path)) { model.open(v.path) }
                         }
-                        SidebarRow(title: "LimoDrop Trash", icon: "trash", current: model.showTrash) { model.openTrash() }
+                        SidebarRow(title: "LimoDrop Trash", icon: "trash", current: model.showTrash) { model.openTrash() }.disabled(model.serial == nil)
                         ForEach(model.storage, id: \.path) { StorageBar(volume: $0) }
                     }
                 } header: {
@@ -1165,7 +1166,7 @@ struct SetupGuide: View {
                     Label("Drag photos to the Mac panel or Finder to copy them to the Mac.", systemImage: "arrow.down.doc")
                     Label("Drop Mac files on the phone side to send them to the phone.", systemImage: "arrow.up.doc")
                     Label("Press Space to preview, ⌘⌫ to delete. Deleted items wait 30 days in LimoDrop Trash.", systemImage: "eye")
-                    Label("Moved photos to an external drive? **Check Backup…** then clears just the ones that are safe.", systemImage: "checkmark.shield")
+                    Label("Moved photos to an external drive? **Photos ▾ → Check Backup…** in the Mac panel then clears just the ones that are safe.", systemImage: "checkmark.shield")
                     HStack {
                         Label("In Finder, **Share → LimoDrop** sends files to the phone.", systemImage: "square.and.arrow.up")
                         Button("Turn On…") { ShareMenu.openSettings() }.buttonStyle(.link)
@@ -1643,8 +1644,9 @@ struct MacPane: View {
     @EnvironmentObject var model: AppModel
     @State private var targeted = false
 
-    func actions(_ dir: URL) -> some View {
-        HStack(spacing: 6) {
+    func actions(_ dir: URL, compact: Bool) -> some View {
+        let n = model.macSelection.count
+        return HStack(spacing: 6) {
             Menu {
                 Button("Import New Photos") { model.importNew(to: dir) }.disabled(model.busy != nil)
                     .help("Copy photos and videos from the phone's DCIM that this folder doesn't have yet")
@@ -1653,8 +1655,13 @@ struct MacPane: View {
             } label: { Label("Photos", systemImage: "photo.on.rectangle") }
                 .menuStyle(.borderlessButton).fixedSize().disabled(model.serial == nil)
             Button { model.upload(Array(model.macSelection)) } label: {
-                Label(model.macSelection.isEmpty ? "Send to Phone" : "Send \(model.macSelection.count) to Phone", systemImage: "arrow.left").monospacedDigit()
+                if compact && n > 0 { // no room for the words, but keep how many go
+                    Label { Text(verbatim: "\(n)") } icon: { Image(systemName: "arrow.left") }.labelStyle(.titleAndIcon).monospacedDigit()
+                } else {
+                    Label(n == 0 ? "Send to Phone" : "Send \(n) to Phone", systemImage: "arrow.left").monospacedDigit()
+                }
             }
+                .accessibilityLabel(n == 0 ? Text("Send to Phone") : Text("Send \(n) to Phone"))
                 .buttonStyle(.borderedProminent).tint(model.macSelection.isEmpty || model.serial == nil || model.showTrash ? Color(nsColor: .controlColor) : Side.phoneFill).controlSize(.small)
                 .fixedSize().disabled(model.macSelection.isEmpty || model.serial == nil || model.showTrash)
                 .help("Send to Phone")
@@ -1675,8 +1682,8 @@ struct MacPane: View {
                 Spacer()
                 // Narrow panel: keep the icons, drop the words (tooltips still say what they do), so Up and Refresh stay on screen.
                 ViewThatFits(in: .horizontal) {
-                    actions(dir).labelStyle(.titleAndIcon)
-                    actions(dir).labelStyle(.iconOnly)
+                    actions(dir, compact: false).labelStyle(.titleAndIcon)
+                    actions(dir, compact: true).labelStyle(.iconOnly)
                 }
                 Button("Refresh", systemImage: "arrow.clockwise") { model.loadMac() }.labelStyle(.iconOnly).help("Refresh")
             }
