@@ -935,7 +935,6 @@ struct ContentView: View {
             }
             .onKeyPress(.space) { model.previewSelection() ? .handled : .ignored }
             .onKeyPress(.return) { model.activePane == .phone && model.beginRename() ? .handled : .ignored } // as in Finder
-            .searchable(text: $model.query, placement: .toolbar, prompt: Text("Search This Folder"))
             .quickLookPreview($model.previewURL, in: model.previewItems)
             .navigationTitle("LimoDrop")
             // Customizable, so right-clicking the toolbar offers "Icon and Text" for anyone the bare icons don't speak to.
@@ -992,6 +991,10 @@ struct ContentView: View {
                     Button(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel", systemImage: "sidebar.right") {
                         model.macDir == nil ? model.openMac(macPlaces[0].2) : (model.macDir = nil)
                     }.help(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel")
+                }
+                ToolbarItem(id: "search") {
+                    SearchField(text: $model.query, prompt: String(localized: "Search This Folder"))
+                        .frame(minWidth: 120, idealWidth: 200, maxWidth: 260)
                 }
             }
         }
@@ -1056,6 +1059,31 @@ struct ContentView: View {
             Button("Skip") { c.resolve(false) }
             Button("Cancel", role: .cancel) {}
         } message: { c in Text(c.names.prefix(5).joined(separator: "\n") + (c.names.count > 5 ? "\n…" : "")) }
+    }
+}
+
+/// The toolbar's search box. Not `.searchable`: built with the macOS 26 SDK, its search item
+/// crashes AppKit as soon as View → Customize Toolbar… opens.
+struct SearchField: NSViewRepresentable {
+    @Binding var text: String
+    let prompt: String
+    func makeNSView(context: Context) -> NSSearchField {
+        let f = NSSearchField()
+        f.placeholderString = prompt
+        f.sendsSearchStringImmediately = true // filter as you type, and on the ✕ button
+        f.target = context.coordinator
+        f.action = #selector(Coordinator.changed(_:))
+        return f
+    }
+    func updateNSView(_ f: NSSearchField, context: Context) {
+        context.coordinator.text = $text
+        if f.stringValue != text { f.stringValue = text }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+    final class Coordinator: NSObject {
+        var text: Binding<String>
+        init(text: Binding<String>) { self.text = text }
+        @objc func changed(_ f: NSSearchField) { text.wrappedValue = f.stringValue }
     }
 }
 
