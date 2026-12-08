@@ -1745,6 +1745,8 @@ struct ThumbView: View {
                     .overlay {
                         if file.kind == .video {
                             Image(systemName: "play.circle.fill").font(.system(size: size * 0.3)).foregroundStyle(.white).shadow(radius: 2)
+                        } else if ThumbnailStore.docExts.contains(file.ext) { // a white page would melt into the background
+                            RoundedRectangle(cornerRadius: size > 40 ? 6 : 3).strokeBorder(.quaternary)
                         }
                     }
             } else {
@@ -2097,6 +2099,27 @@ enum SelfTest {
         let t = ThumbnailStore.downsample(png, maxPixel: 256)!
         assert(t.width == 256 && t.height == 128)
         assert(ThumbnailStore.downsample(Data("not an image".utf8), maxPixel: 256) == nil)
+
+        // A smallest-possible HWP container: header, FAT in sector 0, directory in sector 1, PrvImage in sectors 2-9.
+        var cfb = [UInt8](repeating: 0, count: 512 * 11)
+        func put(_ o: Int, _ v: UInt32) { for i in 0..<4 { cfb[o + i] = UInt8(v >> (8 * UInt32(i)) & 0xFF) } }
+        cfb.replaceSubrange(0..<8, with: [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1])
+        cfb[0x1E] = 9; cfb[0x20] = 6; put(0x2C, 1); put(0x30, 1); put(0x38, 4096); put(0x3C, 0xFFFF_FFFE); put(0x44, 0xFFFF_FFFE)
+        for i in 0..<109 { put(0x4C + i * 4, i == 0 ? 0 : 0xFFFF_FFFF) }
+        let fat: [UInt32] = [0xFFFF_FFFD, 0xFFFF_FFFE, 3, 4, 5, 6, 7, 8, 9, 0xFFFF_FFFE]
+        for i in 0..<128 { put(512 + i * 4, i < fat.count ? fat[i] : 0xFFFF_FFFF) }
+        func dirEntry(_ i: Int, _ name: String, type: UInt8, start: UInt32, size: UInt32) {
+            let o = 1024 + i * 128, u = Array(name.utf16)
+            for (j, c) in u.enumerated() { cfb[o + j * 2] = UInt8(c & 0xFF); cfb[o + j * 2 + 1] = UInt8(c >> 8) }
+            cfb[o + 0x40] = UInt8((u.count + 1) * 2); cfb[o + 0x42] = type
+            put(o + 0x74, start); put(o + 0x78, size)
+        }
+        dirEntry(0, "Root Entry", type: 5, start: 0xFFFF_FFFE, size: 0)
+        dirEntry(1, "PrvImage", type: 2, start: 2, size: 4096)
+        let pic = (0..<4096).map { UInt8($0 % 251) }
+        cfb.replaceSubrange(1536..<1536 + 4096, with: pic)
+        assert(HWP.preview(Data(cfb)) == Data(pic))
+        assert(HWP.preview(Data("PK not an hwp".utf8)) == nil && HWP.preview(Data(cfb.prefix(600))) == nil)
         print("selftest OK")
     }
 }

@@ -28,6 +28,7 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 
 - **Automatic thumbnails** in both grid and list view.
   - Photos are read and downscaled; videos use the phone's MediaStore thumbnails.
+  - PDF, Word, Excel, PowerPoint and Hangul (HWP/HWPX) documents show their first page (up to 20 MB).
   - Thumbnails are cached in `~/Library/Caches/LimoDrop`, so they aren't fetched twice.
 - **Send to Mac**: select and press **Send to Mac**, or drag to Finder (several items at once on macOS 26+).
 - **Send to Phone**: press **Send to Phone**, or drag files and folders from Finder into the window. Click a folder in the path at the top to jump back to it.
