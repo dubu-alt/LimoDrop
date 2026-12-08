@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.12](https://github.com/dubu-alt/LimoDrop/compare/v1.7.11...v1.7.12) (2026-12-08)
+
+
+### 버그 수정
+
+* Mac 패널을 열고 닫아도 도구 막대 버튼이 제자리에 ([#29](https://github.com/dubu-alt/LimoDrop/issues/29)) ([2806e0f](https://github.com/dubu-alt/LimoDrop/commit/2806e0f3ecbab6578374d4720d0cf0f5886469d7))
+* 연결 안내의 백업 확인 위치, 폰이 없을 때 사이드바 폰 항목 끔, 좁은 Mac 패널에서도 보낼 개수 표시 ([#31](https://github.com/dubu-alt/LimoDrop/issues/31)) ([ed52680](https://github.com/dubu-alt/LimoDrop/commit/ed526806607792499f01ae6201b874fee9fbefc0))
+
+
+### 문서
+
+* v1.7.12 업데이트 노트 ([#32](https://github.com/dubu-alt/LimoDrop/issues/32)) ([f87f554](https://github.com/dubu-alt/LimoDrop/commit/f87f5540f28fafe4dbc2732fab7e3e921c1bcc44))
+
 ## [1.7.11](https://github.com/dubu-alt/LimoDrop/compare/v1.7.10...v1.7.11) (2026-12-06)
 
 
