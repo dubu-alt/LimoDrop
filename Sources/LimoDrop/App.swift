@@ -213,7 +213,7 @@ final class AppModel: ObservableObject {
 
     func load() {
         selection = []
-        guard let serial else { files = []; return }
+        guard let serial else { files = []; storage = []; return } // unplugged: no stale free-space bar
         if showTrash { return loadTrash() }
         let dir = path
         thumbs.reset(serial: serial, dir: dir)
@@ -841,13 +841,13 @@ struct ContentView: View {
                 Section {
                     if phoneOpen {
                         ForEach(places, id: \.0) { p in
-                            SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: !model.showTrash && model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
+                            SidebarRow(title: LocalizedStringKey(p.0), icon: p.1, current: model.serial != nil && !model.showTrash && model.path == deviceRoot + p.2) { model.open(deviceRoot + p.2) }
                                 .disabled(model.serial == nil)
                         }
                         ForEach(model.storage.filter(\.isSD), id: \.path) { v in
                             SidebarRow(title: "SD Card", icon: "sdcard", current: !model.showTrash && model.path.hasPrefix(v.path)) { model.open(v.path) }
                         }
-                        SidebarRow(title: "LimoDrop Trash", icon: "trash", current: model.showTrash) { model.openTrash() }.disabled(model.serial == nil)
+                        SidebarRow(title: "LimoDrop Trash", icon: "trash", current: model.serial != nil && model.showTrash) { model.openTrash() }.disabled(model.serial == nil)
                         ForEach(model.storage, id: \.path) { StorageBar(volume: $0) }
                     }
                 } header: {

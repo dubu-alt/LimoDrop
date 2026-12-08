@@ -242,7 +242,7 @@
 "Drag photos to the Mac panel or Finder to copy them to the Mac." = "사진을 Mac 패널이나 Finder로 끌어다 놓으면 Mac에 복사됩니다.";
 "Drop Mac files on the phone side to send them to the phone." = "Mac 파일을 폰 쪽에 끌어다 놓으면 폰으로 보냅니다.";
 "Press Space to preview, ⌘⌫ to delete. Deleted items wait 30 days in LimoDrop Trash." = "스페이스로 미리 보고, ⌘⌫로 삭제합니다. 삭제한 항목은 LimoDrop 휴지통에 30일 동안 남습니다.";
-"Moved photos to an external drive? **Photos ▾ → Check Backup…** in the Mac panel then clears just the ones that are safe." = "외장하드로 사진을 옮겼나요? Mac 패널의 **사진 ▾ → 백업 확인…**으로 안전하게 백업된 것만 폰에서 정리하세요.";
+"Moved photos to an external drive? **Photos ▾ → Check Backup…** in the Mac panel then clears just the ones that are safe." = "외장하드로 사진을 옮겼나요? Mac 패널의 **사진 ▾ → 백업 확인…** 메뉴로 안전하게 백업된 것만 폰에서 정리하세요.";
 
 /* 전송 진행 */
 "Copying…" = "복사 중…";
