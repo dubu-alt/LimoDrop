@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111620">
+<title>LimoDrop: 폰과 Mac 사이, 파일을 태워 나르는 리무진</title>
+<meta name="description" content="USB나 Wi&#8209;Fi로 연결한 안드로이드 폰 파일을 Mac에서 썸네일과 함께 보고 끌어다 놓아 주고받는 macOS 앱">
+<meta property="og:title" content="LimoDrop">
+<meta property="og:description" content="안드로이드 폰 파일을 Mac에서 썸네일과 함께 보고, 끌어다 놓아 주고받는 macOS 앱">
+<meta property="og:image" content="https://dubu-alt.github.io/LimoDrop/assets/banner.png">
+<meta property="og:url" content="https://dubu-alt.github.io/LimoDrop/">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://dubu-alt.github.io/LimoDrop/">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 한글·영문 서체: fonts-archive (github.com/fonts-archive), 쓰는 글자만 받는 dynamic subset -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/fonts-archive/SUIT/subsets/SUIT-dynamic-subset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/fonts-archive/MaruBuri/subsets/MaruBuri-dynamic-subset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/fonts-archive/IntelOneMono/IntelOneMono.css">
+<!-- 워드마크는 로고와 같은 Italiana 유지 -->
+<link href="https://fonts.googleapis.com/css2?family=Italiana&display=swap" rel="stylesheet">
+<style>
+  /* Hallmark · checked: 2026-12-08 · genre: atmospheric (inferred)
+   * floor: fixed 67, 58, 47a, 49a · structural: 9, 59 varied · 44c kept (Stage: the real app window sits under the hero text)
+   * built: the project · redesign: polish · v2.0.0 */
+  /* Hallmark · waive 37 · four families: SUIT body, Maru Buri heads, Italiana wordmark, Intel One Mono code · the LimoDrop wordmark is the logo face and the xattr command needs a code face */
+  /* Hallmark · waive 26b · no form control and no aria-disabled on the page · LimoDrop page has only links, tabs and toggles, nothing is ever disabled */
+  /* LimoDrop · Lacquered Transit (docs/brand/PHILOSOPHY.md)
+     nav: brand left, section links, one download action · footer: one line
+     a11y-exception: footer link keeps its underline (WCAG 1.4.1, colour alone is under 3:1) */
+  :root{
+    /* colour */
+    --lacquer-0:#090B10; --lacquer-1:#111620; --lacquer-2:#1E2635; --lacquer-well:#05070b; --surface:#0d1017;
+    --ink:#EEF1F6; --sub:#B4BCC9; --mute:#939DAE; --plate-ink:#A3ADBE;
+    --green1:#7BEBAA; --green2:#1C9A52; --green-mid:#3CC57A; --green-ink:#06210F; --blue:#5AA8FF;
+    --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.2); --sheen:rgba(255,255,255,.09);
+    --shade:rgba(0,0,0,.28); --tint-green:rgba(123,235,170,.10); --tint-green-strong:rgba(123,235,170,.28);
+    --rail-green:rgba(123,235,170,.5); --rail-blue:rgba(90,168,255,.5); --hover-fill:rgba(255,255,255,.07); --scrim:rgba(5,7,11,.88); --shine:rgba(255,255,255,.45);
+    /* type */
+    --f-display:"Italiana",serif; --f-plate:"SUIT",sans-serif; --f-kr:"SUIT","Apple SD Gothic Neo",system-ui,sans-serif; --f-head:"Maru Buri","SUIT",serif; --f-mono:"Intel One Mono",ui-monospace,Menlo,monospace;
+    /* space (4px scale) */
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s7:28px; --s8:32px; --s9:36px; --s10:40px; --s12:48px; --s14:56px; --s16:64px; --s20:80px; --s24:96px; --s28:112px; --s36:144px;
+    --ease:cubic-bezier(.2,.7,.2,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;color-scheme:dark;overflow-x:clip;scrollbar-color:var(--mute) var(--lacquer-0)}
+  @media (pointer:fine){html{overscroll-behavior:none}}
+  body{
+    background:var(--lacquer-0); color:var(--ink); font-family:var(--f-kr); font-weight:300; overflow-x:clip;
+    -webkit-font-smoothing:antialiased; word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:var(--tint-green); touch-action:manipulation; caret-color:var(--green1);
+  }
+  ::selection{background:var(--green2);color:var(--ink)}
+  a{color:inherit;text-decoration:none}
+  :focus-visible{outline:2px solid var(--green1);outline-offset:3px;border-radius:6px}
+  .skip{position:absolute;left:var(--s4);top:var(--s3);z-index:100;padding:var(--s3) var(--s4);border-radius:var(--s2);background:var(--green1);color:var(--green-ink);font-weight:500;
+        transform:translateY(-200%);transition:transform .2s var(--ease)}
+  .skip:focus{transform:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .wrap{max-width:1180px;margin:0 auto;padding-inline:max(var(--s8),env(safe-area-inset-left)) max(var(--s8),env(safe-area-inset-right))}
+  pre code{font-family:inherit}
+  abbr[title]{text-decoration:none}
+  .label{font-size:13px;color:var(--mute)}
+  .hair{height:1px;background:linear-gradient(90deg,var(--line-strong),transparent)}
+  [id]{scroll-margin-top:var(--s20)}
+
+  /* nav */
+  nav{position:fixed;inset:0 0 auto 0;z-index:50;background:var(--lacquer-1);transition:transform .4s var(--ease);padding-top:env(safe-area-inset-top)}
+  nav.hide{transform:translateY(-100%)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:var(--s16)}
+  .brand{display:flex;align-items:center;gap:var(--s3);font-family:var(--f-display);font-size:24px;letter-spacing:.05em;padding-block:var(--s2)}
+  nav ul{display:flex;gap:var(--s8);list-style:none;font-size:14px;color:var(--sub)}
+  nav ul a{transition:color .2s;padding-block:var(--s2)}
+  nav ul a:hover{color:var(--ink)}
+  .btn{display:inline-flex;align-items:center;gap:var(--s3);min-height:44px;padding:var(--s3) var(--s6);border-radius:999px;font-size:15px;font-weight:500;
+       transition:transform .25s var(--ease),background-color .25s}
+  .btn.primary{color:var(--green-ink);background:linear-gradient(180deg,var(--green1),var(--green-mid));box-shadow:inset 0 1px 0 var(--shine)}
+  .btn.primary:hover{transform:translateY(-2px)}
+  .btn.primary:active{transform:none}
+  .btn.ghost{border:1px solid var(--line-strong);color:var(--ink)}
+  .btn.ghost:hover{background-color:var(--hover-fill)}
+  nav .btn{min-height:40px;padding:var(--s2) var(--s4);font-size:13px}
+
+  /* hero */
+  .hero{position:relative;padding:var(--s36) 0 var(--s20);
+    background:
+      radial-gradient(1100px 620px at 18% -5%,var(--sheen),transparent 70%),
+      linear-gradient(180deg,var(--lacquer-2) 0%,var(--lacquer-1) 55%,var(--lacquer-0) 100%);
+    overflow:hidden}
+  .hero-top{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--s14);align-items:center}
+  .hero-icon{width:300px;height:auto;filter:drop-shadow(0 24px 32px var(--shade));animation:float 7s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-10px)}}
+  h1.mark{font-family:var(--f-display);font-weight:400;font-size:clamp(64px,10vw,150px);line-height:1;letter-spacing:.035em;white-space:nowrap}
+  .one{display:inline-block;width:.22em;height:1em;vertical-align:baseline;margin:0 .012em}
+  .one svg{width:100%;height:100%;overflow:visible;display:block}
+  .drop-dot{animation:drip 3.2s cubic-bezier(.6,0,.4,1) infinite;transform-box:fill-box;transform-origin:center bottom}
+  @keyframes drip{0%,60%,100%{transform:translateY(0)}72%{transform:translateY(6px) scaleY(1.08)}82%{transform:translateY(-1px)}}
+  .tag{font-family:var(--f-head);margin-top:var(--s6);font-size:clamp(20px,2.2vw,30px);color:var(--sub);text-wrap:balance}
+  .hero .hair{margin:var(--s8) 0 var(--s5);max-width:640px}
+  .cta{display:flex;gap:var(--s4);flex-wrap:wrap;margin-top:var(--s9);align-items:center}
+  .meta{list-style:none;font-size:13px;color:var(--sub);margin-top:var(--s4);display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s5)}
+  .meta a{display:inline-block;padding-block:4px}
+
+  /* demo */
+  .stage{margin-top:var(--s20);position:relative}
+  .window{position:relative;border-radius:14px;overflow:hidden;background:var(--surface);aspect-ratio:1600/870}
+  .window video{display:block;width:100%;height:100%;object-fit:cover}
+  .vctl{position:absolute;right:var(--s4);bottom:var(--s4);width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong);
+        background:var(--lacquer-1);color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:background-color .2s}
+  .vctl:hover{background-color:var(--lacquer-0)}
+  .vctl svg{width:16px;height:16px}
+  .vcap{margin-top:var(--s4);text-align:center}
+
+  /* sections */
+  section{padding:var(--s36) 0;position:relative}
+  section.tight{padding-top:0}
+  #features{padding-top:var(--s24)}
+  #install{background:var(--lacquer-1);border-block:1px solid var(--line);padding-bottom:var(--s28)}
+  .head{max-width:720px;margin-bottom:var(--s16)}
+  h2{font-family:var(--f-head);font-weight:300;font-size:clamp(28px,3.6vw,48px);line-height:1.3;letter-spacing:-.01em;text-wrap:balance}
+  .head p{margin-top:var(--s5);color:var(--sub);font-size:17px;line-height:1.75;text-wrap:pretty}
+
+  /* route */
+  .route{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--s7);padding:var(--s12) 0;border-block:1px solid var(--line);overflow:hidden}
+  .node{text-align:center}
+  .node .dev{font-family:var(--f-display);font-size:38px;letter-spacing:.06em}
+  .node .label{display:block;margin-top:var(--s2)}
+  .node.phone .dev{color:var(--green1)} .node.mac .dev{color:var(--blue)}
+  .track{position:relative;width:min(44vw,520px);height:2px;background:linear-gradient(90deg,var(--rail-green),var(--rail-blue))}
+  .track i{position:absolute;left:0;right:0;top:-7px;height:16px;animation:ride 3.6s linear infinite;opacity:0}
+  .track i::before{content:"";position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+    background:linear-gradient(135deg,var(--green1),var(--green2))}
+  .track i:nth-child(2){animation-delay:1.2s}.track i:nth-child(3){animation-delay:2.4s}
+  @keyframes ride{0%{transform:translateX(0);opacity:0}10%,90%{opacity:1}100%{transform:translateX(calc(100% - 16px));opacity:0}}
+
+  /* apertures */
+  .apertures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s6)}
+  .ap{border-radius:18px;overflow:hidden;border:1px solid var(--line);transition:border-color .3s}
+  .ap:hover{border-color:var(--line-strong)}
+  .ap img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top left}
+  .ap .cap{padding:var(--s5) var(--s6) var(--s6)}
+  .ap .cap h3{font-weight:500;font-size:17px;margin-bottom:var(--s2)}
+  .ap .cap p{color:var(--mute);font-size:14px;line-height:1.6}
+  .ap.focus{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);border-color:var(--tint-green-strong)}
+  .ap.focus img{aspect-ratio:auto;height:100%;padding:var(--s6);object-fit:contain;object-position:center;filter:drop-shadow(0 16px 28px rgb(0 0 0 / .4))}
+  .ap.focus .cap{padding:var(--s12) var(--s10);display:flex;flex-direction:column;justify-content:center}
+  .ap.focus .cap h3{font-family:var(--f-head);font-size:22px;line-height:1.35;font-weight:300;margin-bottom:var(--s4)}
+  .ap.focus .cap p{font-size:15px;color:var(--sub)}
+  .ap.focus ol{margin-top:var(--s6);list-style:none;counter-reset:s}
+  .ap.focus li{counter-increment:s;color:var(--sub);font-size:14px;padding-block:var(--s3);border-top:1px solid var(--line);display:flex;gap:var(--s4)}
+  .ap.focus li::before{content:counter(s);font-family:var(--f-plate);color:var(--green1);min-width:1ch}
+
+  /* features */
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .f{padding:var(--s9) var(--s8) var(--s10);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .f h3{font-weight:400;font-size:19px;margin-bottom:var(--s3)}
+  .f p{color:var(--mute);font-size:14.5px;line-height:1.7}
+  kbd{font-family:var(--f-plate);font-size:12px;padding:2px var(--s2);border-radius:6px;border:1px solid var(--line-strong);color:var(--sub);white-space:nowrap}
+
+  /* steps: a real sequence, numbered */
+  .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s6);list-style:none;counter-reset:st}
+  .step{padding-top:var(--s6);border-top:1px solid var(--line-strong);min-width:0}
+  .step .n{font-family:var(--f-plate);font-weight:300;font-size:48px;line-height:1;color:var(--mute)}
+  .step h3{font-weight:400;font-size:19px;line-height:1.35;margin:var(--s5) 0 var(--s3)}
+  .step p{color:var(--mute);font-size:14.5px;line-height:1.7}
+  pre{margin-top:var(--s4);padding:var(--s4);border-radius:10px;background:var(--lacquer-well);font-size:12px;color:var(--green1);
+      overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-family:var(--f-mono);max-width:100%}
+
+  /* report */
+  #report{padding:var(--s28) 0 var(--s12)}
+  .report{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--s12);align-items:start;border-top:1px solid var(--line);padding-top:var(--s10)}
+  .report h3{font-weight:400;margin-bottom:var(--s3)}
+  .report-list{list-style:none;counter-reset:r}
+  .report-list li{counter-increment:r;display:flex;gap:var(--s4);padding-block:var(--s3);border-bottom:1px solid var(--line);color:var(--sub);font-size:15px;line-height:1.6}
+  .report-list li::before{content:counter(r);font-family:var(--f-plate);color:var(--green1);min-width:1ch}
+  .report-act{display:flex;flex-wrap:wrap;gap:var(--s4);align-items:center;padding-top:var(--s8)}
+  .report-act .label{flex-basis:100%;line-height:1.6;margin-top:var(--s2)}
+  .step .code-hint{margin-top:var(--s4);line-height:1.6}
+  .cell .txt a{color:var(--green1);text-decoration:underline;text-underline-offset:3px}
+
+  /* final */
+  .final{text-align:center;padding:var(--s36) 0 var(--s28);background:radial-gradient(800px 400px at 50% 30%,var(--tint-green),transparent 70%)}
+  .final img{width:120px;height:auto;margin:0 auto var(--s8);display:block}
+  .final h2{font-family:var(--f-display);font-size:clamp(44px,6vw,84px);letter-spacing:.04em}
+  .final p{color:var(--sub);margin:var(--s5) 0 var(--s10)}
+  .final .cta{justify-content:center}
+  footer{border-top:1px solid var(--line);padding:var(--s8) 0 calc(var(--s8) + env(safe-area-inset-bottom));color:var(--mute);font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:var(--s5);flex-wrap:wrap;align-items:center}
+  footer a{text-decoration:underline;text-underline-offset:3px;padding-block:var(--s3)}
+
+
+  /* hero chips: real app strings floating around the window (ref: Dribbble mac app shots, the brief asked for it)
+     gesso floating-hero-card waived on purpose: each chip quotes a real LimoDrop state, not a spec badge */
+  .chips{position:absolute;inset:0;pointer-events:none}
+  .chip{position:absolute;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s4);border-radius:999px;font-size:13px;color:var(--ink);
+        background:var(--lacquer-1);border:1px solid var(--line-strong);white-space:nowrap;animation:bob 6s ease-in-out infinite}
+  .chip b{font-weight:500}
+  .chip.c1{left:-48px;top:6%}
+  .chip.c2{right:-48px;top:36%;animation-delay:-2s}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+
+  /* drag scene: phone -> mac (ref: Dribbble "drag-n-drop between phone and desktop") */
+  .scene{position:relative;container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:var(--s6);align-items:center;padding:var(--s12) 0;border-block:1px solid var(--line)}
+  .phone{justify-self:center;width:180px;aspect-ratio:9/19;border-radius:28px;border:1.5px solid var(--line-strong);padding:var(--s3);position:relative;display:flex;flex-direction:column;gap:var(--s2)}
+  .phone::before{content:"";width:56px;height:6px;border-radius:3px;background:var(--line-strong);align-self:center;margin-bottom:var(--s1)}
+  .ph-label,.mw-label{font-size:12px;color:var(--mute)}
+  .ph-label{color:var(--green1)}
+  .mw-label{color:var(--blue)}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .tiles span{aspect-ratio:1;border-radius:4px}
+  .mac{position:relative;border-radius:14px;border:1.5px solid var(--line-strong);padding:var(--s4);min-height:260px;display:flex;flex-direction:column;gap:var(--s3)}
+  .mac .rows{display:grid;gap:var(--s2)}
+  .mac .row{display:flex;align-items:center;gap:var(--s3);font-size:13px;color:var(--sub);padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+  .mac .row .ico{width:18px;height:14px;border-radius:3px;background:var(--blue);opacity:.8}
+  .mac .row.landed{color:var(--ink)}
+  .mac .row.landed .ico{background:var(--p3)}
+  .mac .row.landed .ico{animation:land 4.8s var(--ease) infinite}
+  .flyer{position:absolute;width:56px;height:56px;border-radius:8px;background:var(--p3);left:calc(15cqw - 28px);top:42%;
+         box-shadow:0 0 0 2px var(--green1);animation:fly 4.8s var(--ease) infinite}
+  @keyframes fly{0%{transform:translate(0,0) rotate(-6deg);opacity:0}12%{opacity:1}55%{transform:translate(48cqw,-24px) rotate(3deg);opacity:1}70%,100%{transform:translate(48cqw,24px) scale(.4);opacity:0}}
+  @keyframes land{0%,62%{opacity:.25}72%,100%{opacity:1}}
+  .scene-cap{grid-column:1/-1;display:flex;justify-content:space-between;gap:var(--s4);font-size:13px;color:var(--mute)}
+
+  /* photo swatches used by tiles */
+  :root{--p1:linear-gradient(160deg,#f6c48a,#c4683f);--p2:linear-gradient(160deg,#cfe0f5,#7f95b8);--p3:linear-gradient(160deg,#f4b6c2,#8a5a7a);
+        --p4:linear-gradient(160deg,#a8d8c0,#3f7d6a);--p5:linear-gradient(160deg,#2c3460,#0f1430);--p6:linear-gradient(160deg,#f3e2b5,#b39255)}
+  .s1{background:var(--p1)}.s2{background:var(--p2)}.s3{background:var(--p3)}.s4{background:var(--p4)}.s5{background:var(--p5)}.s6{background:var(--p6)}
+
+  /* bento (ref: 21st.dev Features / Grids & Bento) */
+  .bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .cell{grid-column:span 2;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:var(--s8);display:flex;flex-direction:column;gap:var(--s6);min-width:0;overflow:hidden}
+  .cell.w3{grid-column:span 3}.cell.w4{grid-column:span 4}
+  .cell h3{font-weight:400;font-size:18px;margin-bottom:var(--s2)}
+  .cell p{color:var(--mute);font-size:14px;line-height:1.65}
+  .viz{flex:1;display:flex;align-items:center;justify-content:center;min-height:140px}
+  .cell .txt{margin-top:auto}
+
+  .thumbs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--s2);width:100%}
+  .thumbs span{aspect-ratio:4/3;border-radius:6px;animation:pop .6s var(--ease) both}
+  .thumbs span:nth-child(n+7){animation-delay:.15s}
+  .thumbs .doc{background:var(--surface);border:1px solid var(--line-strong);display:grid;place-items:center;font-size:11px;color:var(--sub)}
+  @keyframes pop{from{opacity:0;transform:scale(.92)}}
+
+  .nfc{display:grid;gap:var(--s3);font-size:18px;width:100%}
+  .nfc .from{color:var(--mute)}
+  .nfc .to{color:var(--green1);font-size:24px}
+  .nfc .arrow{width:1px;height:20px;background:var(--line-strong);margin-left:var(--s2)}
+
+  .qr{width:112px;height:112px;padding:var(--s2);border-radius:var(--s3);background:var(--ink);color:var(--lacquer-0)}
+  .qr svg{display:block;width:100%;height:100%}
+
+  .prog{width:100%;display:grid;gap:var(--s2)}
+  .prog .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+  .prog .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--green2),var(--green1));transform-origin:left;animation:fill 5s linear infinite}
+  .prog .meta2{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+  @keyframes fill{from{transform:scaleX(.08)}to{transform:scaleX(1)}}
+
+  .menubar{width:100%;display:flex;justify-content:flex-end;align-items:center;gap:var(--s4);padding:var(--s2) var(--s3);border-radius:var(--s2);background:var(--lacquer-2);font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .menubar .me{display:flex;align-items:center;gap:var(--s2);color:var(--ink);padding:2px var(--s2);border-radius:6px;background:var(--hover-fill)}
+  .note{margin-top:var(--s3);width:100%;padding:var(--s3);border-radius:var(--s3);background:var(--lacquer-2);font-size:12px;color:var(--sub);line-height:1.5}
+  .note b{display:block;color:var(--ink);font-weight:500}
+  .stackv{width:100%}
+
+  .keys{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center}
+  .keys kbd{font-size:14px;padding:var(--s2) var(--s3);border-radius:var(--s2)}
+
+  .store{width:100%;display:grid;gap:var(--s4)}
+  .store .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+  .store .bar i{display:block;height:100%}
+  .store [data-w="46"]{width:46%} .store [data-w="18"]{width:18%} .store [data-w="20"]{width:20%}
+  .store .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:var(--s2);font-variant-numeric:tabular-nums}
+
+  .imp{width:100%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--s2)}
+  .imp span{aspect-ratio:1;border-radius:5px;opacity:.3}
+  .imp span.new{opacity:1;box-shadow:0 0 0 1.5px var(--green1)}
+
+  .dlg{width:100%;max-width:300px;padding:var(--s4);border-radius:var(--s3);background:var(--lacquer-2);font-size:13px;color:var(--sub);line-height:1.5}
+  .dlg b{display:block;color:var(--ink);font-weight:500;margin-bottom:var(--s1)}
+  .dlg .acts{display:flex;gap:var(--s2);margin-top:var(--s3);justify-content:flex-end}
+  .dlg .acts span{padding:var(--s1) var(--s3);border-radius:6px;border:1px solid var(--line-strong);font-size:12px}
+  .dlg .acts span.go{background:var(--green1);color:var(--green-ink);border-color:transparent}
+
+  @media (max-width:1100px){.chip.c1{left:8px}.chip.c2{right:8px}}
+  @media (max-width:900px){
+    .chips{display:none}
+    .scene{grid-template-columns:minmax(0,1fr);gap:var(--s8)}
+    .flyer{display:none}
+    .bento{grid-template-columns:minmax(0,1fr)}
+    .cell,.cell.w3,.cell.w4{grid-column:auto}
+  }
+  @media (prefers-reduced-motion:reduce){.flyer{display:none}.mac .row.landed .ico{opacity:1}.prog .bar i{transform:scaleX(.62)}}
+
+  /* ui-pattern-atlas: download button (format + size in the label) */
+  .dl{white-space:nowrap;flex-direction:column;align-items:flex-start;gap:0;line-height:1.25;padding-block:var(--s2)}
+  .dl .row1{display:flex;align-items:center;gap:var(--s3)}
+  .dl small{font-size:12px;font-weight:400;opacity:.78;padding-left:28px}
+  .final .dl{align-items:center}.final .dl small{padding-left:0}
+
+  /* ui-pattern-atlas: image hotspots */
+  .hs{position:relative;margin-bottom:var(--s16)}
+  .hs > img{display:block;width:100%;height:auto;filter:drop-shadow(0 24px 40px rgb(0 0 0 / .45))}
+  .hs-h{margin-bottom:var(--s6)}
+  .h1{--x:11.7%;--y:10.4%} .h2{--x:23.7%;--y:40.8%} .h3{--x:68.2%;--y:14.3%} .h4{--x:79.1%;--y:28.4%} .h5{--x:12.5%;--y:60.6%}
+  .hot{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%)}
+  .hot > button{width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);background:var(--green1);color:var(--green-ink);font:500 14px/1 var(--f-plate);cursor:pointer;
+       display:grid;place-items:center;transition:transform .2s var(--ease),background-color .2s}
+  .hot > button:hover,.hot > button[aria-expanded="true"]{transform:scale(1.12);background:var(--ink)}
+  .hot .tip{position:absolute;top:calc(100% + var(--s3));left:50%;transform:translateX(-50%);width:260px;padding:var(--s4);border-radius:var(--s3);
+       background:var(--lacquer-1);border:1px solid var(--line-strong);font-size:13px;line-height:1.6;color:var(--sub);z-index:5}
+  .hot .tip b{display:block;color:var(--ink);font-weight:500;margin-bottom:var(--s1)}
+  .hot.edge-r .tip{left:auto;right:-8px;transform:none}
+  .hot.edge-l .tip{left:-8px;transform:none}
+  .hs-list{display:none;list-style:none;counter-reset:h;margin-top:var(--s6)}
+  .hs-list li{counter-increment:h;display:flex;gap:var(--s3);padding-block:var(--s3);border-top:1px solid var(--line);font-size:14px;color:var(--sub);line-height:1.6}
+  .hs-list li::before{content:counter(h);font-family:var(--f-plate);color:var(--green1)}
+  .hs-list b{color:var(--ink);font-weight:500}
+
+  /* ui-pattern-atlas: lightbox */
+  .shots{display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap;margin-bottom:var(--s16)}
+  .shots .label{margin-right:var(--s2)}
+  .thumb{width:160px;padding:0;border:1px solid var(--line-strong);border-radius:var(--s2);overflow:hidden;background:none;cursor:zoom-in;transition:border-color .2s}
+  .thumb:hover{border-color:var(--green1)}
+  .thumb img{display:block;width:100%;height:auto}
+  dialog.lb{margin:auto;max-width:min(1200px,94vw);width:100%;padding:0;border:0;background:transparent;color:var(--ink);overscroll-behavior:contain}
+  dialog.lb::backdrop{background:var(--scrim)}
+  .lb figure{display:grid;gap:var(--s3)}
+  .lb img{width:100%;height:auto;border-radius:12px}
+  .lb .bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);font-size:14px;color:var(--sub)}
+  .lb .ctl{display:flex;gap:var(--s2);align-items:center}
+  .lb button{min-width:44px;padding-inline:var(--s4);min-height:44px;border-radius:999px;border:1px solid var(--line-strong);background:var(--lacquer-1);color:var(--ink);cursor:pointer;font-size:15px}
+  .lb button:hover{background:var(--lacquer-2)}
+
+  /* ui-pattern-atlas: copy button */
+  .codebox{display:flex;align-items:stretch;margin-top:var(--s4);border-radius:10px;background:var(--lacquer-well);overflow:hidden}
+  .codebox pre{margin:0;flex:1;min-width:0;border-radius:0;background:none}
+  .copy{flex:none;min-width:72px;border:0;border-left:1px solid var(--line);background:none;color:var(--sub);font:500 13px var(--f-kr);cursor:pointer;transition:color .2s,background-color .2s}
+  .copy:hover{background:var(--hover-fill);color:var(--ink)}
+  .copy[data-done]{color:var(--green1)}
+
+  /* ui-pattern-atlas: tabs */
+  .sub-h{font-family:var(--f-head);font-weight:400;font-size:24px;line-height:1.3;margin:var(--s24) 0 var(--s6)}
+  .tablist{display:flex;gap:var(--s1);border-bottom:1px solid var(--line);overflow-x:auto}
+  .tab{min-height:44px;padding:var(--s2) var(--s5);border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--mute);font:400 15px var(--f-kr);cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s}
+  .tab:hover{color:var(--ink)}
+  .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--green1)}
+  .tabpanel{padding:var(--s6) 0;max-width:760px}
+  .tabpanel ol{padding-left:var(--s5);display:grid;gap:var(--s2);color:var(--sub);font-size:15px;line-height:1.7}
+  .tabpanel p{margin-top:var(--s4);color:var(--mute);font-size:14px;line-height:1.7}
+
+  /* ui-pattern-atlas: accordion */
+  .acc{max-width:760px;border-top:1px solid var(--line)}
+  .acc h4{font-weight:400;margin:0}
+  .acc-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:var(--s4);min-height:56px;padding:var(--s4) 0;border:0;border-bottom:1px solid var(--line);
+           background:none;color:var(--ink);font:400 16px var(--f-kr);text-align:left;cursor:pointer}
+  .acc-btn:hover{color:var(--green1)}
+  .acc-btn .chev{flex:none;width:10px;height:10px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .25s var(--ease)}
+  .acc-btn[aria-expanded="true"] .chev{transform:rotate(-135deg)}
+  .acc-panel{padding:var(--s4) 0 var(--s6);border-bottom:1px solid var(--line);color:var(--sub);font-size:15px;line-height:1.75}
+  .acc-panel code{font-family:var(--f-mono);font-size:13px;color:var(--green1)}
+
+  /* ui-pattern-atlas: sticky action bar (mobile only; phones can't install a Mac app, so the action copies the link) */
+  /* back to top */
+  .totop{position:fixed;right:max(var(--s6),env(safe-area-inset-right));bottom:calc(var(--s6) + env(safe-area-inset-bottom));z-index:45;
+         width:48px;height:48px;border-radius:50%;border:1px solid var(--line-strong);background:var(--lacquer-1);color:var(--ink);
+         display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgb(0 0 0 / .35);
+         opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s var(--ease),visibility .25s,background-color .2s,border-color .2s}
+  .totop.show{opacity:1;visibility:visible;transform:none}
+  .totop:hover{background-color:var(--lacquer-2);border-color:var(--green1)}
+  .totop svg{width:18px;height:18px}
+  .sbar{display:none}
+  @media (max-width:360px){.tablist .tab{padding-inline:var(--s1)}}
+  @media (max-width:900px){
+    .hot{display:none}
+    .report{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
+    .report-act{padding-top:var(--s4)}
+    .tab{flex:1 1 auto;padding-inline:var(--s2);white-space:normal;line-height:1.3;font-size:14px}
+    .hs-list{display:block}
+    .thumb{width:calc(33% - var(--s3))}
+    .sbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;align-items:center;justify-content:space-between;gap:var(--s3);
+          padding:var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom));background:var(--lacquer-1);border-top:1px solid var(--line-strong);
+          transform:translateY(110%);transition:transform .3s var(--ease)}
+    .sbar.show{transform:none}
+    .totop{bottom:calc(68px + var(--s4) + env(safe-area-inset-bottom))}
+    .sbar .info{font-size:13px;color:var(--sub);line-height:1.4}
+    .sbar .info b{display:block;color:var(--ink);font-weight:500}
+    .sbar .btn{min-height:44px;padding:var(--s2) var(--s4);font-size:14px;white-space:nowrap;flex:none}
+    .sbar .info{min-width:0}
+    body{padding-bottom:84px}
+  }
+
+  @media (max-width:900px){
+    nav ul{display:none}
+    .hero{padding-top:var(--s28)}
+    .hero-top{grid-template-columns:minmax(0,1fr);gap:var(--s7)}
+    .hero-icon{width:150px}
+    .stage{margin-top:var(--s14)}
+    .apertures,.steps,.grid{grid-template-columns:minmax(0,1fr)}
+    .steps{gap:var(--s10)}
+    .ap.focus{grid-column:auto;grid-template-columns:minmax(0,1fr)}
+    .ap.focus .cap{padding:var(--s7) var(--s6)}
+    .route{grid-template-columns:minmax(0,1fr);text-align:center;padding:var(--s8) 0;gap:var(--s6)}
+    .track{width:100%}
+    section{padding:var(--s24) 0}
+    .final{padding:var(--s28) 0 var(--s24)}
+  }
+  @media (max-width:420px){.wrap{padding-inline:var(--s5)}.cta .btn,.report-act .btn{width:100%;justify-content:center}}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+    .track i{opacity:1}
+    .track i:nth-child(2){transform:translateX(calc(50% - 8px))}
+    .track i:nth-child(3){transform:translateX(calc(100% - 16px))}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<nav aria-label="주 메뉴"><div class="wrap">
+  <a class="brand" href="#top" translate="no"><img src="assets/icon.png" width="30" height="30" alt="">LimoDrop</a>
+  <ul><li><a href="#how">작동 방식</a></li><li><a href="#features">기능</a></li><li><a href="#install">설치</a></li><li><a href="#report">제보</a></li><li><a href="https://github.com/dubu-alt/LimoDrop">GitHub</a></li></ul>
+  <a class="btn primary" href="https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.15/LimoDrop-1.7.15.dmg" download aria-label="LimoDrop 1.7.15 다운로드, DMG 3.5MB">다운로드</a>
+</div></nav>
+
+<main id="main">
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-top">
+      <img class="hero-icon" src="assets/icon.png" width="1024" height="1024" alt="LimoDrop 앱 아이콘: 사진 창을 단 흰 리무진" fetchpriority="high">
+      <div>
+        <h1 class="mark" translate="no"><span class="sr">LimoDrop</span><span aria-hidden="true">L</span><span class="one" aria-hidden="true"><svg viewBox="0 0 22 100" preserveAspectRatio="xMidYMax meet">
+          <path d="M11 100 V48.8 L5.6 54.2" fill="none" stroke="#EEF1F6" stroke-width="2.9"/>
+          <defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BEBAA"/><stop offset="1" stop-color="#1C9A52"/></linearGradient></defs>
+          <path class="drop-dot" d="M11 22.5 C14.3 27.6 17.2 31 17.2 34.8 A6.2 6.2 0 0 1 4.8 34.8 C4.8 31 7.7 27.6 11 22.5 Z" fill="url(#d)"/>
+        </svg></span><span aria-hidden="true">moDrop</span></h1>
+        <p class="tag">폰과 Mac 사이, 파일을 태워 나르는 리무진</p>
+        <div class="hair"></div>
+        <div class="cta">
+          <a class="btn primary dl" href="https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.15/LimoDrop-1.7.15.dmg" download>
+            <span class="row1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C5.8 6.8 4 7.9 3 9.6c-2 3.5-.5 8.6 1.4 11.4.9 1.4 2 2.9 3.5 2.9 1.4-.1 1.9-.9 3.6-.9s2.1.9 3.6.9c1.5 0 2.4-1.4 3.3-2.8 1-1.6 1.5-3.2 1.5-3.3-.1 0-2.9-1.1-2.9-4.3zM13.8 4.9c.7-.9 1.3-2.2 1.1-3.4-1.1 0-2.4.7-3.2 1.6-.7.8-1.3 2.1-1.1 3.3 1.2.1 2.4-.6 3.2-1.5z"/></svg>Mac용 무료 다운로드</span>
+            <small><abbr title="macOS 디스크 이미지">DMG</abbr> 파일, 3.5MB</small>
+          </a>
+          <a class="btn ghost" href="https://github.com/dubu-alt/LimoDrop">GitHub에서 소스 보기</a>
+        </div>
+        <ul class="meta">
+          <li>macOS&nbsp;14 이상</li><li>Apple 실리콘·인텔 유니버설</li><li>오픈소스</li><li><a href="https://github.com/dubu-alt/LimoDrop/releases">이전 버전과 변경 기록</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <figure class="stage">
+      <div class="window">
+        <video id="demo" muted loop playsinline preload="metadata" poster="assets/demo-poster.jpg?v=2" width="1600" height="870"
+               aria-describedby="demo-cap" src="assets/demo.mp4?v=2"></video>
+        <button class="vctl" type="button" id="vctl" aria-label="데모 영상 일시정지" aria-pressed="false">
+          <svg id="ico-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+          <svg id="ico-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" hidden><path d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z"/></svg>
+        </button>
+      </div>
+      <div class="chips" aria-hidden="true">
+        <span data-slop-allow="floating-hero-card" class="chip c1"><b>SM S931N</b> 연결됨</span>
+        <span data-slop-allow="floating-hero-card" class="chip c2">Mac으로 보내기 <b>3개</b></span>
+      </div>
+      <figcaption class="vcap label" id="demo-cap">폰 사진을 격자로 훑어보다가 세 장을 골라 Mac 폴더로 끌어다 놓고 목록 보기로 바꿔 보는 장면 (20초, 소리 없음)</figcaption>
+    </figure>
+  </div>
+</header>
+
+<section id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="how-h">케이블 하나, 혹은 Wi&#8209;Fi 하나면 폰 속 파일이 Finder처럼 열려요.</h2>
+      <p>이름만 늘어선 목록이 아니에요. 사진과 동영상은 처음부터 썸네일로 보이고 끌어다 놓으면 옮겨져요.</p>
+    </div>
+    <div class="scene" role="img" aria-label="안드로이드 폰의 사진을 끌어다 Mac 폴더에 놓으면 옮겨지는 장면">
+      <div class="phone" aria-hidden="true">
+        <span class="ph-label">내 폰 · DCIM</span>
+        <div class="tiles"><span class="s1"></span><span class="s2"></span><span class="s3"></span><span class="s4"></span><span class="s5"></span><span class="s6"></span><span class="s2"></span><span class="s1"></span><span class="s4"></span></div>
+      </div>
+      <div class="mac" aria-hidden="true">
+        <span class="mw-label">사진 백업 · 외장 SSD</span>
+        <div class="rows">
+          <div class="row"><span class="ico"></span>2025 가을</div>
+          <div class="row"><span class="ico"></span>2026 제주</div>
+          <div class="row landed"><span class="ico"></span>여름 노을.jpg</div>
+        </div>
+      </div>
+      <span class="flyer" aria-hidden="true"></span>
+      <div class="scene-cap"><span>USB 또는 Wi&#8209;Fi QR로 연결</span><span>Mac 폴더, 외장 SSD로 끌어다 놓기</span></div>
+</div>
+  </div>
+</section>
+
+<section class="tight" aria-labelledby="shots-h">
+  <div class="wrap">
+    <h2 id="shots-h" class="sub-h hs-h">화면 곳곳을 눌러 보세요</h2>
+    <div class="hs">
+      <img src="assets/grid-ko.png?v=2" width="1876" height="1099" loading="lazy" decoding="async" alt="LimoDrop 그리드 보기: 왼쪽에 연결된 폰과 Mac 폴더 목록, 가운데에 폰 사진 썸네일, 오른쪽에 외장 드라이브 패널이 열린 화면">
+      <div data-slop-allow="floating-hero-card" class="hot edge-l h1"><button type="button" aria-expanded="false" aria-controls="tip1" aria-label="연결된 폰 설명 보기">1</button><div data-slop-allow="floating-hero-card" class="tip" id="tip1" role="note" hidden><b>연결된 폰</b>USB로 꽂은 폰과 Wi&#8209;Fi로 붙은 폰이 함께 보여요. 한 번 연결한 폰은 기억해요.</div></div>
+      <div data-slop-allow="floating-hero-card" class="hot h2"><button type="button" aria-expanded="false" aria-controls="tip2" aria-label="썸네일 설명 보기">2</button><div data-slop-allow="floating-hero-card" class="tip" id="tip2" role="note" hidden><b>바로 보이는 썸네일</b>사진은 원본을 줄이고 동영상은 폰의 썸네일을 그대로 보여 줘요. 한 번 만든 썸네일은 다시 받지 않아요.</div></div>
+      <div data-slop-allow="floating-hero-card" class="hot h3"><button type="button" aria-expanded="false" aria-controls="tip3" aria-label="백업 확인 설명 보기">3</button><div data-slop-allow="floating-hero-card" class="tip" id="tip3" role="note" hidden><b>백업 확인</b>고른 사진이 외장 드라이브에 똑같이 있는지 내용(체크섬)으로 비교해요.</div></div>
+      <div data-slop-allow="floating-hero-card" class="hot edge-r h4"><button type="button" aria-expanded="false" aria-controls="tip4" aria-label="Mac 패널 설명 보기">4</button><div data-slop-allow="floating-hero-card" class="tip" id="tip4" role="note" hidden><b>Mac 패널</b>Mac 폴더나 외장 SSD를 옆에 띄워 두고 폰 파일을 끌어다 놓으면 복사돼요.</div></div>
+      <div data-slop-allow="floating-hero-card" class="hot edge-l h5"><button type="button" aria-expanded="false" aria-controls="tip5" aria-label="LimoDrop 휴지통 설명 보기">5</button><div data-slop-allow="floating-hero-card" class="tip" id="tip5" role="note" hidden><b>LimoDrop 휴지통</b>지운 파일은 폰 안 휴지통에 30일 동안 남아 있어 언제든 되살릴 수 있어요.</div></div>
+      <ol class="hs-list">
+        <li><span><b>연결된 폰</b>: USB와 Wi&#8209;Fi로 붙은 폰이 함께 보이고, 한 번 연결한 폰은 기억해요.</span></li>
+        <li><span><b>바로 보이는 썸네일</b>: 사진과 동영상이 처음부터 썸네일로 보여요.</span></li>
+        <li><span><b>백업 확인</b>: 외장 드라이브에 똑같이 있는지 내용으로 비교해요.</span></li>
+        <li><span><b>Mac 패널</b>: Mac 폴더나 외장 SSD로 끌어다 놓으면 복사돼요.</span></li>
+        <li><span><b>LimoDrop 휴지통</b>: 지운 파일은 30일 동안 되살릴 수 있어요.</span></li>
+      </ol>
+    </div>
+    <div class="shots">
+      <span class="label">스크린샷 크게 보기</span>
+      <button class="thumb" type="button" data-lb="0" aria-label="그리드 보기 화면 크게 보기"><img src="assets/grid-ko.png?v=2" width="1876" height="1099" loading="lazy" alt=""></button>
+      <button class="thumb" type="button" data-lb="1" aria-label="리스트 보기 화면 크게 보기"><img src="assets/list-ko.png?v=2" width="1876" height="1099" loading="lazy" alt=""></button>
+      <button class="thumb" type="button" data-lb="2" aria-label="백업 확인 화면 크게 보기"><img src="assets/backup-ko.png?v=2" width="1876" height="1099" loading="lazy" alt=""></button>
+    </div>
+    <div class="apertures">
+      <article class="ap focus">
+        <img src="assets/backup-ko.png?v=2" width="1876" height="1099" loading="lazy" decoding="async" alt="백업 확인 결과 창: 백업 확인됨, 폰에 남김, 내용이 다름, Mac에 없음으로 나뉜 목록">
+        <div class="cap">
+          <h3>백업된 것만 안전하게 비워요</h3>
+          <p>외장하드로 옮긴 사진을 폰 전체와 체크섬으로 비교해서 똑같이 백업된 파일만 폰에서 정리해요.</p>
+          <ol>
+            <li>백업 드라이브를 꽂으면 자동으로 확인을 시작해요</li>
+            <li>이름이나 폴더가 바뀌어도 내용으로 판별해요</li>
+            <li>최근 7·30·90일 사진은 폰에 남길 수 있어요</li>
+            <li>LimoDrop 휴지통에 30일 보관한 뒤 지워요</li>
+          </ol>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="features" aria-labelledby="features-h">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="features-h">자주 하는 일은 더 짧게, 실수할 일은 더 적게.</h2>
+    </div>
+    <div class="bento">
+      <article class="cell w4">
+        <div class="viz" aria-hidden="true"><div class="thumbs">
+          <span class="s1"></span><span class="s2"></span><span class="s3"></span><span class="s4"></span><span class="s5"></span><span class="s6"></span>
+          <span class="s4"></span><span class="s1"></span><span class="doc">PDF</span><span class="s2"></span><span class="doc">HWP</span><span class="s3"></span>
+        </div></div>
+        <div class="txt"><h3>썸네일과 미리보기</h3><p>안드로이드 폰을 연결하면 폰 속 사진·동영상은 물론 PDF와 한글(<abbr title="한글 문서">HWP</abbr>) 문서도 Mac에서 바로 미리 봐요. 아직 다듬는 중이라 오류가 보이면 <a href="#report">제보</a>해 주세요.</p></div>
+      </article>
+      <article class="cell">
+        <div class="viz" aria-hidden="true"><div class="nfc"><span class="from">ㅎㅏㄴㄱㅡㄹ.jpg</span><span class="arrow"></span><span class="to">한글.jpg</span></div></div>
+        <div class="txt"><h3>한글 파일명 그대로</h3><p>Mac의 자모 분리(NFD) 이름을 폰에서는 정상 한글로 맞춰요.</p></div>
+      </article>
+      <article class="cell">
+        <div class="viz" aria-hidden="true"><div class="qr"><svg viewBox="0 0 21 21" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="1" height="1"/><rect x="1" y="0" width="1" height="1"/><rect x="2" y="0" width="1" height="1"/><rect x="3" y="0" width="1" height="1"/><rect x="4" y="0" width="1" height="1"/><rect x="5" y="0" width="1" height="1"/><rect x="6" y="0" width="1" height="1"/><rect x="8" y="0" width="1" height="1"/><rect x="9" y="0" width="1" height="1"/><rect x="10" y="0" width="1" height="1"/><rect x="11" y="0" width="1" height="1"/><rect x="12" y="0" width="1" height="1"/><rect x="14" y="0" width="1" height="1"/><rect x="15" y="0" width="1" height="1"/><rect x="16" y="0" width="1" height="1"/><rect x="17" y="0" width="1" height="1"/><rect x="18" y="0" width="1" height="1"/><rect x="19" y="0" width="1" height="1"/><rect x="20" y="0" width="1" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="10" y="1" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="14" y="1" width="1" height="1"/><rect x="20" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="12" y="2" width="1" height="1"/><rect x="14" y="2" width="1" height="1"/><rect x="16" y="2" width="1" height="1"/><rect x="17" y="2" width="1" height="1"/><rect x="18" y="2" width="1" height="1"/><rect x="20" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/><rect x="16" y="3" width="1" height="1"/><rect x="17" y="3" width="1" height="1"/><rect x="18" y="3" width="1" height="1"/><rect x="20" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="2" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="14" y="4" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="17" y="4" width="1" height="1"/><rect x="18" y="4" width="1" height="1"/><rect x="20" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="14" y="5" width="1" height="1"/><rect x="20" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="14" y="6" width="1" height="1"/><rect x="15" y="6" width="1" height="1"/><rect x="16" y="6" width="1" height="1"/><rect x="17" y="6" width="1" height="1"/><rect x="18" y="6" width="1" height="1"/><rect x="19" y="6" width="1" height="1"/><rect x="20" y="6" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="0" y="8" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="13" y="8" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="17" y="8" width="1" height="1"/><rect x="0" y="9" width="1" height="1"/><rect x="1" y="9" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="17" y="9" width="1" height="1"/><rect x="19" y="9" width="1" height="1"/><rect x="1" y="10" width="1" height="1"/><rect x="2" y="10" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="10" y="10" width="1" height="1"/><rect x="14" y="10" width="1" height="1"/><rect x="16" y="10" width="1" height="1"/><rect x="17" y="10" width="1" height="1"/><rect x="1" y="11" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="6" y="11" width="1" height="1"/><rect x="7" y="11" width="1" height="1"/><rect x="9" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="13" y="11" width="1" height="1"/><rect x="17" y="11" width="1" height="1"/><rect x="1" y="12" width="1" height="1"/><rect x="2" y="12" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="14" y="12" width="1" height="1"/><rect x="16" y="12" width="1" height="1"/><rect x="17" y="12" width="1" height="1"/><rect x="14" y="13" width="1" height="1"/><rect x="18" y="13" width="1" height="1"/><rect x="19" y="13" width="1" height="1"/><rect x="20" y="13" width="1" height="1"/><rect x="0" y="14" width="1" height="1"/><rect x="1" y="14" width="1" height="1"/><rect x="2" y="14" width="1" height="1"/><rect x="3" y="14" width="1" height="1"/><rect x="4" y="14" width="1" height="1"/><rect x="5" y="14" width="1" height="1"/><rect x="6" y="14" width="1" height="1"/><rect x="9" y="14" width="1" height="1"/><rect x="12" y="14" width="1" height="1"/><rect x="14" y="14" width="1" height="1"/><rect x="18" y="14" width="1" height="1"/><rect x="19" y="14" width="1" height="1"/><rect x="0" y="15" width="1" height="1"/><rect x="6" y="15" width="1" height="1"/><rect x="8" y="15" width="1" height="1"/><rect x="11" y="15" width="1" height="1"/><rect x="15" y="15" width="1" height="1"/><rect x="16" y="15" width="1" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="19" y="15" width="1" height="1"/><rect x="20" y="15" width="1" height="1"/><rect x="0" y="16" width="1" height="1"/><rect x="2" y="16" width="1" height="1"/><rect x="3" y="16" width="1" height="1"/><rect x="4" y="16" width="1" height="1"/><rect x="6" y="16" width="1" height="1"/><rect x="8" y="16" width="1" height="1"/><rect x="9" y="16" width="1" height="1"/><rect x="11" y="16" width="1" height="1"/><rect x="12" y="16" width="1" height="1"/><rect x="16" y="16" width="1" height="1"/><rect x="18" y="16" width="1" height="1"/><rect x="0" y="17" width="1" height="1"/><rect x="2" y="17" width="1" height="1"/><rect x="3" y="17" width="1" height="1"/><rect x="4" y="17" width="1" height="1"/><rect x="6" y="17" width="1" height="1"/><rect x="8" y="17" width="1" height="1"/><rect x="9" y="17" width="1" height="1"/><rect x="10" y="17" width="1" height="1"/><rect x="11" y="17" width="1" height="1"/><rect x="12" y="17" width="1" height="1"/><rect x="14" y="17" width="1" height="1"/><rect x="16" y="17" width="1" height="1"/><rect x="17" y="17" width="1" height="1"/><rect x="18" y="17" width="1" height="1"/><rect x="19" y="17" width="1" height="1"/><rect x="20" y="17" width="1" height="1"/><rect x="0" y="18" width="1" height="1"/><rect x="2" y="18" width="1" height="1"/><rect x="3" y="18" width="1" height="1"/><rect x="4" y="18" width="1" height="1"/><rect x="6" y="18" width="1" height="1"/><rect x="10" y="18" width="1" height="1"/><rect x="14" y="18" width="1" height="1"/><rect x="18" y="18" width="1" height="1"/><rect x="19" y="18" width="1" height="1"/><rect x="20" y="18" width="1" height="1"/><rect x="0" y="19" width="1" height="1"/><rect x="6" y="19" width="1" height="1"/><rect x="9" y="19" width="1" height="1"/><rect x="10" y="19" width="1" height="1"/><rect x="11" y="19" width="1" height="1"/><rect x="13" y="19" width="1" height="1"/><rect x="14" y="19" width="1" height="1"/><rect x="15" y="19" width="1" height="1"/><rect x="19" y="19" width="1" height="1"/><rect x="0" y="20" width="1" height="1"/><rect x="1" y="20" width="1" height="1"/><rect x="2" y="20" width="1" height="1"/><rect x="3" y="20" width="1" height="1"/><rect x="4" y="20" width="1" height="1"/><rect x="5" y="20" width="1" height="1"/><rect x="6" y="20" width="1" height="1"/><rect x="8" y="20" width="1" height="1"/><rect x="9" y="20" width="1" height="1"/><rect x="10" y="20" width="1" height="1"/><rect x="11" y="20" width="1" height="1"/><rect x="12" y="20" width="1" height="1"/><rect x="13" y="20" width="1" height="1"/><rect x="14" y="20" width="1" height="1"/><rect x="15" y="20" width="1" height="1"/></svg></div></div>
+        <div class="txt"><h3>무선 연결</h3><p>QR 코드를 한 번 스캔하면 Wi&#8209;Fi로 연결돼요.</p></div>
+      </article>
+      <article class="cell">
+        <div class="viz" aria-hidden="true"><div class="prog"><div class="meta2"><span>여름 노을.mp4</span><span>42&nbsp;MB/s</span></div><div class="bar"><i></i></div><div class="meta2"><span>⌘&nbsp;. 전송 멈추기</span><span>남은 시간 10초</span></div></div></div>
+        <div class="txt"><h3>실시간 전송 진행</h3><p>속도와 남은 시간을 보여 주고 언제든 멈춰요.</p></div>
+      </article>
+      <article class="cell">
+        <div class="viz" aria-hidden="true"><div class="stackv"><div class="menubar"><span>Wi&#8209;Fi</span><span class="me">LimoDrop 16% · 10초</span><span>12월 8일 (화)</span></div><div class="note"><b>SM S931N 연결됨</b>눌러서 LimoDrop 열기</div></div></div>
+        <div class="txt"><h3>메뉴 막대에서 대기</h3><p>창을 닫아도 메뉴 막대에 남아 폰을 꽂으면 알려 줘요.</p></div>
+      </article>
+      <article class="cell w3">
+        <div class="viz" aria-hidden="true"><div class="keys"><kbd>⌘&nbsp;C</kbd><kbd>⌘&nbsp;V</kbd><kbd>⌥⌘&nbsp;V</kbd><kbd>Return</kbd><kbd>⇧&nbsp;클릭</kbd><kbd>⌘&nbsp;⌫</kbd></div></div>
+        <div class="txt"><h3>Finder처럼 다루기</h3><p>복사·이동부터 이름 바꾸기까지 Finder와 같은 단축키로 해요.</p></div>
+      </article>
+      <article class="cell w3">
+        <div class="viz" aria-hidden="true"><div class="store">
+          <div><div class="lbl"><span>내장 저장공간</span><span>38.2&nbsp;GB 남음</span></div><div class="bar"><i class="s1" data-w="46"></i><i class="s4" data-w="18"></i></div></div>
+          <div><div class="lbl"><span>SD 카드</span><span>51.0&nbsp;GB 남음</span></div><div class="bar"><i class="s2" data-w="20"></i></div></div>
+        </div></div>
+        <div class="txt"><h3>저장 공간과 SD 카드</h3><p>폰과 SD 카드의 남은 공간을 사이드바에서 바로 봐요.</p></div>
+      </article>
+      <article class="cell w3">
+        <div class="viz" aria-hidden="true"><div class="imp">
+          <span class="s1"></span><span class="s2"></span><span class="s3"></span><span class="s4"></span><span class="s5"></span><span class="s6"></span><span class="s2 new"></span><span class="s3 new"></span>
+          <span class="s4"></span><span class="s5"></span><span class="s1"></span><span class="s6"></span><span class="s3"></span><span class="s1 new"></span><span class="s4 new"></span><span class="s6 new"></span>
+        </div></div>
+        <div class="txt"><h3>새 사진만 가져오기</h3><p>Mac 폴더에 아직 없는 사진·동영상만 골라 가져와요.</p></div>
+      </article>
+      <article class="cell w3">
+        <div class="viz" aria-hidden="true"><div class="dlg"><b>새 버전 v1.7.15가 있어요</b>켤 때와 하루 한 번 확인해요.<div class="acts"><span>나중에</span><span>새로운 점 보기</span><span class="go">업데이트</span></div></div></div>
+        <div class="txt"><h3>자동 업데이트</h3><p>누르면 내려받아 바꾼 뒤 다시 열어요.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="install" aria-labelledby="install-h">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="install-h">처음 한 번만 세 단계면 돼요.</h2>
+      <p>adb는 따로 설치하지 않아도 돼요. 없으면 LimoDrop이 구글 서명이 확인된 공식 platform-tools를 알아서 받아 와요.</p>
+    </div>
+    <ol class="steps">
+      <li class="step"><div class="n" aria-hidden="true">1</div><h3>DMG 받아서 설치</h3><p>DMG를 받아 Applications로 끌어다 놓아요. 처음 열 때 보안 경고가 뜨면 <b>시스템 설정 → 개인정보 보호 및 보안</b> 탭의 <b>다음에서 다운로드한 응용 프로그램 허용</b>에서 “그래도&nbsp;허용”(또는 “그래도&nbsp;열기”)을 눌러 주세요.</p><p class="label code-hint">그래도 안 열리면 터미널에서 아래 명령어를 한 번 실행해요.</p><div class="codebox"><pre tabindex="0" aria-label="격리 해제 명령어"><code id="cmd-xattr">xattr -dr com.apple.quarantine /Applications/LimoDrop.app</code></pre><button class="copy" type="button" data-copy-from="cmd-xattr" data-label="복사" data-ok="명령어를 복사했어요">복사</button></div></li>
+      <li class="step"><div class="n" aria-hidden="true">2</div><h3>USB 디버깅 켜기</h3><p>개발자 옵션에서 USB 디버깅을 켜요. 순서는 아래 탭에 있어요.</p></li>
+      <li class="step"><div class="n" aria-hidden="true">3</div><h3>꽂고, 끌어다 놓기</h3><p>폰에서 “이 컴퓨터에서 항상 허용”을 누르면 끝이에요.</p></li>
+    </ol>
+    <h3 class="sub-h">폰을 연결하는 세 가지 방법</h3>
+    <div class="tablist" role="tablist" aria-label="연결 방법">
+      <button class="tab" type="button" role="tab" id="t-usb" aria-selected="true" aria-controls="p-usb" tabindex="0">USB 케이블</button>
+      <button class="tab" type="button" role="tab" id="t-qr" aria-selected="false" aria-controls="p-qr" tabindex="-1">Wi&#8209;Fi QR 코드</button>
+      <button class="tab" type="button" role="tab" id="t-code" aria-selected="false" aria-controls="p-code" tabindex="-1">페어링 코드</button>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="p-usb" aria-labelledby="t-usb" tabindex="0">
+      <ol><li>폰에서 <b>설정 → 휴대전화 정보 → 소프트웨어 정보</b>의 빌드번호를 7번 눌러 개발자 옵션을 켜요.</li><li><b>개발자 옵션 → USB 디버깅</b>을 켜요.</li><li>케이블로 Mac에 꽂은 다음 폰에 뜬 창에서 <b>이 컴퓨터에서 항상 허용</b>을 체크한 뒤 허용을 눌러요.</li></ol>
+      <p>가장 빠른 방법이에요. 큰 동영상은 케이블이 나아요.</p>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="p-qr" aria-labelledby="t-qr" tabindex="0" hidden>
+      <ol><li>폰과 Mac을 같은 Wi&#8209;Fi에 연결해요. (Android 11 이상)</li><li>LimoDrop에서 <b>기기 → 무선으로 연결…</b>을 눌러요.</li><li>폰의 <b>개발자 옵션 → 무선 디버깅 → QR 코드로 기기 페어링</b>으로 화면의 QR을 스캔하면 끝이에요.</li></ol>
+      <p>USB로 한 번 연결해 둔 폰이라면 <b>Wi&#8209;Fi로 전환</b>만 눌러도 돼요. 케이블을 뽑으면 Wi&#8209;Fi로 이어서 연결해요.</p>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="p-code" aria-labelledby="t-code" tabindex="0" hidden>
+      <ol><li>폰에서 <b>무선 디버깅 → 페어링 코드로 기기 페어링</b>을 눌러요.</li><li>LimoDrop에 IP 주소와 포트가 자동으로 채워지면 폰에 보이는 6자리 코드를 넣고 <b>페어링</b>을 눌러요.</li><li>페어링은 한 번이면 돼요. 다음부터는 무선 디버깅만 켜면 자동으로 연결돼요.</li></ol>
+      <p>QR 스캔이 어려울 때 쓰는 방법이에요.</p>
+    </div>
+
+    <h3 class="sub-h">폰이 안 보일 때</h3>
+    <div class="acc">
+      <h4><button class="acc-btn" type="button" aria-expanded="false" aria-controls="a1" id="ab1">폰에서 허용을 눌렀는데도 연결이 안 돼요<span class="chev" aria-hidden="true"></span></button></h4>
+      <section class="acc-panel" id="a1" aria-labelledby="ab1" hidden>터미널에서 <code>adb devices</code>를 실행했을 때 <code>unauthorized</code>로 나오면 폰의 허용 창에서 허용을 다시 누르세요. 그래도 그대로면 <code>adb reconnect</code>를 실행하거나 케이블을 다시 꽂으면 돼요.</section>
+      <h4><button class="acc-btn" type="button" aria-expanded="false" aria-controls="a2" id="ab2">폰에 허용 창이 안 떠요<span class="chev" aria-hidden="true"></span></button></h4>
+      <section class="acc-panel" id="a2" aria-labelledby="ab2" hidden><b>개발자 옵션 → USB 디버깅 권한 승인 취소</b>를 누른 뒤 케이블을 다시 꽂으세요.</section>
+      <h4><button class="acc-btn" type="button" aria-expanded="false" aria-controls="a3" id="ab3">기기 목록이 비어 있어요<span class="chev" aria-hidden="true"></span></button></h4>
+      <section class="acc-panel" id="a3" aria-labelledby="ab3" hidden>충전 전용 케이블이 아닌지, 폰 잠금이 풀려 있는지 확인하세요. 자기 adb를 따로 쓰는 다른 폰 관리 앱이 함께 켜져 있으면 연결을 서로 가져가려 할 수 있으니 하나만 켜 두세요.</section>
+      <h4><button class="acc-btn" type="button" aria-expanded="false" aria-controls="a4" id="ab4">macOS가 앱을 열지 못하게 막아요<span class="chev" aria-hidden="true"></span></button></h4>
+      <section class="acc-panel" id="a4" aria-labelledby="ab4" hidden>아직 Apple 공증을 받지 않은 앱이라 처음 한 번은 막혀요. 경고 창을 닫고 <b>시스템 설정 → 개인정보 보호 및 보안</b> 탭을 열어 아래쪽 <b>다음에서 다운로드한 응용 프로그램 허용</b> 항목을 보세요. LimoDrop이 차단됐다는 문구 옆의 “그래도&nbsp;허용”(macOS 버전에 따라 “그래도&nbsp;열기”)을 누르고 암호나 Touch ID로 확인한 뒤 앱을 다시 열면 돼요. 이 항목이 안 보이면 위 설치 단계의 명령어를 터미널에서 한 번 실행하세요.</section>
+      <h4><button class="acc-btn" type="button" aria-expanded="false" aria-controls="a5" id="ab5">무선 연결이 풀렸어요<span class="chev" aria-hidden="true"></span></button></h4>
+      <section class="acc-panel" id="a5" aria-labelledby="ab5" hidden>폰을 다시 시작하면 무선 연결이 풀려요. 무선 디버깅으로 연결했다면 폰에서 무선 디버깅을 다시 켜면 저절로 붙어요. Wi&#8209;Fi로 전환해 쓰던 폰이라면 USB로 꽂고 <b>Wi&#8209;Fi로 전환</b>을 다시 누르세요.</section>
+    </div>
+  </div>
+</section>
+
+<section id="report" aria-labelledby="report-h">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="report-h">오류를 찾았다면 알려 주세요.</h2>
+      <p>PDF와 한글(HWP) 문서 미리보기는 새로 붙인 기능이라 아직 오류가 있을 수 있어요. GitHub 이슈로 남겨 주시면 확인해서 고칠게요.</p>
+    </div>
+    <div class="report">
+      <div>
+        <h3 class="label">제보에 이런 내용이 있으면 빨리 찾을 수 있어요</h3>
+        <ul class="report-list">
+          <li>폰 모델과 Android 버전</li>
+          <li>macOS 버전과 LimoDrop 버전</li>
+          <li>어떤 파일에서 무엇을 눌렀을 때 생겼는지</li>
+          <li>화면 캡처 (개인 정보는 가려 주세요)</li>
+        </ul>
+      </div>
+      <div class="report-act">
+        <a class="btn primary" href="https://github.com/dubu-alt/LimoDrop/issues/new?title=%5B%EC%A0%9C%EB%B3%B4%5D%20&amp;body=%23%23%20%EC%96%B4%EB%96%A4%20%EB%AC%B8%EC%A0%9C%EC%9D%B8%EA%B0%80%EC%9A%94%3F%0A%0A%0A%23%23%20%EC%96%B4%EB%96%BB%EA%B2%8C%20%ED%95%98%EB%A9%B4%20%EB%8B%A4%EC%8B%9C%20%EC%83%9D%EA%B8%B0%EB%82%98%EC%9A%94%3F%0A1.%20%0A2.%20%0A%0A%23%23%20%ED%99%98%EA%B2%BD%0A-%20%ED%8F%B0%20%EB%AA%A8%EB%8D%B8%3A%0A-%20Android%20%EB%B2%84%EC%A0%84%3A%0A-%20macOS%20%EB%B2%84%EC%A0%84%3A%0A-%20LimoDrop%20%EB%B2%84%EC%A0%84%3A%0A-%20%EC%97%B0%EA%B2%B0%20%EB%B0%A9%EB%B2%95%3A%20USB%20%2F%20Wi-Fi%0A%0A%23%23%20%ED%99%94%EB%A9%B4%20%EC%BA%A1%EC%B2%98%0A%28%EA%B0%9C%EC%9D%B8%20%EC%A0%95%EB%B3%B4%EA%B0%80%20%EB%B3%B4%EC%9D%B4%EB%A9%B4%20%EA%B0%80%EB%A0%A4%20%EC%A3%BC%EC%84%B8%EC%9A%94%29%0A">GitHub 이슈로 제보하기</a>
+        <a class="btn ghost" href="https://github.com/dubu-alt/LimoDrop/issues">올라온 이슈 보기</a>
+        <p class="label">제보하려면 GitHub 계정이 필요해요. 같은 문제가 이미 올라와 있으면 그 이슈에 댓글로 덧붙여 주세요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final" aria-labelledby="final-h">
+  <div class="wrap">
+    <img src="assets/icon.png" width="1024" height="1024" loading="lazy" alt="">
+    <h2 id="final-h" translate="no">LimoDrop</h2>
+    <p>폰과 Mac 사이로 파일을 태워 나르는 리무진, 끌어다 놓기 한 번이면 돼요.</p>
+    <div class="cta">
+      <a class="btn primary dl" href="https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.15/LimoDrop-1.7.15.dmg" download><span class="row1">Mac용 무료 다운로드</span><small>v1.7.15, DMG 파일 3.5MB</small></a>
+      <a class="btn ghost" href="https://github.com/dubu-alt/LimoDrop">GitHub에서 소스 보기</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog class="lb" id="lb" aria-label="스크린샷 크게 보기">
+  <figure>
+    <img src="assets/grid-ko.png?v=2" width="1876" height="1099" alt="">
+    <figcaption class="bar"><span id="lb-cap"></span>
+      <span class="ctl"><span id="lb-pos" aria-live="polite"></span><button type="button" data-prev aria-label="이전 스크린샷">이전</button><button type="button" data-next aria-label="다음 스크린샷">다음</button><button type="button" data-close>닫기</button></span>
+    </figcaption>
+  </figure>
+</dialog>
+<p class="sr" id="say" role="status" aria-live="polite"></p>
+<button class="totop" type="button" id="totop" aria-label="맨 위로 가기" title="맨 위로"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3.5M3.5 8 8 3.5 12.5 8"/></svg></button>
+<aside class="sbar" aria-label="Mac에서 열기">
+  <div class="info"><b>Mac용 앱이에요</b>링크를 복사해 Mac에서 열어 주세요</div>
+  <button class="btn primary" type="button" data-copy="https://github.com/dubu-alt/LimoDrop" data-label="링크 복사" data-ok="링크를 복사했어요. Mac에서 붙여 넣어 열어 주세요">링크 복사</button>
+</aside>
+
+<footer><div class="wrap">
+  <span>© 2026 <span translate="no">LimoDrop</span>, made by <a href="https://github.com/dubu-alt" translate="no">dubu-alt</a></span>
+  <span>Things carried, not thrown.</span>
+</div></footer>
+
+<script>
+  // 데모 영상: 움직임 줄이기 설정이면 멈춘 채로 시작, 버튼으로 재생/일시정지
+  const v = document.getElementById('demo'), b = document.getElementById('vctl');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sync = () => {
+    const paused = v.paused;
+    b.setAttribute('aria-label', paused ? '데모 영상 재생' : '데모 영상 일시정지');
+    b.setAttribute('aria-pressed', String(paused));
+    document.getElementById('ico-pause').hidden = paused;
+    document.getElementById('ico-play').hidden = !paused;
+  };
+  b.addEventListener('click', () => { v.paused ? v.play() : v.pause(); });
+  v.addEventListener('play', sync); v.addEventListener('pause', sync);
+  if (!reduce) v.play().catch(sync); else sync();
+
+  // 내비: 아래로 스크롤하면 숨기고, 위로 올리거나 키보드 포커스가 들어오면 보이기
+  const nav = document.querySelector('nav'); let last = 0;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    nav.classList.toggle('hide', y > last && y > 200 && !nav.contains(document.activeElement));
+    last = y;
+  }, { passive: true });
+  nav.addEventListener('focusin', () => nav.classList.remove('hide'));
+  // ui-pattern-atlas: image hotspots (one open at a time, Esc closes and returns focus)
+  const hots = [...document.querySelectorAll('.hot > button')];
+  const closeHot = (b, focus) => { b.setAttribute('aria-expanded','false'); document.getElementById(b.getAttribute('aria-controls')).hidden = true; if (focus) b.focus(); };
+  hots.forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    hots.forEach(o => closeHot(o));
+    if (!open) { b.setAttribute('aria-expanded','true'); document.getElementById(b.getAttribute('aria-controls')).hidden = false; }
+  }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = hots.find(b => b.getAttribute('aria-expanded') === 'true'); if (o) closeHot(o, true); } });
+
+  // ui-pattern-atlas: lightbox (native dialog, ←/→, n / total announced, focus returns to the thumbnail)
+  const shots = [
+    ['assets/grid-ko.png?v=2', '그리드 보기: 폰 사진 썸네일과 오른쪽 Mac 패널'],
+    ['assets/list-ko.png?v=2', '리스트 보기: 이름, 크기, 날짜를 썸네일과 함께'],
+    ['assets/backup-ko.png?v=2', '백업 확인: 이름이 달라도 내용이 같으면 백업된 것으로 찾기']
+  ];
+  const lb = document.getElementById('lb'), lbImg = lb.querySelector('img'), lbCap = document.getElementById('lb-cap'), lbPos = document.getElementById('lb-pos');
+  let lbI = 0, lbFrom = null;
+  const lbShow = i => { lbI = (i + shots.length) % shots.length; lbImg.src = shots[lbI][0]; lbImg.alt = shots[lbI][1]; lbCap.textContent = shots[lbI][1]; lbPos.textContent = `${lbI + 1} / ${shots.length}`; };
+  document.querySelectorAll('[data-lb]').forEach(t => t.addEventListener('click', () => { lbFrom = t; lbShow(+t.dataset.lb); lb.showModal(); }));
+  lb.querySelector('[data-prev]').addEventListener('click', () => lbShow(lbI - 1));
+  lb.querySelector('[data-next]').addEventListener('click', () => lbShow(lbI + 1));
+  lb.querySelector('[data-close]').addEventListener('click', () => lb.close());
+  lb.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') lbShow(lbI - 1); if (e.key === 'ArrowRight') lbShow(lbI + 1); });
+  lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+  lb.addEventListener('close', () => lbFrom && lbFrom.focus());
+
+  // ui-pattern-atlas: copy button (label flips to 복사됨, result announced, failure says so)
+  const say = document.getElementById('say');
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const text = b.dataset.copy || document.getElementById(b.dataset.copyFrom).textContent.trim();
+    const label = b.dataset.label;
+    try { await navigator.clipboard.writeText(text); b.textContent = '복사됨'; b.dataset.done = ''; say.textContent = b.dataset.ok || '복사했어요'; }
+    catch { b.textContent = '복사 실패'; say.textContent = '복사하지 못했어요. 직접 선택해서 복사해 주세요.'; }
+    setTimeout(() => { b.textContent = label; delete b.dataset.done; }, 2000);
+  }));
+
+  // ui-pattern-atlas: tabs (roving tabindex, ←/→, Home/End)
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const pick = (t, focus) => { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; }); if (focus) t.focus(); };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pick(t));
+    t.addEventListener('keydown', e => {
+      const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (n !== undefined) { e.preventDefault(); pick(tabs[(n + tabs.length) % tabs.length], true); }
+    });
+  });
+
+  // ui-pattern-atlas: accordion
+  document.querySelectorAll('.acc-btn').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    b.setAttribute('aria-expanded', String(!open));
+    document.getElementById(b.getAttribute('aria-controls')).hidden = open;
+  }));
+
+  // ui-pattern-atlas: sticky action bar, shown once the hero buttons scroll away
+  const sbar = document.querySelector('.sbar'), heroCta = document.querySelector('.hero .cta');
+  new IntersectionObserver(([en]) => sbar.classList.toggle('show', !en.isIntersecting && en.boundingClientRect.top < 0)).observe(heroCta);
+  // 맨 위로 가기: 첫 화면을 지나면 나타나고, 누르면 맨 위로 올라가며 포커스를 로고로 옮김
+  const toTop = document.getElementById('totop'), brand = document.querySelector('nav .brand');
+  const syncTop = () => toTop.classList.toggle('show', scrollY > innerHeight * 0.9);
+  addEventListener('scroll', syncTop, { passive: true }); syncTop();
+  toTop.addEventListener('click', () => {
+    scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    nav.classList.remove('hide'); brand.focus({ preventScroll: true });
+  });
+</script>
+</body>
+</html>
