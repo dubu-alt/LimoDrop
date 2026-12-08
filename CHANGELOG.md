@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.15](https://github.com/dubu-alt/LimoDrop/compare/v1.7.14...v1.7.15) (2026-12-08)
+
+
+### 버그 수정
+
+* 도구 막대 사용자화를 열면 앱이 종료되던 문제 ([#40](https://github.com/dubu-alt/LimoDrop/issues/40)) ([bce2e04](https://github.com/dubu-alt/LimoDrop/commit/bce2e04e3be59063261791f12133484b8b488c6f))
+
+
+### 문서
+
+* v1.7.15 업데이트 노트 ([#43](https://github.com/dubu-alt/LimoDrop/issues/43)) ([feb6cac](https://github.com/dubu-alt/LimoDrop/commit/feb6cac186922d3a255d0423e0d391f31909c3bd))
+
 ## [1.7.14](https://github.com/dubu-alt/LimoDrop/compare/v1.7.13...v1.7.14) (2026-12-08)
 
 
