@@ -36,3 +36,30 @@ jobs:
         run: gh release upload "${{ needs.release-please.outputs.tag_name }}" LimoDrop-*.dmg --clobber
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # x.y.15 다음 릴리즈는 x.(y+1).0: .15가 나오면 설정에 release-as를 걸고, 그 버전이 나오면 푼다.
+  # GITHUB_TOKEN으로 푸시한 커밋은 워크플로를 다시 돌리지 않으니, 다음 fix/feat 푸시 때 릴리즈 PR에 반영된다.
+  minor-after-15:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 다음 릴리즈 버전 설정
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          v="${TAG#v}"; cfg=release-please-config.json
+          IFS=. read -r major minor patch <<< "$v"
+          if [ "$patch" = 15 ]; then
+            jq --arg n "$major.$((minor + 1)).0" '.packages["."]["release-as"] = $n' "$cfg" > "$cfg.tmp" && mv "$cfg.tmp" "$cfg"
+          elif [ "$(jq -r '.packages["."]["release-as"] // empty' "$cfg")" = "$v" ]; then
+            jq 'del(.packages["."]["release-as"])' "$cfg" > "$cfg.tmp" && mv "$cfg.tmp" "$cfg"
+          fi
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: v$v 다음 릴리즈 버전 설정"
+          git push
