@@ -34,7 +34,8 @@
           "section": "기타",
           "hidden": true
         }
-      ]
+      ],
+      "release-as": "1.8.0"
     }
   }
 }
