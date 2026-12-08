@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#111620">
+<script>/* 스크립트가 켜졌음을 표시하고, 저장된 화면 모드를 그리기 전에 적용 (기본: 시스템 설정 따라 자동) */document.documentElement.classList.add("js");try{const t=localStorage.getItem("limodrop-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>LimoDrop: 폰과 Mac 사이, 파일을 태워 나르는 리무진</title>
 <meta name="description" content="USB나 Wi&#8209;Fi로 연결한 안드로이드 폰 파일을 Mac에서 썸네일과 함께 보고 끌어다 놓아 주고받는 macOS 앱">
 <meta property="og:title" content="LimoDrop">
@@ -13,21 +14,24 @@
 <meta property="og:url" content="https://dubu-alt.github.io/LimoDrop/">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://dubu-alt.github.io/LimoDrop/">
+<link rel="alternate" hreflang="ko" href="https://dubu-alt.github.io/LimoDrop/">
+<link rel="alternate" hreflang="en" href="https://dubu-alt.github.io/LimoDrop/en/">
+<link rel="alternate" hreflang="x-default" href="https://dubu-alt.github.io/LimoDrop/">
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- 한글·영문 서체: fonts-archive (github.com/fonts-archive), 쓰는 글자만 받는 dynamic subset -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/fonts-archive/SUIT/subsets/SUIT-dynamic-subset.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/fonts-archive/MaruBuri/subsets/MaruBuri-dynamic-subset.css">
+<!-- 한글 서체: 원티드 산스 (눈누 기본 고딕, OFL), 쓰는 글자만 받는 split 파일 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<!-- 코드 서체 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/fonts-archive/IntelOneMono/IntelOneMono.css">
 <!-- 워드마크는 로고와 같은 Italiana 유지 -->
 <link href="https://fonts.googleapis.com/css2?family=Italiana&display=swap" rel="stylesheet">
 <style>
-  /* Hallmark · checked: 2026-12-08 · genre: atmospheric (inferred)
+  /* Hallmark · checked: 2026-12-08 · genre: atmospheric (inferred) · modes: light+dark
    * floor: fixed 67, 58, 47a, 49a · structural: 9, 59 varied · 44c kept (Stage: the real app window sits under the hero text)
    * built: the project · redesign: polish · v2.0.0 */
-  /* Hallmark · waive 37 · four families: SUIT body, Maru Buri heads, Italiana wordmark, Intel One Mono code · the LimoDrop wordmark is the logo face and the xattr command needs a code face */
+  /* Hallmark · waive 37 · three families: Wanted Sans body and heads, Italiana wordmark, Intel One Mono code · the LimoDrop wordmark is the logo face and the xattr command needs a code face */
   /* Hallmark · waive 26b · no form control and no aria-disabled on the page · LimoDrop page has only links, tabs and toggles, nothing is ever disabled */
   /* LimoDrop · Lacquered Transit (docs/brand/PHILOSOPHY.md)
      nav: brand left, section links, one download action · footer: one line
@@ -35,28 +39,46 @@
   :root{
     /* colour */
     --lacquer-0:#090B10; --lacquer-1:#111620; --lacquer-2:#1E2635; --lacquer-well:#05070b; --surface:#0d1017;
-    --ink:#EEF1F6; --sub:#B4BCC9; --mute:#939DAE; --plate-ink:#A3ADBE;
+    --ink:#EEF1F6; --sub:#B4BCC9; --mute:#939DAE;
     --green1:#7BEBAA; --green2:#1C9A52; --green-mid:#3CC57A; --green-ink:#06210F; --blue:#5AA8FF;
     --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.2); --sheen:rgba(255,255,255,.09);
-    --shade:rgba(0,0,0,.28); --tint-green:rgba(123,235,170,.10); --tint-green-strong:rgba(123,235,170,.28);
+    --shade:transparent; --tint-green:rgba(123,235,170,.10); --tint-green-strong:rgba(123,235,170,.28);
     --rail-green:rgba(123,235,170,.5); --rail-blue:rgba(90,168,255,.5); --hover-fill:rgba(255,255,255,.07); --scrim:rgba(5,7,11,.88); --shine:rgba(255,255,255,.45);
+    --accent:var(--green1); --drop:transparent; --drop-soft:transparent; --scheme:dark; --w-body:400;
+    /* fixed plate colours: the app screenshots and the QR card look the same in both themes */
+    --plate-paper:#EEF1F6; --plate-ink:#090B10; --plate-accent:#7BEBAA; --plate-accent-ink:#06210F;
+    --col-gap:var(--s8);
     /* type */
-    --f-display:"Italiana",serif; --f-plate:"SUIT",sans-serif; --f-kr:"SUIT","Apple SD Gothic Neo",system-ui,sans-serif; --f-head:"Maru Buri","SUIT",serif; --f-mono:"Intel One Mono",ui-monospace,Menlo,monospace;
+    --f-display:"Italiana",serif; --f-plate:"Wanted Sans Variable","Wanted Sans","Apple SD Gothic Neo",sans-serif; --f-kr:"Wanted Sans Variable","Wanted Sans","Apple SD Gothic Neo",sans-serif; --f-head:var(--f-kr); --w-head:600; --ls-head:-.015em; --f-mono:"Intel One Mono",ui-monospace,Menlo,monospace;
     /* space (4px scale) */
     --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s7:28px; --s8:32px; --s9:36px; --s10:40px; --s12:48px; --s14:56px; --s16:64px; --s20:80px; --s24:96px; --s28:112px; --s36:144px;
     --ease:cubic-bezier(.2,.7,.2,1);
   }
+  /* light theme: chosen explicitly, or auto when the system is light */
+  :root[data-theme="light"]{--scheme:light;
+    --lacquer-0:#F4F6F9; --lacquer-1:#FBFCFE; --lacquer-2:#E8ECF3; --lacquer-well:#ECEFF5; --surface:#FBFCFE;
+    --ink:#141923; --sub:#434C5E; --mute:#5A6375; --accent:#117A45; --blue:#1F6FD1;
+    --line:rgba(16,24,40,.1); --line-strong:rgba(16,24,40,.22); --sheen:rgba(28,154,82,.08);
+    --shade:rgba(20,30,50,.16); --tint-green:rgba(28,154,82,.08); --tint-green-strong:rgba(28,154,82,.32);
+    --hover-fill:rgba(16,24,40,.05); --scrim:rgba(238,241,246,.94); --drop:rgb(20 30 50 / .16); --drop-soft:rgb(20 30 50 / .12); --w-body:400;}
+  @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--scheme:light;
+    --lacquer-0:#F4F6F9; --lacquer-1:#FBFCFE; --lacquer-2:#E8ECF3; --lacquer-well:#ECEFF5; --surface:#FBFCFE;
+    --ink:#141923; --sub:#434C5E; --mute:#5A6375; --accent:#117A45; --blue:#1F6FD1;
+    --line:rgba(16,24,40,.1); --line-strong:rgba(16,24,40,.22); --sheen:rgba(28,154,82,.08);
+    --shade:rgba(20,30,50,.16); --tint-green:rgba(28,154,82,.08); --tint-green-strong:rgba(28,154,82,.32);
+    --hover-fill:rgba(16,24,40,.05); --scrim:rgba(238,241,246,.94); --drop:rgb(20 30 50 / .16); --drop-soft:rgb(20 30 50 / .12); --w-body:400;}}
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth;color-scheme:dark;overflow-x:clip;scrollbar-color:var(--mute) var(--lacquer-0)}
+  html{scroll-behavior:smooth;color-scheme:var(--scheme);overflow-x:clip;scrollbar-color:var(--mute) var(--lacquer-0)}
   @media (pointer:fine){html{overscroll-behavior:none}}
   body{
-    background:var(--lacquer-0); color:var(--ink); font-family:var(--f-kr); font-weight:300; overflow-x:clip;
+    background:var(--lacquer-0); color:var(--ink); font-family:var(--f-kr); font-weight:var(--w-body); overflow-x:clip;
     -webkit-font-smoothing:antialiased; word-break:keep-all; overflow-wrap:break-word;
     -webkit-tap-highlight-color:var(--tint-green); touch-action:manipulation; caret-color:var(--green1);
   }
-  ::selection{background:var(--green2);color:var(--ink)}
+  b,strong{font-family:var(--f-head);font-weight:var(--w-head)}
+  ::selection{background:var(--tint-green-strong);color:var(--ink)}
   a{color:inherit;text-decoration:none}
-  :focus-visible{outline:2px solid var(--green1);outline-offset:3px;border-radius:6px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
   .skip{position:absolute;left:var(--s4);top:var(--s3);z-index:100;padding:var(--s3) var(--s4);border-radius:var(--s2);background:var(--green1);color:var(--green-ink);font-weight:500;
         transform:translateY(-200%);transition:transform .2s var(--ease)}
   .skip:focus{transform:none}
@@ -85,6 +107,15 @@
   .btn.ghost{border:1px solid var(--line-strong);color:var(--ink)}
   .btn.ghost:hover{background-color:var(--hover-fill)}
   nav .btn{min-height:40px;padding:var(--s2) var(--s4);font-size:13px}
+  nav .act{display:flex;align-items:center;gap:var(--s3)}
+  nav .lang{display:inline-flex;align-items:center;min-height:40px;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--sub);transition:color .2s,border-color .2s}
+  nav .lang:hover{color:var(--ink);border-color:var(--sub)}
+  .theme{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--sub);cursor:pointer;transition:color .2s,border-color .2s}
+  .theme:hover{color:var(--ink);border-color:var(--sub)}
+  html:not(.js) .theme{display:none}
+  .theme svg{width:18px;height:18px;display:none}
+  .theme[data-mode="auto"] .i-auto,.theme[data-mode="light"] .i-light,.theme[data-mode="dark"] .i-dark{display:block}
+  @media (max-width:480px){.brand-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}nav .act{gap:var(--s2)}}
 
   /* hero */
   .hero{position:relative;padding:var(--s36) 0 var(--s20);
@@ -100,7 +131,7 @@
   .one svg{width:100%;height:100%;overflow:visible;display:block}
   .drop-dot{animation:drip 3.2s cubic-bezier(.6,0,.4,1) infinite;transform-box:fill-box;transform-origin:center bottom}
   @keyframes drip{0%,60%,100%{transform:translateY(0)}72%{transform:translateY(6px) scaleY(1.08)}82%{transform:translateY(-1px)}}
-  .tag{font-family:var(--f-head);margin-top:var(--s6);font-size:clamp(20px,2.2vw,30px);color:var(--sub);text-wrap:balance}
+  .tag{font-family:var(--f-kr);margin-top:var(--s6);font-size:clamp(20px,2.2vw,30px);color:var(--sub);text-wrap:balance}
   .hero .hair{margin:var(--s8) 0 var(--s5);max-width:640px}
   .cta{display:flex;gap:var(--s4);flex-wrap:wrap;margin-top:var(--s9);align-items:center}
   .meta{list-style:none;font-size:13px;color:var(--sub);margin-top:var(--s4);display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s5)}
@@ -122,66 +153,54 @@
   #features{padding-top:var(--s24)}
   #install{background:var(--lacquer-1);border-block:1px solid var(--line);padding-bottom:var(--s28)}
   .head{max-width:720px;margin-bottom:var(--s16)}
-  h2{font-family:var(--f-head);font-weight:300;font-size:clamp(28px,3.6vw,48px);line-height:1.3;letter-spacing:-.01em;text-wrap:balance}
+  h2{font-family:var(--f-head);font-weight:var(--w-head);font-size:clamp(28px,3.6vw,48px);line-height:1.3;letter-spacing:var(--ls-head);text-wrap:balance}
   .head p{margin-top:var(--s5);color:var(--sub);font-size:17px;line-height:1.75;text-wrap:pretty}
 
-  /* route */
-  .route{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--s7);padding:var(--s12) 0;border-block:1px solid var(--line);overflow:hidden}
-  .node{text-align:center}
-  .node .dev{font-family:var(--f-display);font-size:38px;letter-spacing:.06em}
-  .node .label{display:block;margin-top:var(--s2)}
-  .node.phone .dev{color:var(--green1)} .node.mac .dev{color:var(--blue)}
-  .track{position:relative;width:min(44vw,520px);height:2px;background:linear-gradient(90deg,var(--rail-green),var(--rail-blue))}
-  .track i{position:absolute;left:0;right:0;top:-7px;height:16px;animation:ride 3.6s linear infinite;opacity:0}
-  .track i::before{content:"";position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
-    background:linear-gradient(135deg,var(--green1),var(--green2))}
-  .track i:nth-child(2){animation-delay:1.2s}.track i:nth-child(3){animation-delay:2.4s}
-  @keyframes ride{0%{transform:translateX(0);opacity:0}10%,90%{opacity:1}100%{transform:translateX(calc(100% - 16px));opacity:0}}
 
   /* apertures */
-  .apertures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s6)}
+  .apertures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--col-gap)}
   .ap{border-radius:18px;overflow:hidden;border:1px solid var(--line);transition:border-color .3s}
   .ap:hover{border-color:var(--line-strong)}
   .ap img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top left}
   .ap .cap{padding:var(--s5) var(--s6) var(--s6)}
-  .ap .cap h3{font-weight:500;font-size:17px;margin-bottom:var(--s2)}
-  .ap .cap p{color:var(--mute);font-size:14px;line-height:1.6}
+  .ap .cap h3{font-family:var(--f-head);font-weight:var(--w-head);letter-spacing:var(--ls-head);font-size:17px;margin-bottom:var(--s2)}
+  .ap .cap p{color:var(--mute);font-size:15px;line-height:1.6}
   .ap.focus{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);border-color:var(--tint-green-strong)}
-  .ap.focus img{aspect-ratio:auto;height:100%;padding:var(--s6);object-fit:contain;object-position:center;filter:drop-shadow(0 16px 28px rgb(0 0 0 / .4))}
+  .ap.focus img{aspect-ratio:auto;height:100%;padding:var(--s6);object-fit:contain;object-position:center;filter:drop-shadow(0 16px 28px var(--drop))}
   .ap.focus .cap{padding:var(--s12) var(--s10);display:flex;flex-direction:column;justify-content:center}
-  .ap.focus .cap h3{font-family:var(--f-head);font-size:22px;line-height:1.35;font-weight:300;margin-bottom:var(--s4)}
+  .ap.focus .cap h3{font-family:var(--f-head);font-size:22px;line-height:1.35;font-weight:var(--w-head);letter-spacing:var(--ls-head);margin-bottom:var(--s4)}
   .ap.focus .cap p{font-size:15px;color:var(--sub)}
   .ap.focus ol{margin-top:var(--s6);list-style:none;counter-reset:s}
   .ap.focus li{counter-increment:s;color:var(--sub);font-size:14px;padding-block:var(--s3);border-top:1px solid var(--line);display:flex;gap:var(--s4)}
-  .ap.focus li::before{content:counter(s);font-family:var(--f-plate);color:var(--green1);min-width:1ch}
+  .ap.focus li::before{content:counter(s);font-family:var(--f-plate);color:var(--accent);min-width:1ch}
 
   /* features */
   .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
   .f{padding:var(--s9) var(--s8) var(--s10);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .f h3{font-weight:400;font-size:19px;margin-bottom:var(--s3)}
-  .f p{color:var(--mute);font-size:14.5px;line-height:1.7}
+  .f h3{font-family:var(--f-head);font-weight:var(--w-head);letter-spacing:var(--ls-head);font-size:19px;margin-bottom:var(--s3)}
+  .f p{color:var(--mute);font-size:15.5px;line-height:1.7}
   kbd{font-family:var(--f-plate);font-size:12px;padding:2px var(--s2);border-radius:6px;border:1px solid var(--line-strong);color:var(--sub);white-space:nowrap}
 
   /* steps: a real sequence, numbered */
-  .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s6);list-style:none;counter-reset:st}
+  .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--col-gap);list-style:none;counter-reset:st}
   .step{padding-top:var(--s6);border-top:1px solid var(--line-strong);min-width:0}
   .step .n{font-family:var(--f-plate);font-weight:300;font-size:48px;line-height:1;color:var(--mute)}
-  .step h3{font-weight:400;font-size:19px;line-height:1.35;margin:var(--s5) 0 var(--s3)}
-  .step p{color:var(--mute);font-size:14.5px;line-height:1.7}
-  pre{margin-top:var(--s4);padding:var(--s4);border-radius:10px;background:var(--lacquer-well);font-size:12px;color:var(--green1);
+  .step h3{font-family:var(--f-head);font-weight:var(--w-head);letter-spacing:var(--ls-head);font-size:19px;line-height:1.35;margin:var(--s5) 0 var(--s3)}
+  .step p{color:var(--mute);font-size:15.5px;line-height:1.7}
+  pre{margin-top:var(--s4);padding:var(--s4);border-radius:10px;background:var(--lacquer-well);font-size:12px;color:var(--accent);
       overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-family:var(--f-mono);max-width:100%}
 
   /* report */
   #report{padding:var(--s28) 0 var(--s12)}
-  .report{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--s12);align-items:start;border-top:1px solid var(--line);padding-top:var(--s10)}
-  .report h3{font-weight:400;margin-bottom:var(--s3)}
+  .report{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--col-gap);align-items:start;border-top:1px solid var(--line);padding-top:var(--s10)}
+  .report h3{font-family:var(--f-head);font-weight:var(--w-head);letter-spacing:var(--ls-head);margin-bottom:var(--s3)}
   .report-list{list-style:none;counter-reset:r}
   .report-list li{counter-increment:r;display:flex;gap:var(--s4);padding-block:var(--s3);border-bottom:1px solid var(--line);color:var(--sub);font-size:15px;line-height:1.6}
-  .report-list li::before{content:counter(r);font-family:var(--f-plate);color:var(--green1);min-width:1ch}
+  .report-list li::before{content:counter(r);font-family:var(--f-plate);color:var(--accent);min-width:1ch}
   .report-act{display:flex;flex-wrap:wrap;gap:var(--s4);align-items:center;padding-top:var(--s8)}
   .report-act .label{flex-basis:100%;line-height:1.6;margin-top:var(--s2)}
   .step .code-hint{margin-top:var(--s4);line-height:1.6}
-  .cell .txt a{color:var(--green1);text-decoration:underline;text-underline-offset:3px}
+  .cell .txt a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
   /* final */
   .final{text-align:center;padding:var(--s36) 0 var(--s28);background:radial-gradient(800px 400px at 50% 30%,var(--tint-green),transparent 70%)}
@@ -205,11 +224,11 @@
   @keyframes bob{50%{transform:translateY(-6px)}}
 
   /* drag scene: phone -> mac (ref: Dribbble "drag-n-drop between phone and desktop") */
-  .scene{position:relative;container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:var(--s6);align-items:center;padding:var(--s12) 0;border-block:1px solid var(--line)}
+  .scene{position:relative;container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:var(--col-gap);align-items:center;padding:var(--s12) 0;border-block:1px solid var(--line)}
   .phone{justify-self:center;width:180px;aspect-ratio:9/19;border-radius:28px;border:1.5px solid var(--line-strong);padding:var(--s3);position:relative;display:flex;flex-direction:column;gap:var(--s2)}
   .phone::before{content:"";width:56px;height:6px;border-radius:3px;background:var(--line-strong);align-self:center;margin-bottom:var(--s1)}
   .ph-label,.mw-label{font-size:12px;color:var(--mute)}
-  .ph-label{color:var(--green1)}
+  .ph-label{color:var(--accent)}
   .mw-label{color:var(--blue)}
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
   .tiles span{aspect-ratio:1;border-radius:4px}
@@ -235,8 +254,8 @@
   .bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
   .cell{grid-column:span 2;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:var(--s8);display:flex;flex-direction:column;gap:var(--s6);min-width:0;overflow:hidden}
   .cell.w3{grid-column:span 3}.cell.w4{grid-column:span 4}
-  .cell h3{font-weight:400;font-size:18px;margin-bottom:var(--s2)}
-  .cell p{color:var(--mute);font-size:14px;line-height:1.65}
+  .cell h3{font-family:var(--f-head);font-weight:var(--w-head);letter-spacing:var(--ls-head);font-size:18px;margin-bottom:var(--s2)}
+  .cell p{color:var(--mute);font-size:15px;line-height:1.65}
   .viz{flex:1;display:flex;align-items:center;justify-content:center;min-height:140px}
   .cell .txt{margin-top:auto}
 
@@ -248,10 +267,10 @@
 
   .nfc{display:grid;gap:var(--s3);font-size:18px;width:100%}
   .nfc .from{color:var(--mute)}
-  .nfc .to{color:var(--green1);font-size:24px}
+  .nfc .to{color:var(--accent);font-size:24px}
   .nfc .arrow{width:1px;height:20px;background:var(--line-strong);margin-left:var(--s2)}
 
-  .qr{width:112px;height:112px;padding:var(--s2);border-radius:var(--s3);background:var(--ink);color:var(--lacquer-0)}
+  .qr{width:112px;height:112px;padding:var(--s2);border-radius:var(--s3);background:var(--plate-paper);color:var(--plate-ink);border:1px solid var(--line-strong)}
   .qr svg{display:block;width:100%;height:100%}
 
   .prog{width:100%;display:grid;gap:var(--s2)}
@@ -269,6 +288,15 @@
   .keys{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center}
   .keys kbd{font-size:14px;padding:var(--s2) var(--s3);border-radius:var(--s2)}
 
+  .tbar{width:100%;display:flex;justify-content:center;align-items:flex-end;gap:var(--s1);padding:var(--s4) var(--s2) var(--s2);border-radius:var(--s3);background:var(--lacquer-2)}
+  .tb{display:flex;flex-direction:column;align-items:center;gap:var(--s1);min-width:0;padding:var(--s1) var(--s2);border-radius:6px;font-size:11px;line-height:1.3;color:var(--sub);white-space:nowrap}
+  .tb svg{width:20px;height:20px;flex:none}
+  .tb.drag{background:var(--lacquer-1);color:var(--ink);box-shadow:0 0 0 1.5px var(--accent),0 8px 16px var(--drop-soft);transform:translateY(-12px) rotate(-3deg);animation:tbdrag 4.4s var(--ease) infinite}
+  @keyframes tbdrag{0%,100%{transform:translateY(-12px) rotate(-3deg)}50%{transform:translate(-10px,-16px) rotate(2deg)}}
+  /* narrow cards (tablet 3-up, phones): let toolbar labels wrap, drop the Wi-Fi item from the menu bar mock */
+  .cell{container-type:inline-size}
+  .menubar > span{white-space:nowrap}
+  @container (max-width:300px){.tbar{gap:var(--s2)}.tb{white-space:normal;text-align:center;font-size:10px;padding-inline:2px;flex:1 1 0}.tb.drag{flex:0 0 auto;padding-inline:var(--s2)}.menubar > span:first-child{display:none}}
   .store{width:100%;display:grid;gap:var(--s4)}
   .store .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
   .store .bar i{display:block;height:100%}
@@ -303,28 +331,30 @@
 
   /* ui-pattern-atlas: image hotspots */
   .hs{position:relative;margin-bottom:var(--s16)}
-  .hs > img{display:block;width:100%;height:auto;filter:drop-shadow(0 24px 40px rgb(0 0 0 / .45))}
+  .hs > img{display:block;width:100%;height:auto;filter:drop-shadow(0 24px 40px var(--drop))}
   .hs-h{margin-bottom:var(--s6)}
-  .h1{--x:11.7%;--y:10.4%} .h2{--x:23.7%;--y:40.8%} .h3{--x:68.2%;--y:14.3%} .h4{--x:79.1%;--y:28.4%} .h5{--x:12.5%;--y:60.6%}
+  .h1{--x:13.9%;--y:15.8%} .h2{--x:30.2%;--y:29%} .h3{--x:90.4%;--y:12.3%} .h4{--x:85.3%;--y:54.3%} .h5{--x:17.1%;--y:85.3%}
   .hot{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%)}
-  .hot > button{width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);background:var(--green1);color:var(--green-ink);font:500 14px/1 var(--f-plate);cursor:pointer;
+  .hot > button{width:32px;height:32px;border-radius:50%;border:2px solid var(--plate-paper);background:var(--plate-accent);color:var(--plate-accent-ink);font:500 14px/1 var(--f-plate);cursor:pointer;
        display:grid;place-items:center;transition:transform .2s var(--ease),background-color .2s}
-  .hot > button:hover,.hot > button[aria-expanded="true"]{transform:scale(1.12);background:var(--ink)}
+  .hot > button:hover,.hot > button[aria-expanded="true"]{transform:scale(1.12);background:var(--plate-ink);color:var(--plate-paper);border-color:var(--plate-accent)}
+  .hot > button:focus-visible{outline-color:var(--plate-accent);outline-offset:2px}
   .hot .tip{position:absolute;top:calc(100% + var(--s3));left:50%;transform:translateX(-50%);width:260px;padding:var(--s4);border-radius:var(--s3);
-       background:var(--lacquer-1);border:1px solid var(--line-strong);font-size:13px;line-height:1.6;color:var(--sub);z-index:5}
+       background:var(--lacquer-1);border:1px solid var(--line-strong);font-size:14px;line-height:1.6;color:var(--sub);z-index:5}
   .hot .tip b{display:block;color:var(--ink);font-weight:500;margin-bottom:var(--s1)}
   .hot.edge-r .tip{left:auto;right:-8px;transform:none}
   .hot.edge-l .tip{left:-8px;transform:none}
+  .hot.up .tip{top:auto;bottom:calc(100% + var(--s3))}
   .hs-list{display:none;list-style:none;counter-reset:h;margin-top:var(--s6)}
-  .hs-list li{counter-increment:h;display:flex;gap:var(--s3);padding-block:var(--s3);border-top:1px solid var(--line);font-size:14px;color:var(--sub);line-height:1.6}
-  .hs-list li::before{content:counter(h);font-family:var(--f-plate);color:var(--green1)}
+  .hs-list li{counter-increment:h;display:flex;gap:var(--s3);padding-block:var(--s3);border-top:1px solid var(--line);font-size:15px;color:var(--sub);line-height:1.6}
+  .hs-list li::before{content:counter(h);font-family:var(--f-plate);color:var(--accent)}
   .hs-list b{color:var(--ink);font-weight:500}
 
   /* ui-pattern-atlas: lightbox */
   .shots{display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap;margin-bottom:var(--s16)}
   .shots .label{margin-right:var(--s2)}
   .thumb{width:160px;padding:0;border:1px solid var(--line-strong);border-radius:var(--s2);overflow:hidden;background:none;cursor:zoom-in;transition:border-color .2s}
-  .thumb:hover{border-color:var(--green1)}
+  .thumb:hover{border-color:var(--accent)}
   .thumb img{display:block;width:100%;height:auto}
   dialog.lb{margin:auto;max-width:min(1200px,94vw);width:100%;padding:0;border:0;background:transparent;color:var(--ink);overscroll-behavior:contain}
   dialog.lb::backdrop{background:var(--scrim)}
@@ -340,37 +370,37 @@
   .codebox pre{margin:0;flex:1;min-width:0;border-radius:0;background:none}
   .copy{flex:none;min-width:72px;border:0;border-left:1px solid var(--line);background:none;color:var(--sub);font:500 13px var(--f-kr);cursor:pointer;transition:color .2s,background-color .2s}
   .copy:hover{background:var(--hover-fill);color:var(--ink)}
-  .copy[data-done]{color:var(--green1)}
+  .copy[data-done]{color:var(--accent)}
 
   /* ui-pattern-atlas: tabs */
-  .sub-h{font-family:var(--f-head);font-weight:400;font-size:24px;line-height:1.3;margin:var(--s24) 0 var(--s6)}
+  .sub-h{font-family:var(--f-head);font-weight:var(--w-head);letter-spacing:var(--ls-head);font-size:24px;line-height:1.3;margin:var(--s24) 0 var(--s6)}
   .tablist{display:flex;gap:var(--s1);border-bottom:1px solid var(--line);overflow-x:auto}
   .tab{min-height:44px;padding:var(--s2) var(--s5);border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--mute);font:400 15px var(--f-kr);cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s}
   .tab:hover{color:var(--ink)}
-  .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--green1)}
+  .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
   .tabpanel{padding:var(--s6) 0;max-width:760px}
   .tabpanel ol{padding-left:var(--s5);display:grid;gap:var(--s2);color:var(--sub);font-size:15px;line-height:1.7}
-  .tabpanel p{margin-top:var(--s4);color:var(--mute);font-size:14px;line-height:1.7}
+  .tabpanel p{margin-top:var(--s4);color:var(--mute);font-size:15px;line-height:1.7}
 
   /* ui-pattern-atlas: accordion */
   .acc{max-width:760px;border-top:1px solid var(--line)}
   .acc h4{font-weight:400;margin:0}
   .acc-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:var(--s4);min-height:56px;padding:var(--s4) 0;border:0;border-bottom:1px solid var(--line);
            background:none;color:var(--ink);font:400 16px var(--f-kr);text-align:left;cursor:pointer}
-  .acc-btn:hover{color:var(--green1)}
+  .acc-btn:hover{color:var(--accent)}
   .acc-btn .chev{flex:none;width:10px;height:10px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .25s var(--ease)}
   .acc-btn[aria-expanded="true"] .chev{transform:rotate(-135deg)}
   .acc-panel{padding:var(--s4) 0 var(--s6);border-bottom:1px solid var(--line);color:var(--sub);font-size:15px;line-height:1.75}
-  .acc-panel code{font-family:var(--f-mono);font-size:13px;color:var(--green1)}
+  .acc-panel code{font-family:var(--f-mono);font-size:13px;color:var(--accent)}
 
   /* ui-pattern-atlas: sticky action bar (mobile only; phones can't install a Mac app, so the action copies the link) */
   /* back to top */
   .totop{position:fixed;right:max(var(--s6),env(safe-area-inset-right));bottom:calc(var(--s6) + env(safe-area-inset-bottom));z-index:45;
          width:48px;height:48px;border-radius:50%;border:1px solid var(--line-strong);background:var(--lacquer-1);color:var(--ink);
-         display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgb(0 0 0 / .35);
-         opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s var(--ease),visibility .25s,background-color .2s,border-color .2s}
-  .totop.show{opacity:1;visibility:visible;transform:none}
-  .totop:hover{background-color:var(--lacquer-2);border-color:var(--green1)}
+         display:grid;place-items:center;cursor:pointer;
+         transition:opacity .25s,transform .25s var(--ease),visibility .25s,background-color .2s,border-color .2s}
+  .js .totop:not(.show){opacity:0;visibility:hidden;transform:translateY(8px)}
+  .totop:hover{background-color:var(--lacquer-2);border-color:var(--accent)}
   .totop svg{width:18px;height:18px}
   .sbar{display:none}
   @media (max-width:360px){.tablist .tab{padding-inline:var(--s1)}}
@@ -383,8 +413,8 @@
     .thumb{width:calc(33% - var(--s3))}
     .sbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;align-items:center;justify-content:space-between;gap:var(--s3);
           padding:var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom));background:var(--lacquer-1);border-top:1px solid var(--line-strong);
-          transform:translateY(110%);transition:transform .3s var(--ease)}
-    .sbar.show{transform:none}
+          transition:transform .3s var(--ease)}
+    .js .sbar:not(.show){transform:translateY(110%)}
     .totop{bottom:calc(68px + var(--s4) + env(safe-area-inset-bottom))}
     .sbar .info{font-size:13px;color:var(--sub);line-height:1.4}
     .sbar .info b{display:block;color:var(--ink);font-weight:500}
@@ -403,8 +433,6 @@
     .steps{gap:var(--s10)}
     .ap.focus{grid-column:auto;grid-template-columns:minmax(0,1fr)}
     .ap.focus .cap{padding:var(--s7) var(--s6)}
-    .route{grid-template-columns:minmax(0,1fr);text-align:center;padding:var(--s8) 0;gap:var(--s6)}
-    .track{width:100%}
     section{padding:var(--s24) 0}
     .final{padding:var(--s28) 0 var(--s24)}
   }
@@ -413,9 +441,6 @@
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
-    .track i{opacity:1}
-    .track i:nth-child(2){transform:translateX(calc(50% - 8px))}
-    .track i:nth-child(3){transform:translateX(calc(100% - 16px))}
   }
 </style>
 </head>
@@ -423,9 +448,10 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
 <nav aria-label="주 메뉴"><div class="wrap">
-  <a class="brand" href="#top" translate="no"><img src="assets/icon.png" width="30" height="30" alt="">LimoDrop</a>
+  <a class="brand" href="#top" translate="no"><img src="assets/icon.png" width="30" height="30" alt=""><span class="brand-t">LimoDrop</span></a>
   <ul><li><a href="#how">작동 방식</a></li><li><a href="#features">기능</a></li><li><a href="#install">설치</a></li><li><a href="#report">제보</a></li><li><a href="https://github.com/dubu-alt/LimoDrop">GitHub</a></li></ul>
-  <a class="btn primary" href="https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.15/LimoDrop-1.7.15.dmg" download aria-label="LimoDrop 1.7.15 다운로드, DMG 3.5MB">다운로드</a>
+  <div class="act"><button class="theme" type="button" id="theme" data-mode="auto" aria-label="화면 모드: 자동" title="화면 모드: 자동"><svg class="i-auto" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg><svg class="i-light" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg><svg class="i-dark" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z" fill="currentColor"/></svg></button><a class="lang" href="en/" hreflang="en" lang="en">English</a>
+  <a class="btn primary" href="https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.15/LimoDrop-1.7.15.dmg" download aria-label="LimoDrop 1.7.15 다운로드, DMG 3.5MB">다운로드</a></div>
 </div></nav>
 
 <main id="main">
@@ -435,7 +461,7 @@
       <img class="hero-icon" src="assets/icon.png" width="1024" height="1024" alt="LimoDrop 앱 아이콘: 사진 창을 단 흰 리무진" fetchpriority="high">
       <div>
         <h1 class="mark" translate="no"><span class="sr">LimoDrop</span><span aria-hidden="true">L</span><span class="one" aria-hidden="true"><svg viewBox="0 0 22 100" preserveAspectRatio="xMidYMax meet">
-          <path d="M11 100 V48.8 L5.6 54.2" fill="none" stroke="#EEF1F6" stroke-width="2.9"/>
+          <path d="M11 100 V48.8 L5.6 54.2" fill="none" stroke="currentColor" stroke-width="2.9"/>
           <defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BEBAA"/><stop offset="1" stop-color="#1C9A52"/></linearGradient></defs>
           <path class="drop-dot" d="M11 22.5 C14.3 27.6 17.2 31 17.2 34.8 A6.2 6.2 0 0 1 4.8 34.8 C4.8 31 7.7 27.6 11 22.5 Z" fill="url(#d)"/>
         </svg></span><span aria-hidden="true">moDrop</span></h1>
@@ -501,29 +527,29 @@
   <div class="wrap">
     <h2 id="shots-h" class="sub-h hs-h">화면 곳곳을 눌러 보세요</h2>
     <div class="hs">
-      <img src="assets/grid-ko.png?v=2" width="1876" height="1099" loading="lazy" decoding="async" alt="LimoDrop 그리드 보기: 왼쪽에 연결된 폰과 Mac 폴더 목록, 가운데에 폰 사진 썸네일, 오른쪽에 외장 드라이브 패널이 열린 화면">
+      <img src="assets/grid-light.png?v=3" width="1876" height="1104" loading="lazy" decoding="async" alt="LimoDrop 그리드 보기: 왼쪽에 연결된 폰과 Mac 폴더 목록, 가운데에 폰 사진 썸네일, 오른쪽에 Mac 폴더 패널이 열린 화면">
       <div data-slop-allow="floating-hero-card" class="hot edge-l h1"><button type="button" aria-expanded="false" aria-controls="tip1" aria-label="연결된 폰 설명 보기">1</button><div data-slop-allow="floating-hero-card" class="tip" id="tip1" role="note" hidden><b>연결된 폰</b>USB로 꽂은 폰과 Wi&#8209;Fi로 붙은 폰이 함께 보여요. 한 번 연결한 폰은 기억해요.</div></div>
       <div data-slop-allow="floating-hero-card" class="hot h2"><button type="button" aria-expanded="false" aria-controls="tip2" aria-label="썸네일 설명 보기">2</button><div data-slop-allow="floating-hero-card" class="tip" id="tip2" role="note" hidden><b>바로 보이는 썸네일</b>사진은 원본을 줄이고 동영상은 폰의 썸네일을 그대로 보여 줘요. 한 번 만든 썸네일은 다시 받지 않아요.</div></div>
-      <div data-slop-allow="floating-hero-card" class="hot h3"><button type="button" aria-expanded="false" aria-controls="tip3" aria-label="백업 확인 설명 보기">3</button><div data-slop-allow="floating-hero-card" class="tip" id="tip3" role="note" hidden><b>백업 확인</b>고른 사진이 외장 드라이브에 똑같이 있는지 내용(체크섬)으로 비교해요.</div></div>
+      <div data-slop-allow="floating-hero-card" class="hot edge-r h3"><button type="button" aria-expanded="false" aria-controls="tip3" aria-label="사진 메뉴 설명 보기">3</button><div data-slop-allow="floating-hero-card" class="tip" id="tip3" role="note" hidden><b>사진 메뉴</b>폰에서 새 사진만 가져오거나, 폰 사진이 이 폴더에 똑같이 있는지 내용(체크섬)으로 확인해요.</div></div>
       <div data-slop-allow="floating-hero-card" class="hot edge-r h4"><button type="button" aria-expanded="false" aria-controls="tip4" aria-label="Mac 패널 설명 보기">4</button><div data-slop-allow="floating-hero-card" class="tip" id="tip4" role="note" hidden><b>Mac 패널</b>Mac 폴더나 외장 SSD를 옆에 띄워 두고 폰 파일을 끌어다 놓으면 복사돼요.</div></div>
-      <div data-slop-allow="floating-hero-card" class="hot edge-l h5"><button type="button" aria-expanded="false" aria-controls="tip5" aria-label="LimoDrop 휴지통 설명 보기">5</button><div data-slop-allow="floating-hero-card" class="tip" id="tip5" role="note" hidden><b>LimoDrop 휴지통</b>지운 파일은 폰 안 휴지통에 30일 동안 남아 있어 언제든 되살릴 수 있어요.</div></div>
+      <div data-slop-allow="floating-hero-card" class="hot edge-l up h5"><button type="button" aria-expanded="false" aria-controls="tip5" aria-label="LimoDrop 휴지통 설명 보기">5</button><div data-slop-allow="floating-hero-card" class="tip" id="tip5" role="note" hidden><b>LimoDrop 휴지통</b>지운 파일은 폰 안 휴지통에 30일 동안 남아 있어 언제든 되살릴 수 있어요.</div></div>
       <ol class="hs-list">
         <li><span><b>연결된 폰</b>: USB와 Wi&#8209;Fi로 붙은 폰이 함께 보이고, 한 번 연결한 폰은 기억해요.</span></li>
         <li><span><b>바로 보이는 썸네일</b>: 사진과 동영상이 처음부터 썸네일로 보여요.</span></li>
-        <li><span><b>백업 확인</b>: 외장 드라이브에 똑같이 있는지 내용으로 비교해요.</span></li>
+        <li><span><b>사진 메뉴</b>: 새 사진 가져오기와 백업 확인이 여기 있어요.</span></li>
         <li><span><b>Mac 패널</b>: Mac 폴더나 외장 SSD로 끌어다 놓으면 복사돼요.</span></li>
         <li><span><b>LimoDrop 휴지통</b>: 지운 파일은 30일 동안 되살릴 수 있어요.</span></li>
       </ol>
     </div>
     <div class="shots">
       <span class="label">스크린샷 크게 보기</span>
-      <button class="thumb" type="button" data-lb="0" aria-label="그리드 보기 화면 크게 보기"><img src="assets/grid-ko.png?v=2" width="1876" height="1099" loading="lazy" alt=""></button>
-      <button class="thumb" type="button" data-lb="1" aria-label="리스트 보기 화면 크게 보기"><img src="assets/list-ko.png?v=2" width="1876" height="1099" loading="lazy" alt=""></button>
-      <button class="thumb" type="button" data-lb="2" aria-label="백업 확인 화면 크게 보기"><img src="assets/backup-ko.png?v=2" width="1876" height="1099" loading="lazy" alt=""></button>
+      <button class="thumb" type="button" data-lb="0" aria-label="그리드 보기 화면 크게 보기"><img src="assets/grid-light.png?v=3" width="1876" height="1104" loading="lazy" alt=""></button>
+      <button class="thumb" type="button" data-lb="1" aria-label="리스트 보기 화면 크게 보기"><img src="assets/list-light.png?v=3" width="1876" height="1104" loading="lazy" alt=""></button>
+      <button class="thumb" type="button" data-lb="2" aria-label="백업 확인 화면 크게 보기"><img src="assets/backup-light.png?v=3" width="1876" height="1104" loading="lazy" alt=""></button>
     </div>
     <div class="apertures">
       <article class="ap focus">
-        <img src="assets/backup-ko.png?v=2" width="1876" height="1099" loading="lazy" decoding="async" alt="백업 확인 결과 창: 백업 확인됨, 폰에 남김, 내용이 다름, Mac에 없음으로 나뉜 목록">
+        <img src="assets/backup-light.png?v=3" width="1876" height="1104" loading="lazy" decoding="async" alt="백업 확인 결과 창: 백업 확인됨, 폰에 남김, 내용이 다름, Mac에 없음으로 나뉜 목록">
         <div class="cap">
           <h3>백업된 것만 안전하게 비워요</h3>
           <p>외장하드로 옮긴 사진을 폰 전체와 체크섬으로 비교해서 똑같이 백업된 파일만 폰에서 정리해요.</p>
@@ -568,11 +594,15 @@
         <div class="viz" aria-hidden="true"><div class="stackv"><div class="menubar"><span>Wi&#8209;Fi</span><span class="me">LimoDrop 16% · 10초</span><span>12월 8일 (화)</span></div><div class="note"><b>SM S931N 연결됨</b>눌러서 LimoDrop 열기</div></div></div>
         <div class="txt"><h3>메뉴 막대에서 대기</h3><p>창을 닫아도 메뉴 막대에 남아 폰을 꽂으면 알려 줘요.</p></div>
       </article>
-      <article class="cell w3">
+      <article class="cell">
         <div class="viz" aria-hidden="true"><div class="keys"><kbd>⌘&nbsp;C</kbd><kbd>⌘&nbsp;V</kbd><kbd>⌥⌘&nbsp;V</kbd><kbd>Return</kbd><kbd>⇧&nbsp;클릭</kbd><kbd>⌘&nbsp;⌫</kbd></div></div>
         <div class="txt"><h3>Finder처럼 다루기</h3><p>복사·이동부터 이름 바꾸기까지 Finder와 같은 단축키로 해요.</p></div>
       </article>
-      <article class="cell w3">
+      <article class="cell">
+        <div class="viz" aria-hidden="true"><div class="tbar"><span class="tb"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5a1 1 0 0 1 1-1h4l1.6 1.8h7.4a1 1 0 0 1 1 1v8.2a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/><path d="M10 9v5M7.5 11.5h5" stroke-linecap="round"/></svg>새 폴더</span><span class="tb"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="8" height="16" rx="2"/><path d="M10 6v6M7.8 9.8 10 12l2.2-2.2"/></svg>폰으로 보내기</span><span class="tb"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="9.5" rx="1.2"/><path d="M1.5 16.5h17M10 6.2v4.6M8 8.8l2 2 2-2"/></svg>Mac으로 보내기</span><span class="tb drag"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.3 12.3 4.2 4.2"/></svg>검색</span></div></div>
+        <div class="txt"><h3>도구 막대 사용자화</h3><p>자주 쓰는 버튼만 남겨 순서를 바꾸고, 아이콘 아래 이름도 함께 띄워요.</p></div>
+      </article>
+      <article class="cell">
         <div class="viz" aria-hidden="true"><div class="store">
           <div><div class="lbl"><span>내장 저장공간</span><span>38.2&nbsp;GB 남음</span></div><div class="bar"><i class="s1" data-w="46"></i><i class="s4" data-w="18"></i></div></div>
           <div><div class="lbl"><span>SD 카드</span><span>51.0&nbsp;GB 남음</span></div><div class="bar"><i class="s2" data-w="20"></i></div></div>
@@ -680,7 +710,7 @@
 
 <dialog class="lb" id="lb" aria-label="스크린샷 크게 보기">
   <figure>
-    <img src="assets/grid-ko.png?v=2" width="1876" height="1099" alt="">
+    <img src="assets/grid-light.png?v=3" width="1876" height="1104" alt="">
     <figcaption class="bar"><span id="lb-cap"></span>
       <span class="ctl"><span id="lb-pos" aria-live="polite"></span><button type="button" data-prev aria-label="이전 스크린샷">이전</button><button type="button" data-next aria-label="다음 스크린샷">다음</button><button type="button" data-close>닫기</button></span>
     </figcaption>
@@ -695,7 +725,7 @@
 
 <footer><div class="wrap">
   <span>© 2026 <span translate="no">LimoDrop</span>, made by <a href="https://github.com/dubu-alt" translate="no">dubu-alt</a></span>
-  <span>Things carried, not thrown.</span>
+  <span><a href="en/" hreflang="en" lang="en">English</a> · Things carried, not thrown.</span>
 </div></footer>
 
 <script>
@@ -733,9 +763,9 @@
 
   // ui-pattern-atlas: lightbox (native dialog, ←/→, n / total announced, focus returns to the thumbnail)
   const shots = [
-    ['assets/grid-ko.png?v=2', '그리드 보기: 폰 사진 썸네일과 오른쪽 Mac 패널'],
-    ['assets/list-ko.png?v=2', '리스트 보기: 이름, 크기, 날짜를 썸네일과 함께'],
-    ['assets/backup-ko.png?v=2', '백업 확인: 이름이 달라도 내용이 같으면 백업된 것으로 찾기']
+    ['assets/grid-light.png?v=3', '그리드 보기: 폰 사진 썸네일과 오른쪽 Mac 패널'],
+    ['assets/list-light.png?v=3', '리스트 보기: 이름, 크기, 날짜를 썸네일과 함께'],
+    ['assets/backup-light.png?v=3', '백업 확인: 이름이 달라도 내용이 같으면 백업된 것으로 찾기']
   ];
   const lb = document.getElementById('lb'), lbImg = lb.querySelector('img'), lbCap = document.getElementById('lb-cap'), lbPos = document.getElementById('lb-pos');
   let lbI = 0, lbFrom = null;
@@ -757,6 +787,22 @@
     catch { b.textContent = '복사 실패'; say.textContent = '복사하지 못했어요. 직접 선택해서 복사해 주세요.'; }
     setTimeout(() => { b.textContent = label; delete b.dataset.done; }, 2000);
   }));
+
+  // 화면 모드: 자동(시스템 설정) → 라이트 → 다크 순서로 바뀌고, 고른 값은 이 브라우저에 기억
+  const root = document.documentElement, themeBtn = document.getElementById('theme'), themeMeta = document.querySelector('meta[name="theme-color"]');
+  const lightMq = matchMedia('(prefers-color-scheme: light)'), modes = ['auto', 'light', 'dark'];
+  const modeName = { auto: '자동', light: '라이트', dark: '다크' }, modeLabel = m => `화면 모드: ${modeName[m]}`, modeHint = n => `누르면 ${modeName[n]} 모드로 바뀌어요`;
+  const applyTheme = (m, announce) => {
+    if (m === 'auto') delete root.dataset.theme; else root.dataset.theme = m;
+    try { m === 'auto' ? localStorage.removeItem('limodrop-theme') : localStorage.setItem('limodrop-theme', m); } catch (e) {}
+    const light = m === 'light' || (m === 'auto' && lightMq.matches), n = modes[(modes.indexOf(m) + 1) % modes.length];
+    themeMeta.content = light ? '#FBFCFE' : '#111620';
+    themeBtn.dataset.mode = m; themeBtn.setAttribute('aria-label', `${modeLabel(m)}. ${modeHint(n)}`); themeBtn.title = modeLabel(m);
+    if (announce) say.textContent = modeLabel(m);
+  };
+  themeBtn.addEventListener('click', () => applyTheme(modes[(modes.indexOf(themeBtn.dataset.mode) + 1) % modes.length], true));
+  lightMq.addEventListener('change', () => { if (themeBtn.dataset.mode === 'auto') applyTheme('auto'); });
+  applyTheme(root.dataset.theme || 'auto');
 
   // ui-pattern-atlas: tabs (roving tabindex, ←/→, Home/End)
   const tabs = [...document.querySelectorAll('[role="tab"]')];
