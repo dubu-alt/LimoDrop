@@ -7,6 +7,7 @@
   "packages": {
     ".": {
       "initial-version": "1.0.0",
+      "versioning": "always-bump-patch",
       "changelog-sections": [
         {
           "type": "feat",
