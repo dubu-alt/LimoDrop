@@ -965,12 +965,11 @@ struct ContentView: View {
                         .keyboardShortcut("n", modifiers: [.command, .shift])
                     // Arrows that say which way, not the share icon (that's Finder's Share menu).
                     // With the Mac panel open its headers carry the send buttons; two "Send to Mac" that act differently confuse.
-                    if model.macDir == nil {
-                        Button("Send to Phone…", systemImage: "iphone.and.arrow.forward") { model.chooseUpload() }.help("Send Mac files to the phone")
-                            .disabled(model.serial == nil || model.showTrash)
-                        Button("Send to Mac…", systemImage: "laptopcomputer.and.arrow.down") { model.download() }.help("Send the selected files to a Mac folder")
-                            .disabled(model.selection.isEmpty)
-                    }
+                    // Off rather than hidden, so the toolbar doesn't shift when the panel opens or closes.
+                    Button("Send to Phone…", systemImage: "iphone.and.arrow.forward") { model.chooseUpload() }.help("Send Mac files to the phone")
+                        .disabled(model.serial == nil || model.showTrash || model.macDir != nil)
+                    Button("Send to Mac…", systemImage: "laptopcomputer.and.arrow.down") { model.download() }.help("Send the selected files to a Mac folder")
+                        .disabled(model.selection.isEmpty || model.macDir != nil)
                     Button("Delete", systemImage: "trash") { confirmDelete = true }.help("Delete")
                         .disabled(model.selection.isEmpty).keyboardShortcut(.delete, modifiers: .command)
                     Button(model.macDir == nil ? "Show Mac Panel" : "Hide Mac Panel", systemImage: "sidebar.right") {
