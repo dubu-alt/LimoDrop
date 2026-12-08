@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.14](https://github.com/dubu-alt/LimoDrop/compare/v1.7.13...v1.7.14) (2026-12-08)
+
+
+### 새 기능
+
+* PDF·워드·엑셀·파워포인트·한글 문서도 첫 페이지 썸네일 ([#37](https://github.com/dubu-alt/LimoDrop/issues/37)) ([84e1744](https://github.com/dubu-alt/LimoDrop/commit/84e1744ab13a602642c89890f29ffe9585388687))
+
+
+### 문서
+
+* v1.7.14 업데이트 노트 ([#39](https://github.com/dubu-alt/LimoDrop/issues/39)) ([1f68e20](https://github.com/dubu-alt/LimoDrop/commit/1f68e20944a00b4467f7335eac63c8e7c26531b3))
+
 ## [1.7.13](https://github.com/dubu-alt/LimoDrop/compare/v1.7.12...v1.7.13) (2026-12-08)
 
 
