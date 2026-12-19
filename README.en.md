@@ -35,6 +35,10 @@ Shown with the Korean UI (the default). On an English Mac the same screens appea
 - **Live progress**: a bar under every copy shows how much has moved, the speed and about how long is left
   (with the window closed, the menu bar icon shows it too, like `16% · 10s`). Stop it with the ✕ next to the bar (⌘.) or
   **Stop Transfer** in the menu bar menu: the half-copied file is removed, finished ones stay.
+- **Live Activities in the menu bar (macOS 27.3 and later)**: transfer progress, a finished or failed transfer, new photos
+  and videos on the phone, backup check results and a phone that went away show up live in the menu bar. On macOS 27.2
+  and earlier, the finished events come as ordinary notifications. Turn it off with **Live Activities in the Menu Bar**
+  in the menu bar menu.
 - **Finder's Share menu**: select files in Finder and pick **Share → LimoDrop**, then choose the phone folder. The first
   time, switch it on with **Add to Finder's Share Menu…** in the menu bar menu (System Settings → General → Login Items &
   Extensions → Sharing). Dropping files on the Dock icon does the same.

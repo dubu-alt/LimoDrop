@@ -15,6 +15,12 @@ struct Device: Hashable, Identifiable {
     static func plugged(old: [Device], new: [Device]) -> [Device] {
         new.filter { n in !n.wireless && (n.ready || n.state == "unauthorized") && !old.contains { $0.serial == n.serial && $0.state == n.state } }
     }
+
+    /// Phones that were usable and no longer are. Matched by model, so a phone switching between USB and Wi-Fi
+    /// (one serial goes, another comes) isn't counted.
+    static func unplugged(old: [Device], new: [Device]) -> [Device] {
+        old.filter { o in o.ready && !new.contains { $0.ready && ($0.serial == o.serial || $0.model == o.model) } }
+    }
 }
 
 /// A wireless phone seen before, so it can be reconnected after the app or the Mac restarts.
@@ -143,6 +149,34 @@ enum ADB {
     }
 
     static func shell(_ serial: String, _ cmd: String) -> (String, Int32) { text(["-s", serial, "shell", cmd]) }
+
+    /// The phone's clock in Unix seconds (MediaStore times are on this clock, not the Mac's).
+    static func phoneTime(_ serial: String) -> Int? {
+        let (out, code) = shell(serial, "date +%s")
+        return code == 0 ? Int(out.trimmingCharacters(in: .whitespacesAndNewlines)) : nil
+    }
+
+    struct NewMedia: Equatable { let id: Int, added: Int, name: String }
+
+    /// Photos and videos MediaStore added after `since` (phone clock), oldest first; nil if the phone didn't answer.
+    /// Items still being saved (is_pending) are left for the next look.
+    static func newMedia(_ serial: String, since: Int) -> [NewMedia]? {
+        let q = "content query --uri content://media/external/file --projection _id:date_added:_display_name --where "
+        var (out, code) = shell(serial, q + "\"media_type IN (1,3) AND is_pending=0 AND date_added>\(since)\"")
+        if out.contains("is_pending") { (out, code) = shell(serial, q + "\"media_type IN (1,3) AND date_added>\(since)\"") } // Android 9 and older
+        guard code == 0, !out.contains("Error"), !out.contains("Exception") else { return nil }
+        return parseNewMedia(out)
+    }
+
+    /// "Row: 0 _id=812, date_added=1766130000, _display_name=20261219_101500.jpg" (names may hold ", ").
+    static func parseNewMedia(_ out: String) -> [NewMedia] {
+        out.split(separator: "\n").compactMap { line -> NewMedia? in
+            guard let i = line.range(of: "_id="), let a = line.range(of: ", date_added="), let n = line.range(of: ", _display_name="),
+                  let id = Int(line[i.upperBound..<a.lowerBound]), let added = Int(line[a.upperBound..<n.lowerBound]) else { return nil }
+            let name = String(line[n.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            return name.isEmpty || name == "NULL" ? nil : NewMedia(id: id, added: added, name: name)
+        }.sorted { ($0.added, $0.id) < ($1.added, $1.id) }
+    }
 
     // File operations: each returns an error message, or nil on success.
 

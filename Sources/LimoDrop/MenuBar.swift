@@ -27,6 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         usb = USBWatcher { [weak self] in self?.model.usbPlugged() }
         model.onPlug = { [weak self] d in self?.plugged(d) }
+        LiveStatus.shared.model = model
+        LiveStatus.shared.notify = { [weak self] title, body in self?.notify(title, body, id: "live") }
+        LiveStatus.shared.start()
+        if CommandLine.arguments.contains("--live-demo") { LiveStatus.shared.demo() }
         Task { await model.ensureADB(); await model.pollDevices() }
         Task { // once at launch, then daily while LimoDrop waits in the menu bar
             try? await Task.sleep(for: .seconds(5))
@@ -45,7 +49,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         showMain()
     }
 
-        func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func applicationWillTerminate(_ n: Notification) { LiveStatus.shared.stop() }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     /// Clicking the Dock icon with no window open brings the window back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -245,6 +251,7 @@ struct MenuContent: View {
         Picker("When a Phone Is Plugged In", selection: $model.plugAction) {
             ForEach(PlugAction.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
         }
+        Toggle(LiveStatus.liveSupported ? LocalizedStringKey("Live Activities in the Menu Bar") : "Notify When Transfers and Checks Finish", isOn: $model.liveAlerts)
         Toggle("Open at Login (in the Menu Bar)", isOn: $model.openAtLogin)
         Button("Add to Finder's Share Menu…") { ShareMenu.openSettings() }
         Divider()

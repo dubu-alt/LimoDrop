@@ -8,12 +8,15 @@ import UniformTypeIdentifiers
 enum Main {
     static func main() {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run(); return }
+        UserDefaults.standard.set(true, forKey: LiveStatus.iconKey) // no activity yet: show the icon
         LimoDropApp.main()
     }
 }
 
 struct LimoDropApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    /// Off while the Live Activity shows in its place (see LiveStatus).
+    @AppStorage(LiveStatus.iconKey) private var iconShown = true
     var body: some Scene {
         Window("LimoDrop", id: "main") { ContentView().environmentObject(delegate.model).frame(minWidth: 800, minHeight: 500) }
         .commands {
@@ -27,7 +30,7 @@ struct LimoDropApp: App {
             }
             CommandGroup(replacing: .help) { Button("Getting Started") { delegate.model.showGuide = true; delegate.showMain() } }
         }
-        MenuBarExtra { MenuContent(delegate: delegate).environmentObject(delegate.model) } label: { MenuIcon(delegate: delegate) }
+        MenuBarExtra(isInserted: $iconShown) { MenuContent(delegate: delegate).environmentObject(delegate.model) } label: { MenuIcon(delegate: delegate) }
     }
 }
 
@@ -104,6 +107,10 @@ final class AppModel: ObservableObject {
     @Published var autoUpdate = UserDefaults.standard.object(forKey: "autoUpdate") as? Bool ?? true {
         didSet { UserDefaults.standard.set(autoUpdate, forKey: "autoUpdate") }
     }
+    /// Real-time alerts: a Live Activity in the menu bar on macOS 27.3+, notifications before that. See LiveStatus.swift.
+    @Published var liveAlerts = UserDefaults.standard.object(forKey: "liveAlerts") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(liveAlerts, forKey: "liveAlerts"); if !liveAlerts { LiveStatus.shared.turnedOff() } }
+    }
     var windowShown = false
     /// Started at login: the window closes as it first appears (the app was launched hidden, so it never flashes).
     var startHidden = false
@@ -176,7 +183,11 @@ final class AppModel: ObservableObject {
                 parkedForUSB[own] = nil
                 _ = await bg { ADB.connect(address) }
             }
-            if polledOnce { Device.plugged(old: devices, new: d).forEach { onPlug?($0) } } // not the ones there at launch
+            if polledOnce { // not the ones there at launch
+                Device.plugged(old: devices, new: d).forEach { onPlug?($0) }
+                // ⓧ (heldBack) is the user's own doing, not news.
+                Device.unplugged(old: devices, new: d).filter { !heldBack.contains($0.model) }.forEach { LiveStatus.shared.disconnected($0.model) }
+            }
             polledOnce = true
             if d != devices { devices = d }
             for w in d where w.ready && w.wireless {
@@ -190,6 +201,7 @@ final class AppModel: ObservableObject {
             let wait = windowShown || Date() < usbUntil ? 3 : 30
             for _ in 0..<wait where !Task.isCancelled && !usbNudged { try? await Task.sleep(for: .seconds(1)) }
             usbNudged = false
+            await LiveStatus.shared.lookForNewMedia(devices.filter(\.ready))
         }
     }
     private var polledOnce = false
@@ -508,6 +520,7 @@ final class AppModel: ObservableObject {
             ask(clashes) { replace in
                 let urls = replace ? all : all.filter { !clashes.contains($0.lastPathComponent.precomposedStringWithCanonicalMapping) }
                 guard !urls.isEmpty else { return }
+                LiveStatus.shared.sentToPhone(urls)
                 self.run("Sending \(urls.count) item(s) to the phone…", failed: "Couldn't Send to the Phone") {
                     Transfers.shared.batch(urls.reduce(0) { $0 + Transfers.localSize($1) }) {
                         for u in urls { if let err = ADB.push(serial, u, toDir: dir) { return err } }
@@ -552,7 +565,7 @@ final class AppModel: ObservableObject {
         backupFolder = macDir.path
         let here = selection.isEmpty ? files : selectedFiles
         let report: (String) -> Void = { s in DispatchQueue.main.async { progress(s) } }
-        return await bg {
+        let r = await bg {
             report(String(localized: "Listing photos and videos on the phone…"))
             let media = (wholePhone ? ADB.allFiles(serial) : here).filter { $0.kind == .image || $0.kind == .video }
             report(String(localized: "Looking through the Mac folder…"))
@@ -560,6 +573,8 @@ final class AppModel: ObservableObject {
                 report(String(localized: "Comparing contents… \(done)/\(total)"))
             }
         }
+        if !stop.on { LiveStatus.shared.backupChecked(r) } // not when the sheet closed or switched to the other choice
+        return r
     }
 
     /// The backup folder's drive was plugged in: open it and check again.
@@ -701,7 +716,7 @@ final class AppModel: ObservableObject {
             let err = await bg(work)
             busy = nil
             if err == Transfers.cancelMessage { load(); loadMac() } // show what got through before Stop
-            else if let err { errorTitle = failed.map { String(localized: $0) }; error = err } else { done() }
+            else if let err { errorTitle = failed.map { String(localized: $0) }; error = err; LiveStatus.shared.transferFailed(err) } else { done() }
         }
     }
 
@@ -2012,6 +2027,14 @@ enum SelfTest {
         assert(files.count == 2 && files[0].isDir && files[1].name == "my photo|1.jpg")
         assert(files[1].path == "/storage/emulated/0/DCIM/my photo|1.jpg" && files[1].kind == .image)
         assert(ADB.parseStat("", dir: "/x").isEmpty)
+
+        // Real-time alerts: new photos from MediaStore, and which phones went away.
+        let media = ADB.parseNewMedia("Row: 1 _id=9, date_added=1766130060, _display_name=b, c.jpg\nRow: 0 _id=8, date_added=1766130000, _display_name=a.jpg\nRow: 2 _id=10, date_added=1766130070, _display_name=NULL\nNo result found.\n")
+        assert(media == [.init(id: 8, added: 1766130000, name: "a.jpg"), .init(id: 9, added: 1766130060, name: "b, c.jpg")])
+        let usbPhone = Device(serial: "R3K", state: "device", model: "SM S931N"), wifiPhone = Device(serial: "10.0.0.2:5555", state: "device", model: "SM S931N")
+        assert(Device.unplugged(old: [usbPhone], new: []) == [usbPhone])
+        assert(Device.unplugged(old: [wifiPhone], new: [usbPhone]).isEmpty) // switched to USB, still here
+        assert(Device.unplugged(old: [Device(serial: "Z", state: "unauthorized", model: "X")], new: []).isEmpty) // never usable
 
         let m = ADB.parseMediaRows("Row: 0 _id=42, _data=/storage/emulated/0/DCIM/a, b.jpg\nNo result found.\n", base: "content://media/external/images/media")
         assert(m["/storage/emulated/0/DCIM/a, b.jpg"] == "content://media/external/images/media/42/thumbnail")

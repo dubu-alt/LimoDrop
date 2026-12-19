@@ -331,3 +331,21 @@
 "The phone doesn't allow writing here. Pick another folder." = "폰이 이곳에 쓰는 것을 허용하지 않습니다. 다른 폴더를 고르세요.";
 "It isn't there any more. Refresh (⌘R) to see the folder as it is now." = "이미 없거나 다른 곳으로 옮겨졌습니다. 새로고침(⌘R)해서 지금 상태를 확인하세요.";
 "The phone disconnected. Check the cable and that USB debugging is on, then try again." = "폰 연결이 끊어졌습니다. 케이블과 USB 디버깅이 켜져 있는지 확인한 뒤 다시 시도하세요.";
+
+/* 실시간 알림 (macOS 27.3부터 상단바 라이브 액티비티, 그 전에는 알림) */
+"Live Activities in the Menu Bar" = "상단바 실시간 알림";
+"Notify When Transfers and Checks Finish" = "전송·백업 확인이 끝나면 알림";
+"Transferring" = "전송 중";
+"Transfer Complete" = "전송 완료";
+"%@ in %@" = "%1$@ · %2$@ 걸림";
+"Transfer Stopped" = "전송을 멈췄습니다";
+"%@ copied. Finished files were kept." = "%@ 옮김. 다 옮긴 파일은 남겨 두었습니다.";
+"Transfer Failed" = "전송 실패";
+"%@ Disconnected" = "%@ 연결 끊김";
+"It went away in the middle of a transfer. Check the cable, then try again." = "전송 도중에 연결이 끊겼습니다. 케이블을 확인하고 다시 시도해 주세요.";
+"Check the cable, or that USB debugging is still on." = "케이블이 빠지지 않았는지, USB 디버깅이 켜져 있는지 확인해 주세요.";
+"%lld New on %@" = "%2$@에 새 사진·동영상 %1$lld개";
+"%@ and %lld more" = "%1$@ 외 %2$lld개";
+"Backup Check Done" = "백업 확인 완료";
+"%lld backed up and safe to clear · %lld not backed up" = "정리해도 되는 백업본 %1$lld개 · 백업 안 됨 %2$lld개";
+"Nothing is backed up yet · %lld not backed up" = "아직 백업된 것이 없습니다 · 백업 안 됨 %lld개";
