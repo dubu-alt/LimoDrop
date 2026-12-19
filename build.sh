@@ -30,6 +30,8 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <!-- Live Activities in the menu bar (macOS 27.3+); older macOS ignores this key. -->
+  <key>NSSupportsLiveActivities</key><true/>
   <key>NSLocalNetworkUsageDescription</key><string>LimoDrop finds and connects to phones with Wireless debugging on your Wi-Fi.</string>
   <!-- Files from the Share extension or the Dock icon; rank None so LimoDrop never becomes anyone's default app. -->
   <key>CFBundleDocumentTypes</key><array><dict>
@@ -75,8 +77,34 @@ cat > "$BINDIR/share.entitlements" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><true/></dict></plist>
 EOF
-# Inside out, and no --deep: that would re-sign the extension without its sandbox entitlement.
+
+# Live Activities: a WidgetKit extension that draws them in the menu bar. It asks for macOS 27.3, so older
+# macOS never loads it (the app falls back to notifications there; see LiveStatus.swift).
+LIVE="$APP/Contents/PlugIns/LimoDropLive.appex"
+mkdir -p "$LIVE/Contents/MacOS"
+cp "$BINDIR/LimoDropLive" "$LIVE/Contents/MacOS/"
+cat > "$LIVE/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>ko</string>
+  <key>CFBundleDisplayName</key><string>LimoDrop</string>
+  <key>CFBundleExecutable</key><string>LimoDropLive</string>
+  <key>CFBundleIdentifier</key><string>app.limodrop.live</string>
+  <key>CFBundleName</key><string>LimoDropLive</string>
+  <key>CFBundlePackageType</key><string>XPC!</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>LSMinimumSystemVersion</key><string>27.3</string>
+  <key>NSExtension</key><dict>
+    <key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string>
+  </dict>
+</dict></plist>
+EOF
+
+# Inside out, and no --deep: that would re-sign the extensions without their sandbox entitlement.
 codesign --force -s - --entitlements "$BINDIR/share.entitlements" "$EXT"
+codesign --force -s - --entitlements "$BINDIR/share.entitlements" "$LIVE"
 codesign --force -s - "$APP"
 
 # DMG: the app plus an Applications shortcut to drag it onto.

@@ -26,10 +26,20 @@ jobs:
   dmg:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}
-    # 여러 개 끌어다 놓기 API가 macOS 26 SDK에 있어서 Xcode 26 이상이 필요하다.
-    runs-on: macos-26
+    # 상단바 실시간 알림(Mac용 ActivityKit)이 macOS 27.3 SDK에 있어서 Xcode 27.3 이상이 필요하다.
+    # macos-26 이미지에는 Xcode 26만 있으니 Xcode 27 이미지를 쓴다.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
+      - name: Xcode 27.3 이상 고르기
+        run: |
+          # 이미지의 기본 Xcode는 27.1이라 27.3 이상 중 가장 높은 것을 고른다 (27.3은 이름에 Release_Candidate가 붙어 있다).
+          xcode=$(ls -d /Applications/Xcode_27.*.app | grep -E 'Xcode_27\.([3-9]|[1-9][0-9])' | sort -V | tail -1)
+          [ -n "$xcode" ] || { echo "::error::Xcode 27.3 이상이 이미지에 없습니다"; ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$xcode"
+          sdk=$(xcrun --sdk macosx --show-sdk-version)
+          echo "Xcode: $xcode, macOS SDK: $sdk"
+          printf '27.3\n%s\n' "$sdk" | sort -V -C || { echo "::error::macOS SDK $sdk < 27.3"; exit 1; }
       - name: 유니버설(Apple 실리콘 + 인텔) 앱과 DMG 빌드
         run: ./build.sh
       - name: 릴리즈에 DMG 첨부
