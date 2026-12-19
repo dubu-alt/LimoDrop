@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/dubu-alt/LimoDrop/compare/v1.7.15...v1.8.0) (2026-12-19)
+
+
+### 새 기능
+
+* 상단바 실시간 알림 (macOS 27.3 라이브 액티비티) ([#44](https://github.com/dubu-alt/LimoDrop/issues/44)) ([546f16b](https://github.com/dubu-alt/LimoDrop/commit/546f16b9a2db6a6eecdb5e1ab1737b6a8435fdab))
+
 ## [1.7.15](https://github.com/dubu-alt/LimoDrop/compare/v1.7.14...v1.7.15) (2026-12-08)
 
 
