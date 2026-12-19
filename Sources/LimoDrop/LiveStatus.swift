@@ -8,7 +8,7 @@ import ActivityKit
 /// On macOS 27.3 and later they're a Live Activity in the menu bar that updates as things happen.
 /// Before 27.3 (or with Live Activities off in System Settings) the finished events come as ordinary notifications.
 @MainActor
-final class LiveStatus {
+final class LiveStatus: ObservableObject {
     static let shared = LiveStatus()
 
     weak var model: AppModel?
@@ -173,10 +173,14 @@ final class LiveStatus {
 
     private var activity: AnyObject? {
         // While the activity shows, it stands in for LimoDrop's menu bar icon (it carries the same phone icon).
-        didSet { UserDefaults.standard.set(activity == nil, forKey: Self.iconKey) }
+        didSet { setIconShown(activity == nil) }
     }
-    /// Read by the MenuBarExtra (`isInserted`); true again at every launch.
-    static let iconKey = "menuIconShown"
+    /// The MenuBarExtra's `isInserted`. Published rather than kept in UserDefaults: SwiftUI didn't always notice
+    /// a UserDefaults change made outside a view, so the icon could stay next to the activity.
+    @Published private(set) var iconShown = true
+    /// Only real changes are published: SwiftUI writes `isInserted` back, and publishing the same value again
+    /// re-renders the scene, which writes it back again, forever.
+    func setIconShown(_ shown: Bool) { if iconShown != shown { iconShown = shown } }
 
     /// Live alerts were switched off: take the activity down now and bring the icon back.
     func turnedOff() {

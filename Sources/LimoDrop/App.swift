@@ -8,15 +8,14 @@ import UniformTypeIdentifiers
 enum Main {
     static func main() {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run(); return }
-        UserDefaults.standard.set(true, forKey: LiveStatus.iconKey) // no activity yet: show the icon
         LimoDropApp.main()
     }
 }
 
 struct LimoDropApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    /// Off while the Live Activity shows in its place (see LiveStatus).
-    @AppStorage(LiveStatus.iconKey) private var iconShown = true
+    /// Its `iconShown` is off while the Live Activity shows in the icon's place.
+    @ObservedObject private var live = LiveStatus.shared
     var body: some Scene {
         Window("LimoDrop", id: "main") { ContentView().environmentObject(delegate.model).frame(minWidth: 800, minHeight: 500) }
         .commands {
@@ -30,7 +29,7 @@ struct LimoDropApp: App {
             }
             CommandGroup(replacing: .help) { Button("Getting Started") { delegate.model.showGuide = true; delegate.showMain() } }
         }
-        MenuBarExtra(isInserted: $iconShown) { MenuContent(delegate: delegate).environmentObject(delegate.model) } label: { MenuIcon(delegate: delegate) }
+        MenuBarExtra(isInserted: Binding(get: { live.iconShown }, set: { live.setIconShown($0) })) { MenuContent(delegate: delegate).environmentObject(delegate.model) } label: { MenuIcon(delegate: delegate) }
     }
 }
 
