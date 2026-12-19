@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.1](https://github.com/dubu-alt/LimoDrop/compare/v1.8.0...v1.8.1) (2026-12-19)
+
+
+### 버그 수정
+
+* 상단바 실시간 알림이 떠 있어도 폰 아이콘이 숨지 않던 문제 ([#47](https://github.com/dubu-alt/LimoDrop/issues/47)) ([e45f8e0](https://github.com/dubu-alt/LimoDrop/commit/e45f8e0f055e371322bdf8733b3931b74ff44b63))
+
+
+### 문서
+
+* v1.8.1 업데이트 노트 ([#48](https://github.com/dubu-alt/LimoDrop/issues/48)) ([dc4b95c](https://github.com/dubu-alt/LimoDrop/commit/dc4b95cf0ae3c98cf4057e3aa9bc8f4f66f9b799))
+
 ## [1.8.0](https://github.com/dubu-alt/LimoDrop/compare/v1.7.15...v1.8.0) (2026-12-19)
 
 
