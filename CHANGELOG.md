@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.3](https://github.com/dubu-alt/LimoDrop/compare/v1.8.2...v1.8.3) (2026-12-20)
+
+
+### 버그 수정
+
+* 상단바 알약에서 새 사진 수 +1이 …로 잘리던 문제 ([#53](https://github.com/dubu-alt/LimoDrop/issues/53)) ([4aeccc1](https://github.com/dubu-alt/LimoDrop/commit/4aeccc1ed055e6e55e9951847a3d48386899ac97))
+
+
+### 문서
+
+* v1.8.3 업데이트 노트 ([#55](https://github.com/dubu-alt/LimoDrop/issues/55)) ([c7b5ffc](https://github.com/dubu-alt/LimoDrop/commit/c7b5ffc43b28580f1d5ef68556282f1d6201a45f))
+
 ## [1.8.2](https://github.com/dubu-alt/LimoDrop/compare/v1.8.1...v1.8.2) (2026-12-20)
 
 
