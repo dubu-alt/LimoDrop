@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.2](https://github.com/dubu-alt/LimoDrop/compare/v1.8.1...v1.8.2) (2026-12-20)
+
+
+### 버그 수정
+
+* 1.8.0부터 앱이 macOS 14 모양(옛날 도구 막대)으로 보이던 문제 ([#50](https://github.com/dubu-alt/LimoDrop/issues/50)) ([aa8b5a9](https://github.com/dubu-alt/LimoDrop/commit/aa8b5a9d694046b63b81d2aaf6f5e6e4746061c1))
+
+
+### 문서
+
+* v1.8.2 업데이트 노트 ([#51](https://github.com/dubu-alt/LimoDrop/issues/51)) ([585b0a1](https://github.com/dubu-alt/LimoDrop/commit/585b0a185304c7b3ad3599752f975636754b0279))
+
 ## [1.8.1](https://github.com/dubu-alt/LimoDrop/compare/v1.8.0...v1.8.1) (2026-12-19)
 
 
