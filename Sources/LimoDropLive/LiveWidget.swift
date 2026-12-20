@@ -41,6 +41,8 @@ struct LimoDropLiveWidget: Widget {
                     Image(systemName: s.kind.badge).foregroundStyle(LiveIcon.tint(s.kind))
                     if !s.short.isEmpty { Text(s.short).monospacedDigit() }
                 }
+                // Its own full width, so the pill makes room for "+1" or "340" instead of cutting it to "…".
+                .fixedSize()
             } minimal: {
                 Image(systemName: "iphone.gen3").foregroundStyle(LiveIcon.tint(s.kind))
             }
