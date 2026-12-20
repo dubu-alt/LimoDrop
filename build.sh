@@ -102,6 +102,13 @@ cat > "$LIVE/Contents/Info.plist" <<EOF
 </dict></plist>
 EOF
 
+# Record the SDK it was built with. SwiftPM's swiftbuild (Xcode 27) writes the deployment target (14.0) there
+# instead, and macOS then draws the app the macOS 14 way: no Liquid Glass, old-style toolbar. Before signing.
+SDK=$(xcrun --sdk macosx --show-sdk-version)
+for b in "$APP/Contents/MacOS/LimoDrop" "$EXT/Contents/MacOS/LimoDropShare" "$LIVE/Contents/MacOS/LimoDropLive"; do
+  xcrun vtool -set-build-version macos 14.0 "$SDK" -replace -output "$b" "$b" 2>/dev/null
+done
+
 # Inside out, and no --deep: that would re-sign the extensions without their sandbox entitlement.
 codesign --force -s - --entitlements "$BINDIR/share.entitlements" "$EXT"
 codesign --force -s - --entitlements "$BINDIR/share.entitlements" "$LIVE"
