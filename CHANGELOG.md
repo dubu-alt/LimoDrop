@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.8.5](https://github.com/dubu-alt/NaruDrop/compare/v1.8.4...v1.8.5) (2026-12-24)
+
+
+### 새 기능
+
+* 초록 목도리 펭귄으로 앱 아이콘과 README, 소개 페이지 업데이트 ([b13be6e](https://github.com/dubu-alt/NaruDrop/commit/b13be6e3253f91f18e48d3846123d52fabd86200))
+
+
+### 문서
+
+* README 펭귄 배너에 새 파일명을 적용해 이전 이미지 캐시 방지 ([07a0511](https://github.com/dubu-alt/NaruDrop/commit/07a0511e05fc55c470afcb1ed5dc4ffe30376032))
+* v1.8.4 업데이트 노트 ([#58](https://github.com/dubu-alt/NaruDrop/issues/58)) ([d87a438](https://github.com/dubu-alt/NaruDrop/commit/d87a438b4b13e86f672218921d59c3d6b9064425))
+
 ## [1.8.4](https://github.com/dubu-alt/NaruDrop/compare/v1.8.3...v1.8.4) (2026-12-24)
 
 
