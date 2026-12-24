@@ -1,4 +1,4 @@
-<p align="center"><a href="https://dubu-alt.github.io/NaruDrop/en/"><img src="docs/brand/banner-en.png" alt="NaruDrop · A penguin in a green scarf carries a sunset photo in a wooden boat" width="820"></a></p>
+<p align="center"><a href="https://dubu-alt.github.io/NaruDrop/en/"><img src="docs/brand/narudrop-penguin-en.png" alt="NaruDrop · A penguin in a green scarf carries a sunset photo in a wooden boat" width="820"></a></p>
 
 # NaruDrop
 

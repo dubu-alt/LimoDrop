@@ -15,5 +15,6 @@ The cream face and warm photo stand out at small sizes. The wordmark uses Italia
 - `site/assets/` contains the web icon, 64 px favicon and 180 px touch icon.
 - Render `banner.html` in Chrome at 1600 × 520 with a transparent background for the README
   and 1200 × 630 for the social preview in `site/assets/`. Use `banner.html#en` for the
-  English versions. Save each pair as `banner.png` and `banner-en.png`.
+  English versions. Save the README images as `narudrop-penguin-ko.png` and `narudrop-penguin-en.png`.
+  Keep the social previews named `banner.png` and `banner-en.png`.
 - `legacy/` preserves the LimoDrop icon referenced by the v1.1.0 release notes.

@@ -1,4 +1,4 @@
-<p align="center"><a href="https://dubu-alt.github.io/NaruDrop/"><img src="docs/brand/banner.png" alt="NaruDrop · 초록 목도리를 두른 펭귄이 나룻배에 앉아 노을 사진을 들고 있는 모습" width="820"></a></p>
+<p align="center"><a href="https://dubu-alt.github.io/NaruDrop/"><img src="docs/brand/narudrop-penguin-ko.png" alt="NaruDrop · 초록 목도리를 두른 펭귄이 나룻배에 앉아 노을 사진을 들고 있는 모습" width="820"></a></p>
 
 # NaruDrop
 
