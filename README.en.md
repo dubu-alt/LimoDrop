@@ -1,16 +1,18 @@
-<p align="center"><img src="docs/brand/banner.png" alt="NaruDrop" width="820"></p>
+<p align="center"><a href="https://dubu-alt.github.io/NaruDrop/en/"><img src="docs/brand/banner-en.png" alt="NaruDrop · A penguin in a green scarf carries a sunset photo in a wooden boat" width="820"></a></p>
 
 # NaruDrop
 
 [한국어](README.md) | **English**
 
-> A ferry landing (*naru* in Korean) between your phone and your Mac: one drag and drop and your files are across.
+Drag photos, videos and documents between your Android phone and Mac over USB or Wi-Fi.
+Preview photos and videos as thumbnails, then check which files are backed up before clearing space on your phone.
+
+*Naru* means “ferry landing” in Korean. The penguin in the green scarf carries a photo across the water, just as NaruDrop carries your files between devices.
+
+[Website](https://dubu-alt.github.io/NaruDrop/en/) · [Download for Mac](https://github.com/dubu-alt/NaruDrop/releases/latest) · [Installation](#install)
 
 <p align="center"><img src="docs/media/demo.gif" alt="NaruDrop demo: drag photos to an external drive, page through them in Quick Look, and clear backed-up ones from the phone" width="780"></p>
-<p align="center"><sub>Demo (<a href="docs/media/demo.mp4">watch as MP4</a>) · Pick several photos and drag them onto the Mac panel (an external drive), page through them with Space, then Check Backup moves only the backed-up ones to the phone's trash.</sub></p>
-
-A macOS app for browsing and transferring files on an Android phone connected over USB.
-Photo and video thumbnails show up in the list right away, with no need to press Space for Quick Look.
+<p align="center"><sub>Demo (<a href="docs/media/demo.mp4">watch as MP4</a>) · Pick several photos and drag them onto the Mac panel (an external drive), page through them with Space, then Check Backup moves only the backed-up ones to the phone's trash.<br>The demo and screenshots show the previous app name, LimoDrop.</sub></p>
 
 ## Screenshots
 

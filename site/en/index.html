@@ -10,7 +10,10 @@
 <meta name="description" content="A macOS app that shows the files on an Android phone connected over USB or Wi&#8209;Fi with thumbnails, and moves them by drag and drop">
 <meta property="og:title" content="NaruDrop">
 <meta property="og:description" content="Browse an Android phone’s files on your Mac with thumbnails, and move them by drag and drop">
-<meta property="og:image" content="https://dubu-alt.github.io/NaruDrop/assets/banner.png">
+<meta property="og:image" content="https://dubu-alt.github.io/NaruDrop/assets/banner-en.png?v=penguin">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NaruDrop · A penguin in a green scarf carries a sunset photo in a wooden boat">
 <meta property="og:url" content="https://dubu-alt.github.io/NaruDrop/en/">
 <meta property="og:locale" content="en_US">
 <meta property="og:type" content="website">
@@ -18,7 +21,8 @@
 <link rel="alternate" hreflang="ko" href="https://dubu-alt.github.io/NaruDrop/">
 <link rel="alternate" hreflang="en" href="https://dubu-alt.github.io/NaruDrop/en/">
 <link rel="alternate" hreflang="x-default" href="https://dubu-alt.github.io/NaruDrop/">
-<link rel="icon" href="../assets/icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +38,7 @@
    * built: the project · redesign: polish · v2.0.0 */
   /* Hallmark · waive 37 · three families: Google Sans Flex body and heads (Wanted Sans only for Hangul), Italiana wordmark, Intel One Mono code · the NaruDrop wordmark is the logo face and the xattr command needs a code face */
   /* Hallmark · waive 26b · no form control and no aria-disabled on the page · NaruDrop page has only links, tabs and toggles, nothing is ever disabled */
-  /* NaruDrop · Lacquered Transit (docs/brand/PHILOSOPHY.md)
+  /* NaruDrop · Ferry (docs/brand/PHILOSOPHY.md)
      nav: brand left, section links, one download action · footer: one line
      a11y-exception: footer link keeps its underline (WCAG 1.4.1, colour alone is under 3:1) */
   :root{
@@ -127,11 +131,7 @@
   .hero-top{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--s14);align-items:center}
   .hero-icon{width:300px;height:auto;filter:drop-shadow(0 24px 32px var(--shade));animation:float 7s ease-in-out infinite}
   @keyframes float{50%{transform:translateY(-10px)}}
-  h1.mark{font-family:var(--f-display);font-weight:400;font-size:clamp(64px,10vw,150px);line-height:1;letter-spacing:.035em;white-space:nowrap}
-  .one{display:inline-block;width:.22em;height:1em;vertical-align:baseline;margin:0 .012em}
-  .one svg{width:100%;height:100%;overflow:visible;display:block}
-  .drop-dot{animation:drip 3.2s cubic-bezier(.6,0,.4,1) infinite;transform-box:fill-box;transform-origin:center bottom}
-  @keyframes drip{0%,60%,100%{transform:translateY(0)}72%{transform:translateY(6px) scaleY(1.08)}82%{transform:translateY(-1px)}}
+  h1.mark{font-family:var(--f-display);font-weight:400;font-size:clamp(min(64px,18vw),10vw,144px);line-height:1;letter-spacing:.035em;white-space:nowrap}
   .tag{font-family:var(--f-kr);margin-top:var(--s6);font-size:clamp(20px,2.2vw,30px);color:var(--sub);text-wrap:balance}
   .hero .hair{margin:var(--s8) 0 var(--s5);max-width:640px}
   .cta{display:flex;gap:var(--s4);flex-wrap:wrap;margin-top:var(--s9);align-items:center}
@@ -449,29 +449,25 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <nav aria-label="Main menu"><div class="wrap">
-  <a class="brand" href="#top" translate="no"><img src="../assets/icon.png" width="30" height="30" alt=""><span class="brand-t">NaruDrop</span></a>
+  <a class="brand" href="#top" translate="no"><img src="../assets/icon.png?v=penguin" width="30" height="30" alt=""><span class="brand-t">NaruDrop</span></a>
   <ul><li><a href="#how">How it works</a></li><li><a href="#features">Features</a></li><li><a href="#install">Install</a></li><li><a href="#report">Report a bug</a></li><li><a href="https://github.com/dubu-alt/NaruDrop">GitHub</a></li></ul>
   <div class="act"><button class="theme" type="button" id="theme" data-mode="auto" aria-label="Theme: Auto" title="Theme: Auto"><svg class="i-auto" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg><svg class="i-light" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg><svg class="i-dark" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z" fill="currentColor"/></svg></button><a class="lang" href="../" hreflang="ko" lang="ko">한국어</a>
-  <a class="btn primary" href="https://github.com/dubu-alt/NaruDrop/releases/download/v1.7.15/NaruDrop-1.7.15.dmg" download aria-label="Download NaruDrop 1.7.15, DMG 3.5 MB">Download</a></div>
+  <a class="btn primary" href="https://github.com/dubu-alt/NaruDrop/releases/download/v1.8.4/NaruDrop-1.8.4.dmg" download aria-label="Download NaruDrop 1.8.4, DMG 3.6 MB">Download</a></div>
 </div></nav>
 
 <main id="main">
 <header class="hero" id="top">
   <div class="wrap">
     <div class="hero-top">
-      <img class="hero-icon" src="../assets/icon.png" width="1024" height="1024" alt="NaruDrop app icon: a white limousine with photo windows" fetchpriority="high">
+      <img class="hero-icon" src="../assets/icon.png?v=penguin" width="640" height="640" alt="NaruDrop · A penguin in a green scarf carries a sunset photo in a wooden boat" fetchpriority="high">
       <div>
-        <h1 class="mark" translate="no"><span class="sr">NaruDrop</span><span aria-hidden="true">L</span><span class="one" aria-hidden="true"><svg viewBox="0 0 22 100" preserveAspectRatio="xMidYMax meet">
-          <path d="M11 100 V48.8 L5.6 54.2" fill="none" stroke="currentColor" stroke-width="2.9"/>
-          <defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BEBAA"/><stop offset="1" stop-color="#1C9A52"/></linearGradient></defs>
-          <path class="drop-dot" d="M11 22.5 C14.3 27.6 17.2 31 17.2 34.8 A6.2 6.2 0 0 1 4.8 34.8 C4.8 31 7.7 27.6 11 22.5 Z" fill="url(#d)"/>
-        </svg></span><span aria-hidden="true">moDrop</span></h1>
-        <p class="tag">Where your files cross between your phone and your Mac</p>
+        <h1 class="mark" translate="no">NaruDrop</h1>
+        <p class="tag">Ferry photos and files between your Android phone and Mac</p>
         <div class="hair"></div>
         <div class="cta">
-          <a class="btn primary dl" href="https://github.com/dubu-alt/NaruDrop/releases/download/v1.7.15/NaruDrop-1.7.15.dmg" download>
+          <a class="btn primary dl" href="https://github.com/dubu-alt/NaruDrop/releases/download/v1.8.4/NaruDrop-1.8.4.dmg" download>
             <span class="row1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C5.8 6.8 4 7.9 3 9.6c-2 3.5-.5 8.6 1.4 11.4.9 1.4 2 2.9 3.5 2.9 1.4-.1 1.9-.9 3.6-.9s2.1.9 3.6.9c1.5 0 2.4-1.4 3.3-2.8 1-1.6 1.5-3.2 1.5-3.3-.1 0-2.9-1.1-2.9-4.3zM13.8 4.9c.7-.9 1.3-2.2 1.1-3.4-1.1 0-2.4.7-3.2 1.6-.7.8-1.3 2.1-1.1 3.3 1.2.1 2.4-.6 3.2-1.5z"/></svg>Download free for Mac</span>
-            <small><abbr title="macOS disk image">DMG</abbr> file, 3.5 MB</small>
+            <small><abbr title="macOS disk image">DMG</abbr> file, 3.6 MB</small>
           </a>
           <a class="btn ghost" href="https://github.com/dubu-alt/NaruDrop">View source on GitHub</a>
         </div>
@@ -494,7 +490,7 @@
         <span data-slop-allow="floating-hero-card" class="chip c1"><b>SM S931N</b> connected</span>
         <span data-slop-allow="floating-hero-card" class="chip c2">Send to Mac <b>3 items</b></span>
       </div>
-      <figcaption class="vcap label" id="demo-cap">Browsing phone photos in a grid, dragging three of them into a Mac folder, then switching to list view (20 seconds, no sound, Korean UI)</figcaption>
+      <figcaption class="vcap label" id="demo-cap">Browsing phone photos in a grid, dragging three of them into a Mac folder, then switching to list view (20 seconds, no sound, Korean UI)<br>The demo and screenshots show the previous app name, LimoDrop.</figcaption>
     </figure>
   </div>
 </header>
@@ -618,7 +614,7 @@
         <div class="txt"><h3>Import new photos only</h3><p>Copies just the photos and videos the Mac folder doesn’t have yet.</p></div>
       </article>
       <article class="cell w3">
-        <div class="viz" aria-hidden="true"><div class="dlg"><b>NaruDrop v1.7.15 is available</b>Checked at launch and once a day.<div class="acts"><span>Later</span><span>What’s New</span><span class="go">Update</span></div></div></div>
+        <div class="viz" aria-hidden="true"><div class="dlg"><b>NaruDrop v1.8.4 is available</b>Checked at launch and once a day.<div class="acts"><span>Later</span><span>What’s New</span><span class="go">Update</span></div></div></div>
         <div class="txt"><h3>Automatic updates</h3><p>One click downloads it, replaces the app and opens it again.</p></div>
       </article>
     </div>
@@ -698,11 +694,11 @@
 
 <section class="final" aria-labelledby="final-h">
   <div class="wrap">
-    <img src="../assets/icon.png" width="1024" height="1024" loading="lazy" alt="">
+    <img src="../assets/icon.png?v=penguin" width="640" height="640" loading="lazy" alt="">
     <h2 id="final-h" translate="no">NaruDrop</h2>
-    <p>Where your files cross between your phone and your Mac: one drag and drop is all it takes.</p>
+    <p>Connect over USB or Wi-Fi, then drag and drop your photos and files.</p>
     <div class="cta">
-      <a class="btn primary dl" href="https://github.com/dubu-alt/NaruDrop/releases/download/v1.7.15/NaruDrop-1.7.15.dmg" download><span class="row1">Download free for Mac</span><small>v1.7.15, DMG file 3.5 MB</small></a>
+      <a class="btn primary dl" href="https://github.com/dubu-alt/NaruDrop/releases/download/v1.8.4/NaruDrop-1.8.4.dmg" download><span class="row1">Download free for Mac</span><small>v1.8.4, DMG file 3.6 MB</small></a>
       <a class="btn ghost" href="https://github.com/dubu-alt/NaruDrop">View source on GitHub</a>
     </div>
   </div>

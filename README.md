@@ -1,16 +1,18 @@
-<p align="center"><img src="docs/brand/banner.png" alt="NaruDrop" width="820"></p>
+<p align="center"><a href="https://dubu-alt.github.io/NaruDrop/"><img src="docs/brand/banner.png" alt="NaruDrop · 초록 목도리를 두른 펭귄이 나룻배에 앉아 노을 사진을 들고 있는 모습" width="820"></a></p>
 
 # NaruDrop
 
 **한국어** | [English](README.en.md)
 
-> 폰과 Mac 사이를 잇는 나루터(Naru), 파일은 끌어다 놓기(Drop) 한 번이면 건너갑니다.
+안드로이드 폰과 Mac을 USB나 Wi-Fi로 연결하고 사진, 동영상, 문서를 끌어다 놓아 주고받으세요.
+썸네일로 사진과 동영상을 고르고, 폰을 정리하기 전에 어떤 파일을 백업했는지 확인할 수 있습니다.
+
+**나루**는 배가 오가는 곳입니다. 초록 목도리를 두른 펭귄이 나룻배로 사진을 나르듯, NaruDrop은 폰과 Mac 사이에서 파일을 옮깁니다.
+
+[소개 페이지](https://dubu-alt.github.io/NaruDrop/) · [Mac용 다운로드](https://github.com/dubu-alt/NaruDrop/releases/latest) · [설치 방법](#설치)
 
 <p align="center"><img src="docs/media/demo.gif" alt="NaruDrop 실행 영상: 사진을 골라 외장 드라이브로 끌어다 놓고, Quick Look으로 보고, 백업을 확인해 폰에서 정리" width="780"></p>
-<p align="center"><sub>실행 영상 (<a href="docs/media/demo.mp4">MP4로 보기</a>) · 사진 여러 장을 골라 오른쪽 Mac 패널(외장 드라이브)로 끌어다 놓고, 스페이스로 넘겨 보고, 백업 확인으로 백업된 것만 폰 휴지통으로 옮깁니다.</sub></p>
-
-USB로 연결한 안드로이드 폰의 파일을 Mac에서 보고 주고받는 macOS 앱입니다.
-사진과 동영상 썸네일이 스페이스바(Quick Look)를 누르지 않아도 목록에 바로 보입니다.
+<p align="center"><sub>실행 영상 (<a href="docs/media/demo.mp4">MP4로 보기</a>) · 사진 여러 장을 골라 오른쪽 Mac 패널(외장 드라이브)로 끌어다 놓고, 스페이스로 넘겨 보고, 백업 확인으로 백업된 것만 폰 휴지통으로 옮깁니다.<br>영상과 스크린샷에는 이전 앱 이름인 LimoDrop이 표시됩니다.</sub></p>
 
 ## 실행 화면
 

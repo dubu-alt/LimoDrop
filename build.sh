@@ -13,7 +13,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/"
 # UI text: Korean by default, English for English-language Macs.
 cp -R Localization/*.lproj "$APP/Contents/Resources/"
-# App icon: made from docs/brand/icon.svg (see docs/brand).
+# The app and Finder share extension use the same icon built from docs/brand/icon.png.
 cp Assets/AppIcon.icns "$APP/Contents/Resources/"
 # adb is not bundled: the app finds a Homebrew or Android SDK adb, or downloads Google's platform-tools itself.
 cat > "$APP/Contents/Info.plist" <<EOF

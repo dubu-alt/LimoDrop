@@ -1,25 +1,19 @@
-# Lacquered Transit
+# NaruDrop
 
-A visual philosophy of quiet luxury in motion: things carried, not thrown.
+*Naru* means a ferry landing in Korean. The penguin carries a sunset photo across the water,
+just as the app moves files between an Android phone and a Mac. The green scarf trails behind
+the boat to suggest motion. Keep the space above the penguin clear.
 
-**Space and form.** Long, low horizontals dominate. Forms are stretched, never tall; they sit close to a single
-hairline horizon as if gliding a few millimetres above polished ground. Every silhouette is reduced until only its
-essential profile remains, then that profile is refined again and again until each curve meets the next with no
-visible seam. Negative space is generous and dark, a stage that makes the one moving object feel deliberate.
+The navy tile runs from `#222B3B` to `#090B10`. The scarf uses the app's green `#1C9A52`.
+The cream face and warm photo stand out at small sizes. The wordmark uses Italiana.
 
-**Color and material.** The ground is deep lacquer: near-black blue, layered so it reads as paint that has been
-polished for hours. Against it, chrome: cool silver gradients that catch a single implied light from the upper left.
-Colour appears only in small, framed apertures, like windows that show a glimpse of somewhere else: warm dusk, cold
-sea, a single green note. Colour is earned and contained, never spilled.
+## Assets
 
-**Scale and rhythm.** Repetition carries meaning: a row of identical apertures, evenly spaced, building a cadence
-like carriage windows passing a platform. Rhythm is metronomic and exact; one element is allowed to break it, and that
-break becomes the focal point. Reference marks and hairlines are thin enough to be felt before they are seen.
-
-**Typography.** Letters are tall, thin and widely tracked, set like a name on a brass plate. Text is rare: a word,
-a line, never a paragraph. A single glyph may be quietly re-drawn so that it carries a second reading for those who
-know where to look; everyone else simply sees a refined letterform.
-
-**Craft.** The work must look meticulously crafted: the product of deep expertise and painstaking attention, with
-master-level execution in every alignment, every gradient stop and every radius. Nothing is decorative by accident.
-If a detail does not earn its place through countless refinements, it is removed.
+- `icon.png` is the 1024 × 1024 master with transparent corners. The app and Finder share
+  extension both use `Assets/AppIcon.icns`. Export 16, 32, 128, 256 and 512 point PNGs at
+  1× and 2×, then package the iconset with `iconutil`.
+- `site/assets/` contains the web icon, 64 px favicon and 180 px touch icon.
+- Render `banner.html` in Chrome at 1600 × 520 with a transparent background for the README
+  and 1200 × 630 for the social preview in `site/assets/`. Use `banner.html#en` for the
+  English versions. Save each pair as `banner.png` and `banner-en.png`.
+- `legacy/` preserves the LimoDrop icon referenced by the v1.1.0 release notes.

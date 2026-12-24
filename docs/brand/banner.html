@@ -1,41 +1,37 @@
 <!doctype html>
-<!-- README banner. Render: Chrome --headless --window-size=1600,520 --screenshot -->
-<html><head><meta charset="utf-8"><style>
+<!-- Chrome headless, transparent background. README 1600×520, social preview 1200×630. Append #en for English. -->
+<html lang="ko"><head><meta charset="utf-8"><title>NaruDrop</title><style>
   @font-face { font-family: Italiana; src: url(fonts/Italiana-Regular.ttf); }
   @font-face { font-family: Jura; src: url(fonts/Jura-Light.ttf); }
-  html, body { margin: 0; width: 1600px; height: 520px; background: transparent; }
+  body { margin: 0; }
   .plate {
     position: absolute; inset: 0; border-radius: 32px; overflow: hidden;
+    display: flex; align-items: center; gap: 64px; padding: 0 80px;
     background:
-      radial-gradient(900px 520px at 18% 0%, rgba(255,255,255,0.09), rgba(255,255,255,0) 70%),
-      linear-gradient(180deg, #1E2635 0%, #111620 58%, #090B10 100%);
-    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.07);
+      radial-gradient(ellipse 650px 520px at 17% 40%, #354964, transparent 85%),
+      linear-gradient(145deg, #222B3B, #090B10 92%);
   }
-  .icon { position: absolute; left: 70px; top: 50px; width: 420px; height: 420px; }
-  .copy { position: absolute; left: 520px; top: 0; bottom: 0; right: 90px;
-          display: flex; flex-direction: column; justify-content: center; }
-  .mark { font-family: Italiana; font-size: 156px; line-height: 1; color: #EEF1F6;
-          letter-spacing: 0.035em; white-space: nowrap; }
-  .o { position: relative; display: inline-block; }
-  .o svg { position: absolute; left: 50%; top: 0.52em; width: 0.14em; height: 0.2em; transform: translateX(-50%); }
-  .ko { margin-top: 26px; font-family: "Apple SD Gothic Neo"; font-weight: 300; font-size: 31px;
-        letter-spacing: 0.06em; color: #B4BCC9; }
-  .rule { margin: 34px 0 20px; height: 1px; width: 100%;
-          background: linear-gradient(90deg, rgba(255,255,255,0.22), rgba(255,255,255,0)); }
-  .en { font-family: Jura; font-size: 17px; letter-spacing: 0.34em; color: #7F8A9C; white-space: nowrap; }
+  img { width: 420px; filter: drop-shadow(0 16px 24px #0004); }
+  .mark { font: 156px/1 Italiana; color: #EEF1F6; letter-spacing: .035em; }
+  .tag { margin: 32px 0; font: 400 42px/1.3 "Apple SD Gothic Neo", sans-serif; color: #dbe2ef; }
+  .detail { font: 27px Jura; letter-spacing: .14em; color: #7BEBAA; }
+  #en:not(:target), #en:target + .tag { display: none; }
+  @media (max-aspect-ratio: 2/1) {
+    .plate { border-radius: 0; gap: 44px; padding: 0 68px; }
+    img { width: 360px; }
+    .mark { font-size: 124px; }
+    .tag { font-size: 34px; }
+    .detail { font-size: 23px; }
+  }
 </style></head>
 <body>
   <div class="plate">
-    <img class="icon" src="icon.png" alt="">
-    <div class="copy">
-      <div class="mark">NaruDr<span class="o">o<svg viewBox="4 22 14 20" aria-hidden="true">
-          <!-- the drop sits inside the o -->
-          <defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BEBAA"/><stop offset="1" stop-color="#1C9A52"/></linearGradient></defs>
-          <path d="M11 22.5 C14.3 27.6 17.2 31 17.2 34.8 A6.2 6.2 0 0 1 4.8 34.8 C4.8 31 7.7 27.6 11 22.5 Z" fill="url(#d)"/>
-        </svg></span>p</div>
-      <div class="ko">폰과 Mac 사이, 파일이 건너는 나루터</div>
-      <div class="rule"></div>
-      <div class="en">ANDROID ⇄ MAC · INSTANT THUMBNAILS · DRAG &amp; DROP</div>
+    <img src="icon.png" alt="">
+    <div>
+      <div class="mark">NaruDrop</div>
+      <div class="tag" id="en" lang="en">Ferry your files between Android and Mac</div>
+      <div class="tag">폰과 Mac 사이, 파일이 건너는 나루터</div>
+      <div class="detail">ANDROID ⇄ MAC &nbsp; / &nbsp; USB + WI-FI</div>
     </div>
   </div>
 </body></html>
