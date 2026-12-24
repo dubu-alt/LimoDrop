@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.4](https://github.com/dubu-alt/NaruDrop/compare/v1.8.3...v1.8.4) (2026-12-24)
+
+
+### 새 기능
+
+* 앱 이름을 LimoDrop에서 NaruDrop으로 변경 ([#56](https://github.com/dubu-alt/NaruDrop/issues/56)) ([6a0884f](https://github.com/dubu-alt/NaruDrop/commit/6a0884f4ba12d5778a5d27f648d8328f0104a60f))
+
 ## [1.8.3](https://github.com/dubu-alt/LimoDrop/compare/v1.8.2...v1.8.3) (2026-12-20)
 
 
