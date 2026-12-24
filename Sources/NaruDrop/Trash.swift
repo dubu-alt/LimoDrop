@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// The phone-side trash: deleted items are moved (instantly, same storage) into
-/// `LimoDrop 휴지통/<epoch>_<id>/<name>`, next to a `.origin` file holding where they came from.
+/// `NaruDrop 휴지통/<epoch>_<id>/<name>`, next to a `.origin` file holding where they came from.
 /// A `.nomedia` file keeps them out of the gallery: Android's storage layer updates the gallery itself when a file
 /// moves in or out, so no rescan is needed. Entries older than 30 days are emptied for good.
 struct TrashItem: Identifiable, Hashable {
@@ -15,7 +15,7 @@ struct TrashItem: Identifiable, Hashable {
 }
 
 extension ADB {
-    static let trashDir = deviceRoot + "/LimoDrop 휴지통"
+    static let trashDir = deviceRoot + "/NaruDrop 휴지통"
     static let trashDays = 30
 
     /// Moves items into the trash and drops them from the gallery. Returns an error message or nil.

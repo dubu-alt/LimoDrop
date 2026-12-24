@@ -64,11 +64,11 @@ struct RemoteFile: Identifiable, Hashable {
 func shq(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
 enum ADB {
-    /// Where LimoDrop puts the adb it downloads when none is installed.
+    /// Where NaruDrop puts the adb it downloads when none is installed.
     static let ownTools = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/LimoDrop/platform-tools")
+        .appendingPathComponent("Library/Application Support/NaruDrop/platform-tools")
 
-    // adb from Homebrew (Apple silicon / Intel), the Android SDK, or LimoDrop's own download.
+    // adb from Homebrew (Apple silicon / Intel), the Android SDK, or NaruDrop's own download.
     static private(set) var path: String? = find()
     static func find() -> String? {
         let candidates = [
@@ -92,7 +92,7 @@ enum ADB {
         guard let (file, r) = try? await URLSession.shared.download(from: url), (r as? HTTPURLResponse)?.statusCode == 200 else {
             return String(localized: "Couldn't download adb. Check the internet connection.")
         }
-        let work = fm.temporaryDirectory.appendingPathComponent("LimoDrop-adb-" + UUID().uuidString)
+        let work = fm.temporaryDirectory.appendingPathComponent("NaruDrop-adb-" + UUID().uuidString)
         defer { try? fm.removeItem(at: work); try? fm.removeItem(at: file) }
         let tools = work.appendingPathComponent("platform-tools")
         guard spawn("/usr/bin/ditto", ["-x", "-k", file.path, work.path], mergeStderr: true).code == 0,
@@ -245,10 +245,10 @@ enum ADB {
         let dest = (path as NSString).deletingLastPathComponent + "/" + name
         // Phone storage ignores case, so "a.jpg" -> "A.JPG" would look taken: go through a temporary name.
         let cmd = path.lowercased() == dest.lowercased()
-            ? "mv \(shq(path)) \(shq(path + ".limodrop-rename")) && mv \(shq(path + ".limodrop-rename")) \(shq(dest))"
-            : "if [ -e \(shq(dest)) ]; then echo LIMODROP_EXISTS; else mv \(shq(path)) \(shq(dest)); fi"
+            ? "mv \(shq(path)) \(shq(path + ".narudrop-rename")) && mv \(shq(path + ".narudrop-rename")) \(shq(dest))"
+            : "if [ -e \(shq(dest)) ]; then echo NARUDROP_EXISTS; else mv \(shq(path)) \(shq(dest)); fi"
         let r = shell(serial, cmd)
-        if r.0.contains("LIMODROP_EXISTS") { return String(localized: "“\(name)” already exists in this folder.") }
+        if r.0.contains("NARUDROP_EXISTS") { return String(localized: "“\(name)” already exists in this folder.") }
         if r.1 != 0 { return r.0 }
         for p in [path, dest] { // so the gallery forgets the old name and finds the new one
             _ = shell(serial, "content call --uri content://media --method scan_file --arg \(shq(p)) >/dev/null 2>&1")

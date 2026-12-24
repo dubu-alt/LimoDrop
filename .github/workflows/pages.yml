@@ -1,5 +1,5 @@
 # site/ 폴더(소개 페이지)가 main에서 바뀌면 GitHub Pages로 배포한다.
-# 앱 릴리즈(release.yml)와는 따로 돈다. 주소: https://dubu-alt.github.io/LimoDrop/
+# 앱 릴리즈(release.yml)와는 따로 돈다. 주소: https://dubu-alt.github.io/NaruDrop/
 name: 소개 페이지 배포
 
 on:

@@ -16,8 +16,8 @@
           display: flex; flex-direction: column; justify-content: center; }
   .mark { font-family: Italiana; font-size: 156px; line-height: 1; color: #EEF1F6;
           letter-spacing: 0.035em; white-space: nowrap; }
-  .one { display: inline-block; width: 0.22em; height: 1em; vertical-align: baseline; margin: 0 0.012em; }
-  .one svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  .o { position: relative; display: inline-block; }
+  .o svg { position: absolute; left: 50%; top: 0.52em; width: 0.14em; height: 0.2em; transform: translateX(-50%); }
   .ko { margin-top: 26px; font-family: "Apple SD Gothic Neo"; font-weight: 300; font-size: 31px;
         letter-spacing: 0.06em; color: #B4BCC9; }
   .rule { margin: 34px 0 20px; height: 1px; width: 100%;
@@ -28,14 +28,12 @@
   <div class="plate">
     <img class="icon" src="icon.png" alt="">
     <div class="copy">
-      <div class="mark">L<span class="one"><svg viewBox="0 0 22 100" preserveAspectRatio="xMidYMax meet">
-          <!-- a stem with a small flag: an i that can also be read as a 1 -->
-          <path d="M11 100 V48.8 L5.6 54.2" fill="none" stroke="#EEF1F6" stroke-width="2.9" stroke-linecap="butt" stroke-linejoin="miter"/>
-          <!-- the drop is its dot -->
+      <div class="mark">NaruDr<span class="o">o<svg viewBox="4 22 14 20" aria-hidden="true">
+          <!-- the drop sits inside the o -->
           <defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BEBAA"/><stop offset="1" stop-color="#1C9A52"/></linearGradient></defs>
           <path d="M11 22.5 C14.3 27.6 17.2 31 17.2 34.8 A6.2 6.2 0 0 1 4.8 34.8 C4.8 31 7.7 27.6 11 22.5 Z" fill="url(#d)"/>
-        </svg></span>moDrop</div>
-      <div class="ko">폰과 Mac 사이, 파일을 태워 나르는 리무진</div>
+        </svg></span>p</div>
+      <div class="ko">폰과 Mac 사이, 파일이 건너는 나루터</div>
       <div class="rule"></div>
       <div class="en">ANDROID ⇄ MAC · INSTANT THUMBNAILS · DRAG &amp; DROP</div>
     </div>

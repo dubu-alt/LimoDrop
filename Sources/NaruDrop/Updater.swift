@@ -2,7 +2,7 @@ import Foundation
 
 /// Finds a newer release on GitHub and, once the user agrees, swaps this app for the new one and relaunches it.
 enum Updater {
-    static let latestURL = URL(string: "https://api.github.com/repos/dubu-alt/LimoDrop/releases/latest")!
+    static let latestURL = URL(string: "https://api.github.com/repos/dubu-alt/NaruDrop/releases/latest")!
     struct Release: Equatable { let version: String, page: URL, dmg: URL }
 
     static var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
@@ -39,12 +39,12 @@ enum Updater {
         let fm = FileManager.default
         let app = Bundle.main.bundleURL, folder = app.deletingLastPathComponent()
         guard !app.path.hasPrefix("/Volumes/"), fm.isWritableFile(atPath: folder.path) else {
-            return String(localized: "LimoDrop can't replace itself where it is. Move it to the Applications folder, or download the update from the release page.")
+            return String(localized: "NaruDrop can't replace itself where it is. Move it to the Applications folder, or download the update from the release page.")
         }
         guard let (file, r) = try? await URLSession.shared.download(from: rel.dmg), (r as? HTTPURLResponse)?.statusCode == 200 else {
             return String(localized: "Couldn't download the update.")
         }
-        let work = fm.temporaryDirectory.appendingPathComponent("LimoDrop-update-" + UUID().uuidString)
+        let work = fm.temporaryDirectory.appendingPathComponent("NaruDrop-update-" + UUID().uuidString)
         let dmg = work.appendingPathComponent("update.dmg"), mount = work.appendingPathComponent("mnt")
         defer { try? fm.removeItem(at: work) }
         try? fm.createDirectory(at: mount, withIntermediateDirectories: true)
@@ -54,18 +54,18 @@ enum Updater {
         defer { _ = ADB.spawn("/usr/bin/hdiutil", ["detach", "-force", mount.path], mergeStderr: true) }
 
         // Only the same app, at the version GitHub announced, with an intact signature.
-        let new = mount.appendingPathComponent("LimoDrop.app")
+        let new = mount.appendingPathComponent("NaruDrop.app")
         guard let b = Bundle(url: new), b.bundleIdentifier == Bundle.main.bundleIdentifier,
               b.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == rel.version,
               ADB.spawn("/usr/bin/codesign", ["--verify", "--deep", new.path], mergeStderr: true).1 == 0
         else { return String(localized: "The downloaded update didn't check out, so nothing was changed.") }
 
-        let staged = folder.appendingPathComponent(".LimoDrop-update.app") // same volume, so the swap is a rename
+        let staged = folder.appendingPathComponent(".NaruDrop-update.app") // same volume, so the swap is a rename
         try? fm.removeItem(at: staged)
         guard ADB.spawn("/usr/bin/ditto", [new.path, staged.path], mergeStderr: true).1 == 0 else {
             return String(localized: "Couldn't copy the update.")
         }
-        // Waits for LimoDrop to quit, swaps the apps (putting the old one back if that fails) and opens the result.
+        // Waits for NaruDrop to quit, swaps the apps (putting the old one back if that fails) and opens the result.
         let script = """
         while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
         if mv "$2" "$2.old" && mv "$3" "$2"; then rm -rf "$2.old"; else [ -e "$2" ] || mv "$2.old" "$2"; rm -rf "$3"; fi

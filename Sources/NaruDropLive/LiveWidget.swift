@@ -1,23 +1,23 @@
 import SwiftUI
 import WidgetKit
-import LimoDropLiveShared
+import NaruDropLiveShared
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
 
-/// The widget extension that draws LimoDrop's Live Activity in the menu bar (macOS 27.3 and later).
+/// The widget extension that draws NaruDrop's Live Activity in the menu bar (macOS 27.3 and later).
 /// On older macOS the bundle is empty and the extension is never loaded (its Info.plist asks for 27.3).
 @main
-struct LimoDropLiveBundle: WidgetBundle {
+struct NaruDropLiveBundle: WidgetBundle {
     var body: some Widget {
-        if #available(macOS 27.3, *) { LimoDropLiveWidget() }
+        if #available(macOS 27.3, *) { NaruDropLiveWidget() }
     }
 }
 
 @available(macOS 27.3, *)
-struct LimoDropLiveWidget: Widget {
+struct NaruDropLiveWidget: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: LimoDropActivity.self) { context in
+        ActivityConfiguration(for: NaruDropActivity.self) { context in
             LiveCard(state: context.state).padding(14)
         } dynamicIsland: { context in
             let s = context.state
@@ -34,7 +34,7 @@ struct LimoDropLiveWidget: Widget {
             } compactLeading: {
                 EmptyView()
             } compactTrailing: {
-                // LimoDrop's own menu bar icon (hidden while this shows) with what's happening beside it, as one piece:
+                // NaruDrop's own menu bar icon (hidden while this shows) with what's happening beside it, as one piece:
                 // the icon grows into the activity. In one slot because the Mac menu bar doesn't always draw the leading one.
                 HStack(spacing: 4) {
                     Image(systemName: s.kind == .disconnected ? "iphone.slash" : "iphone.gen3")

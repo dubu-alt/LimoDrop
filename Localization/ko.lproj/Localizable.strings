@@ -133,13 +133,13 @@
 "%lld selected" = "%lld개 선택됨";
 
 /* 휴지통 */
-"LimoDrop Trash" = "LimoDrop 휴지통";
+"NaruDrop Trash" = "NaruDrop 휴지통";
 "Moving %lld item(s) to the trash…" = "%lld개 항목을 휴지통으로 옮기는 중…";
 "Couldn't move to the trash." = "휴지통으로 옮기지 못했습니다.";
 "Something with the same name is already there, so these stayed in the trash:" = "원래 자리에 같은 이름의 항목이 있어서 다음은 휴지통에 남겨 두었습니다:";
 "Restoring…" = "복원 중…";
 "Emptying the trash…" = "휴지통 비우는 중…";
-"Move %lld item(s) to the LimoDrop trash on the phone?" = "%lld개 항목을 폰의 LimoDrop 휴지통으로 옮길까요?";
+"Move %lld item(s) to the NaruDrop trash on the phone?" = "%lld개 항목을 폰의 NaruDrop 휴지통으로 옮길까요?";
 "Move to Trash" = "휴지통으로 옮기기";
 "You can restore them from the trash for 30 days." = "30일 동안 휴지통에서 복원할 수 있습니다.";
 "Items are deleted for good %lld days after they're moved here." = "휴지통에 들어온 지 %lld일이 지나면 완전히 삭제됩니다.";
@@ -167,7 +167,7 @@
 "Off" = "끔";
 "%lld days" = "%lld일";
 "Check again when this drive is plugged in" = "이 드라이브를 꽂으면 자동으로 확인";
-"Moved %lld item(s) to the LimoDrop trash." = "%lld개를 LimoDrop 휴지통으로 옮겼습니다.";
+"Moved %lld item(s) to the NaruDrop trash." = "%lld개를 NaruDrop 휴지통으로 옮겼습니다.";
 "They're backed up on the Mac, so you can also delete them from the trash now and free %@ on the phone. Otherwise they're deleted in 30 days." = "Mac에 백업돼 있으니 휴지통에서도 지금 지우면 폰 공간이 %@ 바로 늘어납니다. 그대로 두면 30일 뒤에 지워집니다.";
 "Keep for 30 Days" = "30일 동안 보관";
 "Delete Now" = "지금 지우기";
@@ -179,37 +179,37 @@
 "Not on the Mac: %lld" = "Mac에 없음: %lld개";
 "Left alone." = "건드리지 않습니다.";
 "Move %lld to Trash" = "%lld개를 휴지통으로";
-"They stay in the phone's LimoDrop trash for 30 days, so you can restore them." = "폰의 LimoDrop 휴지통에 30일 동안 남아 있어 복원할 수 있습니다.";
+"They stay in the phone's NaruDrop trash for 30 days, so you can restore them." = "폰의 NaruDrop 휴지통에 30일 동안 남아 있어 복원할 수 있습니다.";
 
 /* 메뉴 막대 */
-"Open LimoDrop" = "LimoDrop 열기";
+"Open NaruDrop" = "NaruDrop 열기";
 "No phone connected" = "연결된 폰 없음";
 "When a Phone Is Plugged In" = "폰을 꽂으면";
 "Ask with a Notification" = "알림으로 묻기";
 "Do Nothing" = "아무것도 안 함";
 "Open at Login (in the Menu Bar)" = "로그인할 때 열기 (메뉴 막대에서 대기)";
-"Quit LimoDrop" = "LimoDrop 종료";
+"Quit NaruDrop" = "NaruDrop 종료";
 "Allow USB debugging on the phone" = "폰에서 USB 디버깅을 허용해 주세요";
 "Tap Allow on the phone (tick “Always allow from this computer” to skip this next time)." = "폰에서 허용을 누르세요. ‘이 컴퓨터에서 항상 허용’을 켜 두면 다음부터는 묻지 않습니다.";
 "%@ connected" = "%@ 연결됨";
-"Click to open it in LimoDrop." = "누르면 LimoDrop에서 엽니다.";
+"Click to open it in NaruDrop." = "누르면 NaruDrop에서 엽니다.";
 
 /* 업데이트 */
 "Check for Updates…" = "업데이트 확인…";
 "Check for Updates Automatically" = "자동으로 업데이트 확인";
 "Couldn't check for updates." = "업데이트를 확인하지 못했습니다.";
 "Check the internet connection and try again." = "인터넷 연결을 확인하고 다시 시도하세요.";
-"LimoDrop is up to date." = "최신 버전입니다.";
+"NaruDrop is up to date." = "최신 버전입니다.";
 "Version %@" = "버전 %@";
-"LimoDrop %@ is available" = "LimoDrop %@이 나왔습니다";
+"NaruDrop %@ is available" = "NaruDrop %@이 나왔습니다";
 "Click to update." = "누르면 업데이트합니다.";
-"You have %@. LimoDrop downloads the update, replaces itself and opens again." = "지금은 %@입니다. 업데이트를 내려받아 바꾼 뒤 다시 엽니다.";
+"You have %@. NaruDrop downloads the update, replaces itself and opens again." = "지금은 %@입니다. 업데이트를 내려받아 바꾼 뒤 다시 엽니다.";
 "Update" = "업데이트";
 "Later" = "나중에";
 "What's New" = "새로운 점 보기";
 "Downloading the update…" = "업데이트 내려받는 중…";
 "Couldn't update" = "업데이트하지 못했습니다";
-"LimoDrop can't replace itself where it is. Move it to the Applications folder, or download the update from the release page." = "지금 위치에서는 LimoDrop을 바꿀 수 없습니다. 응용 프로그램 폴더로 옮기거나, 릴리즈 페이지에서 직접 내려받으세요.";
+"NaruDrop can't replace itself where it is. Move it to the Applications folder, or download the update from the release page." = "지금 위치에서는 NaruDrop을 바꿀 수 없습니다. 응용 프로그램 폴더로 옮기거나, 릴리즈 페이지에서 직접 내려받으세요.";
 "Couldn't download the update." = "업데이트를 내려받지 못했습니다.";
 "Couldn't open the update." = "업데이트 파일을 열지 못했습니다.";
 "The downloaded update didn't check out, so nothing was changed." = "내려받은 업데이트를 확인할 수 없어 아무것도 바꾸지 않았습니다.";
@@ -228,7 +228,7 @@
 "Connect your Android phone" = "안드로이드 폰 연결하기";
 "Three steps, the first time only. Each one ticks itself off." = "처음 한 번만 하면 되는 세 단계입니다. 끝난 단계는 저절로 체크됩니다.";
 "Get adb, Android's connection tool" = "adb(안드로이드 연결 도구) 준비";
-"LimoDrop downloads it from Google by itself. It needs the internet once." = "LimoDrop이 구글에서 직접 내려받습니다. 처음 한 번만 인터넷이 필요합니다.";
+"NaruDrop downloads it from Google by itself. It needs the internet once." = "NaruDrop이 구글에서 직접 내려받습니다. 처음 한 번만 인터넷이 필요합니다.";
 "Turn on USB debugging on the phone" = "폰에서 USB 디버깅 켜기";
 "1. Settings → About phone → Software information → tap **Build number** 7 times." = "1. 설정 → 휴대전화 정보 → 소프트웨어 정보 → **빌드번호**를 7번 누릅니다.";
 "2. Back in Settings → **Developer options** → turn on **USB debugging**." = "2. 설정으로 돌아가 **개발자 옵션** → **USB 디버깅**을 켭니다.";
@@ -241,7 +241,7 @@
 "Once it's connected" = "연결되면 이렇게 쓰세요";
 "Drag photos to the Mac panel or Finder to copy them to the Mac." = "사진을 Mac 패널이나 Finder로 끌어다 놓으면 Mac에 복사됩니다.";
 "Drop Mac files on the phone side to send them to the phone." = "Mac 파일을 폰 쪽에 끌어다 놓으면 폰으로 보냅니다.";
-"Press Space to preview, ⌘⌫ to delete. Deleted items wait 30 days in LimoDrop Trash." = "스페이스로 미리 보고, ⌘⌫로 삭제합니다. 삭제한 항목은 LimoDrop 휴지통에 30일 동안 남습니다.";
+"Press Space to preview, ⌘⌫ to delete. Deleted items wait 30 days in NaruDrop Trash." = "스페이스로 미리 보고, ⌘⌫로 삭제합니다. 삭제한 항목은 NaruDrop 휴지통에 30일 동안 남습니다.";
 "Moved photos to an external drive? **Photos ▾ → Check Backup…** in the Mac panel then clears just the ones that are safe." = "외장하드로 사진을 옮겼나요? Mac 패널의 **사진 ▾ → 백업 확인…** 메뉴로 안전하게 백업된 것만 폰에서 정리하세요.";
 
 /* 전송 진행 */
@@ -254,8 +254,8 @@
 "Folder" = "폴더";
 "%@ and %lld more" = "%1$@ 외 %2$lld개";
 "Open folder: %@" = "지금 연 폴더: %@";
-"Connect a phone to send these. Plug it in and LimoDrop picks it up." = "보내려면 폰을 연결하세요. 꽂으면 LimoDrop이 바로 찾습니다.";
-"In Finder, **Share → LimoDrop** sends files to the phone." = "Finder에서 **공유 → LimoDrop**으로 파일을 폰에 보낼 수 있습니다.";
+"Connect a phone to send these. Plug it in and NaruDrop picks it up." = "보내려면 폰을 연결하세요. 꽂으면 NaruDrop이 바로 찾습니다.";
+"In Finder, **Share → NaruDrop** sends files to the phone." = "Finder에서 **공유 → NaruDrop**으로 파일을 폰에 보낼 수 있습니다.";
 "Turn On…" = "켜기…";
 "Add to Finder's Share Menu…" = "Finder 공유 메뉴에 추가…";
 

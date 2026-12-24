@@ -1,5 +1,5 @@
 import AppKit
-import LimoDropLiveShared
+import NaruDropLiveShared
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -15,9 +15,9 @@ final class LiveStatus: ObservableObject {
     /// Posts an ordinary notification (set by the app delegate).
     var notify: (_ title: String, _ body: String) -> Void = { _, _ in }
 
-    /// Live Activities exist from macOS 27.3. `LIMODROP_LEGACY_ALERTS=1` takes the older path on any macOS, for testing.
+    /// Live Activities exist from macOS 27.3. `NARUDROP_LEGACY_ALERTS=1` takes the older path on any macOS, for testing.
     static var liveSupported: Bool {
-        if ProcessInfo.processInfo.environment["LIMODROP_LEGACY_ALERTS"] == "1" { return false }
+        if ProcessInfo.processInfo.environment["NARUDROP_LEGACY_ALERTS"] == "1" { return false }
         if #available(macOS 27.3, *) { return true }
         return false
     }
@@ -96,7 +96,7 @@ final class LiveStatus: ObservableObject {
                                        : String(localized: "Check the cable, or that USB debugging is still on.")))
     }
 
-    /// Names LimoDrop itself put on the phone, so they don't come back as "new photos".
+    /// Names NaruDrop itself put on the phone, so they don't come back as "new photos".
     private var ownFiles = Set<String>()
     func sentToPhone(_ urls: [URL]) {
         for u in urls {
@@ -172,7 +172,7 @@ final class LiveStatus: ObservableObject {
     // MARK: Showing
 
     private var activity: AnyObject? {
-        // While the activity shows, it stands in for LimoDrop's menu bar icon (it carries the same phone icon).
+        // While the activity shows, it stands in for NaruDrop's menu bar icon (it carries the same phone icon).
         didSet { setIconShown(activity == nil) }
     }
     /// The MenuBarExtra's `isInserted`. Published rather than kept in UserDefaults: SwiftUI didn't always notice
@@ -197,7 +197,7 @@ final class LiveStatus: ObservableObject {
     private var chain: Task<Void, Never>?
 
     /// Something that happened: shown with an alert, then the Live Activity goes away after a while.
-    /// `quietInWindow`: on older macOS, no notification when the LimoDrop window is in front (it already shows it).
+    /// `quietInWindow`: on older macOS, no notification when the NaruDrop window is in front (it already shows it).
     private func event(_ s: LiveState, quietInWindow: Bool = false) {
         guard enabled else { return }
         if liveUsable, #available(macOS 27.3, *) {
@@ -230,14 +230,14 @@ final class LiveStatus: ObservableObject {
     private func live(_ s: LiveState, alert: Bool) {
         serial {
             let content = ActivityContent(state: s, staleDate: nil)
-            if let a = self.activity as? Activity<LimoDropActivity>, a.activityState == .active {
+            if let a = self.activity as? Activity<NaruDropActivity>, a.activityState == .active {
                 let cfg = alert ? AlertConfiguration(title: "\(s.title)", body: "\(s.detail)", sound: .default) : nil
                 await a.update(content, alertConfiguration: cfg)
             } else {
                 do {
-                    let a = try Activity.request(attributes: LimoDropActivity(), content: content)
+                    let a = try Activity.request(attributes: NaruDropActivity(), content: content)
                     self.activity = a
-                    // Ended by the system or closed by the user: bring LimoDrop's icon back.
+                    // Ended by the system or closed by the user: bring NaruDrop's icon back.
                     Task {
                         for await state in a.activityStateUpdates where state != .active {
                             if self.activity === a { self.activity = nil }
@@ -245,7 +245,7 @@ final class LiveStatus: ObservableObject {
                         }
                     }
                 } catch {
-                    NSLog("LimoDrop: Live Activity unavailable (%@); using a notification", "\(error)")
+                    NSLog("NaruDrop: Live Activity unavailable (%@); using a notification", "\(error)")
                     self.refusedUntil = Date() + 60
                     if alert { self.notify(s.title, s.detail) }
                 }
@@ -256,13 +256,13 @@ final class LiveStatus: ObservableObject {
     private func endNow() {
         guard #available(macOS 27.3, *) else { return }
         serial {
-            if let a = self.activity as? Activity<LimoDropActivity> { await a.end(nil, dismissalPolicy: .immediate) }
+            if let a = self.activity as? Activity<NaruDropActivity> { await a.end(nil, dismissalPolicy: .immediate) }
             self.activity = nil
         }
     }
 
     @available(macOS 27.3, *)
     nonisolated private static func endLeftovers() async {
-        for a in Activity<LimoDropActivity>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+        for a in Activity<NaruDropActivity>.activities { await a.end(nil, dismissalPolicy: .immediate) }
     }
 }
