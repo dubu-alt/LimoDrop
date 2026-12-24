@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#111620">
-<script>/* 스크립트가 켜졌음을 표시하고, 저장된 화면 모드를 그리기 전에 적용 (기본: 시스템 설정 따라 자동) */document.documentElement.classList.add("js");try{const t=localStorage.getItem("limodrop-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
-<title>LimoDrop: 폰과 Mac 사이, 파일을 태워 나르는 리무진</title>
+<script>/* 스크립트가 켜졌음을 표시하고, 저장된 화면 모드를 그리기 전에 적용 (기본: 시스템 설정 따라 자동) */document.documentElement.classList.add("js");try{const t=localStorage.getItem("narudrop-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>NaruDrop: 폰과 Mac 사이, 파일이 건너는 나루터</title>
 <meta name="description" content="USB나 Wi&#8209;Fi로 연결한 안드로이드 폰 파일을 Mac에서 썸네일과 함께 보고 끌어다 놓아 주고받는 macOS 앱">
-<meta property="og:title" content="LimoDrop">
+<meta property="og:title" content="NaruDrop">
 <meta property="og:description" content="안드로이드 폰 파일을 Mac에서 썸네일과 함께 보고, 끌어다 놓아 주고받는 macOS 앱">
-<meta property="og:image" content="https://dubu-alt.github.io/LimoDrop/assets/banner.png">
-<meta property="og:url" content="https://dubu-alt.github.io/LimoDrop/">
+<meta property="og:image" content="https://dubu-alt.github.io/NaruDrop/assets/banner.png">
+<meta property="og:url" content="https://dubu-alt.github.io/NaruDrop/">
 <meta property="og:type" content="website">
-<link rel="canonical" href="https://dubu-alt.github.io/LimoDrop/">
-<link rel="alternate" hreflang="ko" href="https://dubu-alt.github.io/LimoDrop/">
-<link rel="alternate" hreflang="en" href="https://dubu-alt.github.io/LimoDrop/en/">
-<link rel="alternate" hreflang="x-default" href="https://dubu-alt.github.io/LimoDrop/">
+<link rel="canonical" href="https://dubu-alt.github.io/NaruDrop/">
+<link rel="alternate" hreflang="ko" href="https://dubu-alt.github.io/NaruDrop/">
+<link rel="alternate" hreflang="en" href="https://dubu-alt.github.io/NaruDrop/en/">
+<link rel="alternate" hreflang="x-default" href="https://dubu-alt.github.io/NaruDrop/">
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,9 +31,9 @@
   /* Hallmark · checked: 2026-12-08 · genre: atmospheric (inferred) · modes: light+dark
    * floor: fixed 67, 58, 47a, 49a · structural: 9, 59 varied · 44c kept (Stage: the real app window sits under the hero text)
    * built: the project · redesign: polish · v2.0.0 */
-  /* Hallmark · waive 37 · three families: Wanted Sans body and heads, Italiana wordmark, Intel One Mono code · the LimoDrop wordmark is the logo face and the xattr command needs a code face */
-  /* Hallmark · waive 26b · no form control and no aria-disabled on the page · LimoDrop page has only links, tabs and toggles, nothing is ever disabled */
-  /* LimoDrop · Lacquered Transit (docs/brand/PHILOSOPHY.md)
+  /* Hallmark · waive 37 · three families: Wanted Sans body and heads, Italiana wordmark, Intel One Mono code · the NaruDrop wordmark is the logo face and the xattr command needs a code face */
+  /* Hallmark · waive 26b · no form control and no aria-disabled on the page · NaruDrop page has only links, tabs and toggles, nothing is ever disabled */
+  /* NaruDrop · Lacquered Transit (docs/brand/PHILOSOPHY.md)
      nav: brand left, section links, one download action · footer: one line
      a11y-exception: footer link keeps its underline (WCAG 1.4.1, colour alone is under 3:1) */
   :root{
@@ -214,7 +214,7 @@
 
 
   /* hero chips: real app strings floating around the window (ref: Dribbble mac app shots, the brief asked for it)
-     gesso floating-hero-card waived on purpose: each chip quotes a real LimoDrop state, not a spec badge */
+     gesso floating-hero-card waived on purpose: each chip quotes a real NaruDrop state, not a spec badge */
   .chips{position:absolute;inset:0;pointer-events:none}
   .chip{position:absolute;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s4);border-radius:999px;font-size:13px;color:var(--ink);
         background:var(--lacquer-1);border:1px solid var(--line-strong);white-space:nowrap;animation:bob 6s ease-in-out infinite}
@@ -448,34 +448,34 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
 <nav aria-label="주 메뉴"><div class="wrap">
-  <a class="brand" href="#top" translate="no"><img src="assets/icon.png" width="30" height="30" alt=""><span class="brand-t">LimoDrop</span></a>
-  <ul><li><a href="#how">작동 방식</a></li><li><a href="#features">기능</a></li><li><a href="#install">설치</a></li><li><a href="#report">제보</a></li><li><a href="https://github.com/dubu-alt/LimoDrop">GitHub</a></li></ul>
+  <a class="brand" href="#top" translate="no"><img src="assets/icon.png" width="30" height="30" alt=""><span class="brand-t">NaruDrop</span></a>
+  <ul><li><a href="#how">작동 방식</a></li><li><a href="#features">기능</a></li><li><a href="#install">설치</a></li><li><a href="#report">제보</a></li><li><a href="https://github.com/dubu-alt/NaruDrop">GitHub</a></li></ul>
   <div class="act"><button class="theme" type="button" id="theme" data-mode="auto" aria-label="화면 모드: 자동" title="화면 모드: 자동"><svg class="i-auto" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg><svg class="i-light" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg><svg class="i-dark" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z" fill="currentColor"/></svg></button><a class="lang" href="en/" hreflang="en" lang="en">English</a>
-  <a class="btn primary" href="https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.15/LimoDrop-1.7.15.dmg" download aria-label="LimoDrop 1.7.15 다운로드, DMG 3.5MB">다운로드</a></div>
+  <a class="btn primary" href="https://github.com/dubu-alt/NaruDrop/releases/download/v1.7.15/NaruDrop-1.7.15.dmg" download aria-label="NaruDrop 1.7.15 다운로드, DMG 3.5MB">다운로드</a></div>
 </div></nav>
 
 <main id="main">
 <header class="hero" id="top">
   <div class="wrap">
     <div class="hero-top">
-      <img class="hero-icon" src="assets/icon.png" width="1024" height="1024" alt="LimoDrop 앱 아이콘: 사진 창을 단 흰 리무진" fetchpriority="high">
+      <img class="hero-icon" src="assets/icon.png" width="1024" height="1024" alt="NaruDrop 앱 아이콘: 사진 창을 단 흰 리무진" fetchpriority="high">
       <div>
-        <h1 class="mark" translate="no"><span class="sr">LimoDrop</span><span aria-hidden="true">L</span><span class="one" aria-hidden="true"><svg viewBox="0 0 22 100" preserveAspectRatio="xMidYMax meet">
+        <h1 class="mark" translate="no"><span class="sr">NaruDrop</span><span aria-hidden="true">L</span><span class="one" aria-hidden="true"><svg viewBox="0 0 22 100" preserveAspectRatio="xMidYMax meet">
           <path d="M11 100 V48.8 L5.6 54.2" fill="none" stroke="currentColor" stroke-width="2.9"/>
           <defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BEBAA"/><stop offset="1" stop-color="#1C9A52"/></linearGradient></defs>
           <path class="drop-dot" d="M11 22.5 C14.3 27.6 17.2 31 17.2 34.8 A6.2 6.2 0 0 1 4.8 34.8 C4.8 31 7.7 27.6 11 22.5 Z" fill="url(#d)"/>
         </svg></span><span aria-hidden="true">moDrop</span></h1>
-        <p class="tag">폰과 Mac 사이, 파일을 태워 나르는 리무진</p>
+        <p class="tag">폰과 Mac 사이, 파일이 건너는 나루터</p>
         <div class="hair"></div>
         <div class="cta">
-          <a class="btn primary dl" href="https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.15/LimoDrop-1.7.15.dmg" download>
+          <a class="btn primary dl" href="https://github.com/dubu-alt/NaruDrop/releases/download/v1.7.15/NaruDrop-1.7.15.dmg" download>
             <span class="row1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C5.8 6.8 4 7.9 3 9.6c-2 3.5-.5 8.6 1.4 11.4.9 1.4 2 2.9 3.5 2.9 1.4-.1 1.9-.9 3.6-.9s2.1.9 3.6.9c1.5 0 2.4-1.4 3.3-2.8 1-1.6 1.5-3.2 1.5-3.3-.1 0-2.9-1.1-2.9-4.3zM13.8 4.9c.7-.9 1.3-2.2 1.1-3.4-1.1 0-2.4.7-3.2 1.6-.7.8-1.3 2.1-1.1 3.3 1.2.1 2.4-.6 3.2-1.5z"/></svg>Mac용 무료 다운로드</span>
             <small><abbr title="macOS 디스크 이미지">DMG</abbr> 파일, 3.5MB</small>
           </a>
-          <a class="btn ghost" href="https://github.com/dubu-alt/LimoDrop">GitHub에서 소스 보기</a>
+          <a class="btn ghost" href="https://github.com/dubu-alt/NaruDrop">GitHub에서 소스 보기</a>
         </div>
         <ul class="meta">
-          <li>macOS&nbsp;14 이상</li><li>Apple 실리콘·인텔 유니버설</li><li>오픈소스</li><li><a href="https://github.com/dubu-alt/LimoDrop/releases">이전 버전과 변경 기록</a></li>
+          <li>macOS&nbsp;14 이상</li><li>Apple 실리콘·인텔 유니버설</li><li>오픈소스</li><li><a href="https://github.com/dubu-alt/NaruDrop/releases">이전 버전과 변경 기록</a></li>
         </ul>
       </div>
     </div>
@@ -527,18 +527,18 @@
   <div class="wrap">
     <h2 id="shots-h" class="sub-h hs-h">화면 곳곳을 눌러 보세요</h2>
     <div class="hs">
-      <img src="assets/grid-light.png?v=3" width="1876" height="1104" loading="lazy" decoding="async" alt="LimoDrop 그리드 보기: 왼쪽에 연결된 폰과 Mac 폴더 목록, 가운데에 폰 사진 썸네일, 오른쪽에 Mac 폴더 패널이 열린 화면">
+      <img src="assets/grid-light.png?v=3" width="1876" height="1104" loading="lazy" decoding="async" alt="NaruDrop 그리드 보기: 왼쪽에 연결된 폰과 Mac 폴더 목록, 가운데에 폰 사진 썸네일, 오른쪽에 Mac 폴더 패널이 열린 화면">
       <div data-slop-allow="floating-hero-card" class="hot edge-l h1"><button type="button" aria-expanded="false" aria-controls="tip1" aria-label="연결된 폰 설명 보기">1</button><div data-slop-allow="floating-hero-card" class="tip" id="tip1" role="note" hidden><b>연결된 폰</b>USB로 꽂은 폰과 Wi&#8209;Fi로 붙은 폰이 함께 보여요. 한 번 연결한 폰은 기억해요.</div></div>
       <div data-slop-allow="floating-hero-card" class="hot h2"><button type="button" aria-expanded="false" aria-controls="tip2" aria-label="썸네일 설명 보기">2</button><div data-slop-allow="floating-hero-card" class="tip" id="tip2" role="note" hidden><b>바로 보이는 썸네일</b>사진은 원본을 줄이고 동영상은 폰의 썸네일을 그대로 보여 줘요. 한 번 만든 썸네일은 다시 받지 않아요.</div></div>
       <div data-slop-allow="floating-hero-card" class="hot edge-r h3"><button type="button" aria-expanded="false" aria-controls="tip3" aria-label="사진 메뉴 설명 보기">3</button><div data-slop-allow="floating-hero-card" class="tip" id="tip3" role="note" hidden><b>사진 메뉴</b>폰에서 새 사진만 가져오거나, 폰 사진이 이 폴더에 똑같이 있는지 내용(체크섬)으로 확인해요.</div></div>
       <div data-slop-allow="floating-hero-card" class="hot edge-r h4"><button type="button" aria-expanded="false" aria-controls="tip4" aria-label="Mac 패널 설명 보기">4</button><div data-slop-allow="floating-hero-card" class="tip" id="tip4" role="note" hidden><b>Mac 패널</b>Mac 폴더나 외장 SSD를 옆에 띄워 두고 폰 파일을 끌어다 놓으면 복사돼요.</div></div>
-      <div data-slop-allow="floating-hero-card" class="hot edge-l up h5"><button type="button" aria-expanded="false" aria-controls="tip5" aria-label="LimoDrop 휴지통 설명 보기">5</button><div data-slop-allow="floating-hero-card" class="tip" id="tip5" role="note" hidden><b>LimoDrop 휴지통</b>지운 파일은 폰 안 휴지통에 30일 동안 남아 있어 언제든 되살릴 수 있어요.</div></div>
+      <div data-slop-allow="floating-hero-card" class="hot edge-l up h5"><button type="button" aria-expanded="false" aria-controls="tip5" aria-label="NaruDrop 휴지통 설명 보기">5</button><div data-slop-allow="floating-hero-card" class="tip" id="tip5" role="note" hidden><b>NaruDrop 휴지통</b>지운 파일은 폰 안 휴지통에 30일 동안 남아 있어 언제든 되살릴 수 있어요.</div></div>
       <ol class="hs-list">
         <li><span><b>연결된 폰</b>: USB와 Wi&#8209;Fi로 붙은 폰이 함께 보이고, 한 번 연결한 폰은 기억해요.</span></li>
         <li><span><b>바로 보이는 썸네일</b>: 사진과 동영상이 처음부터 썸네일로 보여요.</span></li>
         <li><span><b>사진 메뉴</b>: 새 사진 가져오기와 백업 확인이 여기 있어요.</span></li>
         <li><span><b>Mac 패널</b>: Mac 폴더나 외장 SSD로 끌어다 놓으면 복사돼요.</span></li>
-        <li><span><b>LimoDrop 휴지통</b>: 지운 파일은 30일 동안 되살릴 수 있어요.</span></li>
+        <li><span><b>NaruDrop 휴지통</b>: 지운 파일은 30일 동안 되살릴 수 있어요.</span></li>
       </ol>
     </div>
     <div class="shots">
@@ -557,7 +557,7 @@
             <li>백업 드라이브를 꽂으면 자동으로 확인을 시작해요</li>
             <li>이름이나 폴더가 바뀌어도 내용으로 판별해요</li>
             <li>최근 7·30·90일 사진은 폰에 남길 수 있어요</li>
-            <li>LimoDrop 휴지통에 30일 보관한 뒤 지워요</li>
+            <li>NaruDrop 휴지통에 30일 보관한 뒤 지워요</li>
           </ol>
         </div>
       </article>
@@ -591,7 +591,7 @@
         <div class="txt"><h3>실시간 전송 진행</h3><p>속도와 남은 시간을 보여 주고 언제든 멈춰요.</p></div>
       </article>
       <article class="cell">
-        <div class="viz" aria-hidden="true"><div class="stackv"><div class="menubar"><span>Wi&#8209;Fi</span><span class="me">LimoDrop 16% · 10초</span><span>12월 8일 (화)</span></div><div class="note"><b>SM S931N 연결됨</b>눌러서 LimoDrop 열기</div></div></div>
+        <div class="viz" aria-hidden="true"><div class="stackv"><div class="menubar"><span>Wi&#8209;Fi</span><span class="me">NaruDrop 16% · 10초</span><span>12월 8일 (화)</span></div><div class="note"><b>SM S931N 연결됨</b>눌러서 NaruDrop 열기</div></div></div>
         <div class="txt"><h3>메뉴 막대에서 대기</h3><p>창을 닫아도 메뉴 막대에 남아 폰을 꽂으면 알려 줘요.</p></div>
       </article>
       <article class="cell">
@@ -628,10 +628,10 @@
   <div class="wrap">
     <div class="head">
       <h2 id="install-h">처음 한 번만 세 단계면 돼요.</h2>
-      <p>adb는 따로 설치하지 않아도 돼요. 없으면 LimoDrop이 구글 서명이 확인된 공식 platform-tools를 알아서 받아 와요.</p>
+      <p>adb는 따로 설치하지 않아도 돼요. 없으면 NaruDrop이 구글 서명이 확인된 공식 platform-tools를 알아서 받아 와요.</p>
     </div>
     <ol class="steps">
-      <li class="step"><div class="n" aria-hidden="true">1</div><h3>DMG 받아서 설치</h3><p>DMG를 받아 Applications로 끌어다 놓아요. 처음 열 때 보안 경고가 뜨면 <b>시스템 설정 → 개인정보 보호 및 보안</b> 탭의 <b>다음에서 다운로드한 응용 프로그램 허용</b>에서 “그래도&nbsp;허용”(또는 “그래도&nbsp;열기”)을 눌러 주세요.</p><p class="label code-hint">그래도 안 열리면 터미널에서 아래 명령어를 한 번 실행해요.</p><div class="codebox"><pre tabindex="0" aria-label="격리 해제 명령어"><code id="cmd-xattr">xattr -dr com.apple.quarantine /Applications/LimoDrop.app</code></pre><button class="copy" type="button" data-copy-from="cmd-xattr" data-label="복사" data-ok="명령어를 복사했어요">복사</button></div></li>
+      <li class="step"><div class="n" aria-hidden="true">1</div><h3>DMG 받아서 설치</h3><p>DMG를 받아 Applications로 끌어다 놓아요. 처음 열 때 보안 경고가 뜨면 <b>시스템 설정 → 개인정보 보호 및 보안</b> 탭의 <b>다음에서 다운로드한 응용 프로그램 허용</b>에서 “그래도&nbsp;허용”(또는 “그래도&nbsp;열기”)을 눌러 주세요.</p><p class="label code-hint">그래도 안 열리면 터미널에서 아래 명령어를 한 번 실행해요.</p><div class="codebox"><pre tabindex="0" aria-label="격리 해제 명령어"><code id="cmd-xattr">xattr -dr com.apple.quarantine /Applications/NaruDrop.app</code></pre><button class="copy" type="button" data-copy-from="cmd-xattr" data-label="복사" data-ok="명령어를 복사했어요">복사</button></div></li>
       <li class="step"><div class="n" aria-hidden="true">2</div><h3>USB 디버깅 켜기</h3><p>개발자 옵션에서 USB 디버깅을 켜요. 순서는 아래 탭에 있어요.</p></li>
       <li class="step"><div class="n" aria-hidden="true">3</div><h3>꽂고, 끌어다 놓기</h3><p>폰에서 “이 컴퓨터에서 항상 허용”을 누르면 끝이에요.</p></li>
     </ol>
@@ -646,11 +646,11 @@
       <p>가장 빠른 방법이에요. 큰 동영상은 케이블이 나아요.</p>
     </div>
     <div class="tabpanel" role="tabpanel" id="p-qr" aria-labelledby="t-qr" tabindex="0" hidden>
-      <ol><li>폰과 Mac을 같은 Wi&#8209;Fi에 연결해요. (Android 11 이상)</li><li>LimoDrop에서 <b>기기 → 무선으로 연결…</b>을 눌러요.</li><li>폰의 <b>개발자 옵션 → 무선 디버깅 → QR 코드로 기기 페어링</b>으로 화면의 QR을 스캔하면 끝이에요.</li></ol>
+      <ol><li>폰과 Mac을 같은 Wi&#8209;Fi에 연결해요. (Android 11 이상)</li><li>NaruDrop에서 <b>기기 → 무선으로 연결…</b>을 눌러요.</li><li>폰의 <b>개발자 옵션 → 무선 디버깅 → QR 코드로 기기 페어링</b>으로 화면의 QR을 스캔하면 끝이에요.</li></ol>
       <p>USB로 한 번 연결해 둔 폰이라면 <b>Wi&#8209;Fi로 전환</b>만 눌러도 돼요. 케이블을 뽑으면 Wi&#8209;Fi로 이어서 연결해요.</p>
     </div>
     <div class="tabpanel" role="tabpanel" id="p-code" aria-labelledby="t-code" tabindex="0" hidden>
-      <ol><li>폰에서 <b>무선 디버깅 → 페어링 코드로 기기 페어링</b>을 눌러요.</li><li>LimoDrop에 IP 주소와 포트가 자동으로 채워지면 폰에 보이는 6자리 코드를 넣고 <b>페어링</b>을 눌러요.</li><li>페어링은 한 번이면 돼요. 다음부터는 무선 디버깅만 켜면 자동으로 연결돼요.</li></ol>
+      <ol><li>폰에서 <b>무선 디버깅 → 페어링 코드로 기기 페어링</b>을 눌러요.</li><li>NaruDrop에 IP 주소와 포트가 자동으로 채워지면 폰에 보이는 6자리 코드를 넣고 <b>페어링</b>을 눌러요.</li><li>페어링은 한 번이면 돼요. 다음부터는 무선 디버깅만 켜면 자동으로 연결돼요.</li></ol>
       <p>QR 스캔이 어려울 때 쓰는 방법이에요.</p>
     </div>
 
@@ -663,7 +663,7 @@
       <h4><button class="acc-btn" type="button" aria-expanded="false" aria-controls="a3" id="ab3">기기 목록이 비어 있어요<span class="chev" aria-hidden="true"></span></button></h4>
       <section class="acc-panel" id="a3" aria-labelledby="ab3" hidden>충전 전용 케이블이 아닌지, 폰 잠금이 풀려 있는지 확인하세요. 자기 adb를 따로 쓰는 다른 폰 관리 앱이 함께 켜져 있으면 연결을 서로 가져가려 할 수 있으니 하나만 켜 두세요.</section>
       <h4><button class="acc-btn" type="button" aria-expanded="false" aria-controls="a4" id="ab4">macOS가 앱을 열지 못하게 막아요<span class="chev" aria-hidden="true"></span></button></h4>
-      <section class="acc-panel" id="a4" aria-labelledby="ab4" hidden>아직 Apple 공증을 받지 않은 앱이라 처음 한 번은 막혀요. 경고 창을 닫고 <b>시스템 설정 → 개인정보 보호 및 보안</b> 탭을 열어 아래쪽 <b>다음에서 다운로드한 응용 프로그램 허용</b> 항목을 보세요. LimoDrop이 차단됐다는 문구 옆의 “그래도&nbsp;허용”(macOS 버전에 따라 “그래도&nbsp;열기”)을 누르고 암호나 Touch ID로 확인한 뒤 앱을 다시 열면 돼요. 이 항목이 안 보이면 위 설치 단계의 명령어를 터미널에서 한 번 실행하세요.</section>
+      <section class="acc-panel" id="a4" aria-labelledby="ab4" hidden>아직 Apple 공증을 받지 않은 앱이라 처음 한 번은 막혀요. 경고 창을 닫고 <b>시스템 설정 → 개인정보 보호 및 보안</b> 탭을 열어 아래쪽 <b>다음에서 다운로드한 응용 프로그램 허용</b> 항목을 보세요. NaruDrop이 차단됐다는 문구 옆의 “그래도&nbsp;허용”(macOS 버전에 따라 “그래도&nbsp;열기”)을 누르고 암호나 Touch ID로 확인한 뒤 앱을 다시 열면 돼요. 이 항목이 안 보이면 위 설치 단계의 명령어를 터미널에서 한 번 실행하세요.</section>
       <h4><button class="acc-btn" type="button" aria-expanded="false" aria-controls="a5" id="ab5">무선 연결이 풀렸어요<span class="chev" aria-hidden="true"></span></button></h4>
       <section class="acc-panel" id="a5" aria-labelledby="ab5" hidden>폰을 다시 시작하면 무선 연결이 풀려요. 무선 디버깅으로 연결했다면 폰에서 무선 디버깅을 다시 켜면 저절로 붙어요. Wi&#8209;Fi로 전환해 쓰던 폰이라면 USB로 꽂고 <b>Wi&#8209;Fi로 전환</b>을 다시 누르세요.</section>
     </div>
@@ -681,14 +681,14 @@
         <h3 class="label">제보에 이런 내용이 있으면 빨리 찾을 수 있어요</h3>
         <ul class="report-list">
           <li>폰 모델과 Android 버전</li>
-          <li>macOS 버전과 LimoDrop 버전</li>
+          <li>macOS 버전과 NaruDrop 버전</li>
           <li>어떤 파일에서 무엇을 눌렀을 때 생겼는지</li>
           <li>화면 캡처 (개인 정보는 가려 주세요)</li>
         </ul>
       </div>
       <div class="report-act">
-        <a class="btn primary" href="https://github.com/dubu-alt/LimoDrop/issues/new?title=%5B%EC%A0%9C%EB%B3%B4%5D%20&amp;body=%23%23%20%EC%96%B4%EB%96%A4%20%EB%AC%B8%EC%A0%9C%EC%9D%B8%EA%B0%80%EC%9A%94%3F%0A%0A%0A%23%23%20%EC%96%B4%EB%96%BB%EA%B2%8C%20%ED%95%98%EB%A9%B4%20%EB%8B%A4%EC%8B%9C%20%EC%83%9D%EA%B8%B0%EB%82%98%EC%9A%94%3F%0A1.%20%0A2.%20%0A%0A%23%23%20%ED%99%98%EA%B2%BD%0A-%20%ED%8F%B0%20%EB%AA%A8%EB%8D%B8%3A%0A-%20Android%20%EB%B2%84%EC%A0%84%3A%0A-%20macOS%20%EB%B2%84%EC%A0%84%3A%0A-%20LimoDrop%20%EB%B2%84%EC%A0%84%3A%0A-%20%EC%97%B0%EA%B2%B0%20%EB%B0%A9%EB%B2%95%3A%20USB%20%2F%20Wi-Fi%0A%0A%23%23%20%ED%99%94%EB%A9%B4%20%EC%BA%A1%EC%B2%98%0A%28%EA%B0%9C%EC%9D%B8%20%EC%A0%95%EB%B3%B4%EA%B0%80%20%EB%B3%B4%EC%9D%B4%EB%A9%B4%20%EA%B0%80%EB%A0%A4%20%EC%A3%BC%EC%84%B8%EC%9A%94%29%0A">GitHub 이슈로 제보하기</a>
-        <a class="btn ghost" href="https://github.com/dubu-alt/LimoDrop/issues">올라온 이슈 보기</a>
+        <a class="btn primary" href="https://github.com/dubu-alt/NaruDrop/issues/new?title=%5B%EC%A0%9C%EB%B3%B4%5D%20&amp;body=%23%23%20%EC%96%B4%EB%96%A4%20%EB%AC%B8%EC%A0%9C%EC%9D%B8%EA%B0%80%EC%9A%94%3F%0A%0A%0A%23%23%20%EC%96%B4%EB%96%BB%EA%B2%8C%20%ED%95%98%EB%A9%B4%20%EB%8B%A4%EC%8B%9C%20%EC%83%9D%EA%B8%B0%EB%82%98%EC%9A%94%3F%0A1.%20%0A2.%20%0A%0A%23%23%20%ED%99%98%EA%B2%BD%0A-%20%ED%8F%B0%20%EB%AA%A8%EB%8D%B8%3A%0A-%20Android%20%EB%B2%84%EC%A0%84%3A%0A-%20macOS%20%EB%B2%84%EC%A0%84%3A%0A-%20NaruDrop%20%EB%B2%84%EC%A0%84%3A%0A-%20%EC%97%B0%EA%B2%B0%20%EB%B0%A9%EB%B2%95%3A%20USB%20%2F%20Wi-Fi%0A%0A%23%23%20%ED%99%94%EB%A9%B4%20%EC%BA%A1%EC%B2%98%0A%28%EA%B0%9C%EC%9D%B8%20%EC%A0%95%EB%B3%B4%EA%B0%80%20%EB%B3%B4%EC%9D%B4%EB%A9%B4%20%EA%B0%80%EB%A0%A4%20%EC%A3%BC%EC%84%B8%EC%9A%94%29%0A">GitHub 이슈로 제보하기</a>
+        <a class="btn ghost" href="https://github.com/dubu-alt/NaruDrop/issues">올라온 이슈 보기</a>
         <p class="label">제보하려면 GitHub 계정이 필요해요. 같은 문제가 이미 올라와 있으면 그 이슈에 댓글로 덧붙여 주세요.</p>
       </div>
     </div>
@@ -698,11 +698,11 @@
 <section class="final" aria-labelledby="final-h">
   <div class="wrap">
     <img src="assets/icon.png" width="1024" height="1024" loading="lazy" alt="">
-    <h2 id="final-h" translate="no">LimoDrop</h2>
-    <p>폰과 Mac 사이로 파일을 태워 나르는 리무진, 끌어다 놓기 한 번이면 돼요.</p>
+    <h2 id="final-h" translate="no">NaruDrop</h2>
+    <p>폰과 Mac 사이를 잇는 나루터, 끌어다 놓기 한 번이면 돼요.</p>
     <div class="cta">
-      <a class="btn primary dl" href="https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.15/LimoDrop-1.7.15.dmg" download><span class="row1">Mac용 무료 다운로드</span><small>v1.7.15, DMG 파일 3.5MB</small></a>
-      <a class="btn ghost" href="https://github.com/dubu-alt/LimoDrop">GitHub에서 소스 보기</a>
+      <a class="btn primary dl" href="https://github.com/dubu-alt/NaruDrop/releases/download/v1.7.15/NaruDrop-1.7.15.dmg" download><span class="row1">Mac용 무료 다운로드</span><small>v1.7.15, DMG 파일 3.5MB</small></a>
+      <a class="btn ghost" href="https://github.com/dubu-alt/NaruDrop">GitHub에서 소스 보기</a>
     </div>
   </div>
 </section>
@@ -720,11 +720,11 @@
 <button class="totop" type="button" id="totop" aria-label="맨 위로 가기" title="맨 위로"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3.5M3.5 8 8 3.5 12.5 8"/></svg></button>
 <aside class="sbar" aria-label="Mac에서 열기">
   <div class="info"><b>Mac용 앱이에요</b>링크를 복사해 Mac에서 열어 주세요</div>
-  <button class="btn primary" type="button" data-copy="https://github.com/dubu-alt/LimoDrop" data-label="링크 복사" data-ok="링크를 복사했어요. Mac에서 붙여 넣어 열어 주세요">링크 복사</button>
+  <button class="btn primary" type="button" data-copy="https://github.com/dubu-alt/NaruDrop" data-label="링크 복사" data-ok="링크를 복사했어요. Mac에서 붙여 넣어 열어 주세요">링크 복사</button>
 </aside>
 
 <footer><div class="wrap">
-  <span>© 2026 <span translate="no">LimoDrop</span>, made by <a href="https://github.com/dubu-alt" translate="no">dubu-alt</a></span>
+  <span>© 2026 <span translate="no">NaruDrop</span>, made by <a href="https://github.com/dubu-alt" translate="no">dubu-alt</a></span>
   <span><a href="en/" hreflang="en" lang="en">English</a> · Things carried, not thrown.</span>
 </div></footer>
 
@@ -794,7 +794,7 @@
   const modeName = { auto: '자동', light: '라이트', dark: '다크' }, modeLabel = m => `화면 모드: ${modeName[m]}`, modeHint = n => `누르면 ${modeName[n]} 모드로 바뀌어요`;
   const applyTheme = (m, announce) => {
     if (m === 'auto') delete root.dataset.theme; else root.dataset.theme = m;
-    try { m === 'auto' ? localStorage.removeItem('limodrop-theme') : localStorage.setItem('limodrop-theme', m); } catch (e) {}
+    try { m === 'auto' ? localStorage.removeItem('narudrop-theme') : localStorage.setItem('narudrop-theme', m); } catch (e) {}
     const light = m === 'light' || (m === 'auto' && lightMq.matches), n = modes[(modes.indexOf(m) + 1) % modes.length];
     themeMeta.content = light ? '#FBFCFE' : '#111620';
     themeBtn.dataset.mode = m; themeBtn.setAttribute('aria-label', `${modeLabel(m)}. ${modeHint(n)}`); themeBtn.title = modeLabel(m);

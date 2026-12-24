@@ -1,8 +1,8 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Finder's Share → LimoDrop. The extension is sandboxed and can't reach the phone, so it hands the files to
-/// LimoDrop itself, which asks where on the phone to put them.
+/// Finder's Share → NaruDrop. The extension is sandboxed and can't reach the phone, so it hands the files to
+/// NaruDrop itself, which asks where on the phone to put them.
 @objc(ShareViewController)
 final class ShareViewController: NSViewController {
     override func loadView() { view = NSView(frame: .zero) }
@@ -17,7 +17,7 @@ final class ShareViewController: NSViewController {
                 if let d = try? await p.loadItem(forTypeIdentifier: UTType.fileURL.identifier) as? Data,
                    let u = URL(dataRepresentation: d, relativeTo: nil) { urls.append(u) }
             }
-            // LimoDrop.app/Contents/PlugIns/LimoDropShare.appex
+            // NaruDrop.app/Contents/PlugIns/NaruDropShare.appex
             let app = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             if !urls.isEmpty {
                 let cfg = NSWorkspace.OpenConfiguration()

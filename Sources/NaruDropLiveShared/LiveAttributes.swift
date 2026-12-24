@@ -20,7 +20,7 @@ public enum LiveKind: String, Codable, Hashable, Sendable {
         }
     }
 
-    /// The small sign next to the phone icon in the menu bar, where the activity takes the place of LimoDrop's icon.
+    /// The small sign next to the phone icon in the menu bar, where the activity takes the place of NaruDrop's icon.
     public var badge: String {
         switch self {
         case .transferring: "arrow.up.arrow.down"
@@ -50,12 +50,12 @@ public struct LiveState: Codable, Hashable, Sendable {
 }
 
 #if canImport(ActivityKit)
-/// Shared by LimoDrop (which starts and updates the activity) and LimoDropLive (which draws it).
+/// Shared by NaruDrop (which starts and updates the activity) and NaruDropLive (which draws it).
 /// ActivityKit finds the widget for an activity by this type, so both sides must use this one definition.
 @available(macOS 27.3, *)
-public struct LimoDropActivity: ActivityAttributes {
+public struct NaruDropActivity: ActivityAttributes {
     public typealias ContentState = LiveState
     public var app: String
-    public init(app: String = "LimoDrop") { self.app = app }
+    public init(app: String = "NaruDrop") { self.app = app }
 }
 #endif

@@ -8,16 +8,18 @@ import UniformTypeIdentifiers
 enum Main {
     static func main() {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run(); return }
-        LimoDropApp.main()
+        if Migration.renameBundle() { return }
+        Migration.localFolders()
+        NaruDropApp.main()
     }
 }
 
-struct LimoDropApp: App {
+struct NaruDropApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     /// Its `iconShown` is off while the Live Activity shows in the icon's place.
     @ObservedObject private var live = LiveStatus.shared
     var body: some Scene {
-        Window("LimoDrop", id: "main") { ContentView().environmentObject(delegate.model).frame(minWidth: 800, minHeight: 500) }
+        Window("NaruDrop", id: "main") { ContentView().environmentObject(delegate.model).frame(minWidth: 800, minHeight: 500) }
         .commands {
             ToolbarCommands() // View → Customize Toolbar…, where "Icon and Text" lives
             CommandGroup(after: .appInfo) { Button("Check for Updates…") { Task { await delegate.checkForUpdates(manual: true) } } }
@@ -44,10 +46,15 @@ final class AppModel: ObservableObject {
         didSet {
             guard serial != oldValue else { return }
             history = []; path = deviceRoot; showTrash = false; load()
-            if let serial { Task { await bg { ADB.expireTrash(serial) } } } // the 30-day rule
+            if let serial {
+                Task {
+                    if await bg({ ADB.migrateTrash(serial) }) { load() } // the folder list changed
+                    await bg { ADB.expireTrash(serial) } // the 30-day rule
+                }
+            }
         }
     }
-    /// The phone side shows the LimoDrop trash instead of a folder.
+    /// The phone side shows the NaruDrop trash instead of a folder.
     @Published var showTrash = false
     @Published var trash: [TrashItem] = []
     @Published var path = deviceRoot
@@ -145,7 +152,7 @@ final class AppModel: ObservableObject {
 
     init() {
         // Full-size copies from last time (previews, drags, drops) aren't needed any more.
-        for d in ["LimoDrop-preview", "LimoDrop-drag", "LimoDrop-drop"] {
+        for d in ["NaruDrop-preview", "NaruDrop-drag", "NaruDrop-drop"] {
             try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent(d))
         }
     }
@@ -331,10 +338,10 @@ final class AppModel: ObservableObject {
 
     nonisolated static func pullForDrag(_ serial: String, _ f: RemoteFile) throws -> URL {
         // shortcut: drag copies stay in the temp folder until macOS clears it.
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LimoDrop-drag/\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("NaruDrop-drag/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         if let err = ADB.pull(serial, f.path, toDir: dir.path, size: f.isDir ? nil : f.size) {
-            throw NSError(domain: "LimoDrop", code: 1, userInfo: [NSLocalizedDescriptionKey: err])
+            throw NSError(domain: "NaruDrop", code: 1, userInfo: [NSLocalizedDescriptionKey: err])
         }
         return dir.appendingPathComponent(f.name)
     }
@@ -354,7 +361,7 @@ final class AppModel: ObservableObject {
         return true
     }
 
-    nonisolated static let previewRoot = FileManager.default.temporaryDirectory.appendingPathComponent("LimoDrop-preview")
+    nonisolated static let previewRoot = FileManager.default.temporaryDirectory.appendingPathComponent("NaruDrop-preview")
 
     /// Pulls phone files in full and opens them in Quick Look.
     func preview(_ files: [RemoteFile]) {
@@ -476,7 +483,7 @@ final class AppModel: ObservableObject {
     }
 
     // shortcut: skipped or cancelled drops stay here until macOS clears the temp folder.
-    nonisolated static let staging = FileManager.default.temporaryDirectory.appendingPathComponent("LimoDrop-drop")
+    nonisolated static let staging = FileManager.default.temporaryDirectory.appendingPathComponent("NaruDrop-drop")
 
     /// A local file for a dropped item: a Finder item as it is, a phone item pulled into `staging`.
     nonisolated static func fetch(_ p: NSItemProvider) async throws -> URL? {
@@ -530,7 +537,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Delete never erases at once: items go to the phone's LimoDrop trash for 30 days.
+    /// Delete never erases at once: items go to the phone's NaruDrop trash for 30 days.
     func deleteSelected() { moveToTrash(selectedFiles) }
 
     func moveToTrash(_ items: [RemoteFile], then done: @escaping () -> Void = {}) {
@@ -862,7 +869,7 @@ struct ContentView: View {
                         ForEach(model.storage.filter(\.isSD), id: \.path) { v in
                             SidebarRow(title: "SD Card", icon: "sdcard", current: !model.showTrash && model.path.hasPrefix(v.path)) { model.open(v.path) }
                         }
-                        SidebarRow(title: "LimoDrop Trash", icon: "trash", current: model.serial != nil && model.showTrash) { model.openTrash() }.disabled(model.serial == nil)
+                        SidebarRow(title: "NaruDrop Trash", icon: "trash", current: model.serial != nil && model.showTrash) { model.openTrash() }.disabled(model.serial == nil)
                         ForEach(model.storage, id: \.path) { StorageBar(volume: $0) }
                     }
                 } header: {
@@ -950,7 +957,7 @@ struct ContentView: View {
             .onKeyPress(.space) { model.previewSelection() ? .handled : .ignored }
             .onKeyPress(.return) { model.activePane == .phone && model.beginRename() ? .handled : .ignored } // as in Finder
             .quickLookPreview($model.previewURL, in: model.previewItems)
-            .navigationTitle("LimoDrop")
+            .navigationTitle("NaruDrop")
             // Customizable, so right-clicking the toolbar offers "Icon and Text" for anyone the bare icons don't speak to.
             .toolbar(id: "main") {
                 ToolbarItem(id: "back", placement: .navigation) {
@@ -1043,7 +1050,7 @@ struct ContentView: View {
             }
             .frame(width: 560, height: 600).environmentObject(model)
         }
-        .confirmationDialog("Move \(model.selection.count) item(s) to the LimoDrop trash on the phone?",
+        .confirmationDialog("Move \(model.selection.count) item(s) to the NaruDrop trash on the phone?",
                             isPresented: $confirmDelete) {
             Button("Move to Trash", role: .destructive) { model.deleteSelected() }
         } message: { Text("You can restore them from the trash for 30 days.") }
@@ -1103,13 +1110,13 @@ struct SearchField: NSViewRepresentable {
 
 /// A sidebar entry: the whole row is clickable and the current place is highlighted.
 enum ShareMenu {
-    /// macOS lists new Share extensions switched off; this opens the page where the user switches LimoDrop on.
+    /// macOS lists new Share extensions switched off; this opens the page where the user switches NaruDrop on.
     static func openSettings() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier=com.apple.share-services")!)
     }
 }
 
-/// Where Finder's Share → LimoDrop sends the files on the phone.
+/// Where Finder's Share → NaruDrop sends the files on the phone.
 struct SendSheet: View {
     @EnvironmentObject var model: AppModel
     let urls: [URL]
@@ -1127,7 +1134,7 @@ struct SendSheet: View {
                 if let bytes { Text(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)).foregroundStyle(.secondary) }
             }
             if ready.isEmpty {
-                Label("Connect a phone to send these. Plug it in and LimoDrop picks it up.", systemImage: "cable.connector")
+                Label("Connect a phone to send these. Plug it in and NaruDrop picks it up.", systemImage: "cable.connector")
                     .foregroundStyle(.orange)
             } else {
                 if ready.count > 1 {
@@ -1182,7 +1189,7 @@ extension Transfers.Snapshot {
     }
 }
 
-/// Shown while no phone is open: each step ticks itself off as LimoDrop sees it happen, then a few tips.
+/// Shown while no phone is open: each step ticks itself off as NaruDrop sees it happen, then a few tips.
 struct SetupGuide: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
@@ -1198,7 +1205,7 @@ struct SetupGuide: View {
                     if let b = model.busy, !adbOK {
                         HStack { ProgressView().controlSize(.small); Text(b) }
                     } else {
-                        Text("LimoDrop downloads it from Google by itself. It needs the internet once.")
+                        Text("NaruDrop downloads it from Google by itself. It needs the internet once.")
                         Button("Install adb") { Task { await model.ensureADB() } }
                     }
                 }
@@ -1223,10 +1230,10 @@ struct SetupGuide: View {
                     Text("Once it's connected").font(.headline)
                     Label("Drag photos to the Mac panel or Finder to copy them to the Mac.", systemImage: "arrow.down.doc")
                     Label("Drop Mac files on the phone side to send them to the phone.", systemImage: "arrow.up.doc")
-                    Label("Press Space to preview, ⌘⌫ to delete. Deleted items wait 30 days in LimoDrop Trash.", systemImage: "eye")
+                    Label("Press Space to preview, ⌘⌫ to delete. Deleted items wait 30 days in NaruDrop Trash.", systemImage: "eye")
                     Label("Moved photos to an external drive? **Photos ▾ → Check Backup…** in the Mac panel then clears just the ones that are safe.", systemImage: "checkmark.shield")
                     HStack {
-                        Label("In Finder, **Share → LimoDrop** sends files to the phone.", systemImage: "square.and.arrow.up")
+                        Label("In Finder, **Share → NaruDrop** sends files to the phone.", systemImage: "square.and.arrow.up")
                         Button("Turn On…") { ShareMenu.openSettings() }.buttonStyle(.link)
                     }
                 }
@@ -1328,7 +1335,7 @@ struct QRPairing {
     let image: NSImage?
 
     init() {
-        let (name, password) = ("limodrop-" + Self.random(6), Self.random(10))
+        let (name, password) = ("narudrop-" + Self.random(6), Self.random(10))
         self.name = name
         self.password = password
         image = Self.render("WIFI:T:ADB;S:\(name);P:\(password);;")
@@ -1466,7 +1473,7 @@ struct PhoneHeader: View {
             Image(systemName: model.devices.first { $0.serial == model.serial }?.wireless == true ? "wifi" : "iphone").foregroundStyle(Side.phone)
             Text(model.serial == nil ? String(localized: "Phone") : model.deviceName).font(.headline).fixedSize()
             if model.serial == nil || model.showTrash {
-                Text(model.serial == nil ? "Not connected" : "LimoDrop Trash").foregroundStyle(.secondary).lineLimit(1)
+                Text(model.serial == nil ? "Not connected" : "NaruDrop Trash").foregroundStyle(.secondary).lineLimit(1)
             } else {
                 PathBar(path: model.path) { model.open($0) }
             }
@@ -1530,7 +1537,7 @@ struct PathBar: View {
     }
 }
 
-/// The phone's LimoDrop trash: restore items to where they were, or empty them for good.
+/// The phone's NaruDrop trash: restore items to where they were, or empty them for good.
 struct TrashView: View {
     @EnvironmentObject var model: AppModel
     @State private var picked = Set<String>()
@@ -1664,12 +1671,12 @@ struct BackupCheckSheet: View {
             }
             .buttonStyle(.borderedProminent).disabled(toMove.isEmpty || model.busy != nil)
         }
-        Text("They stay in the phone's LimoDrop trash for 30 days, so you can restore them.").font(.caption).foregroundStyle(.secondary)
+        Text("They stay in the phone's NaruDrop trash for 30 days, so you can restore them.").font(.caption).foregroundStyle(.secondary)
     }
 
     /// After the move: the copies are verified on the Mac, so offer to free the phone's space now.
     @ViewBuilder func cleanedUp(_ m: [RemoteFile]) -> some View {
-        Label("Moved \(m.count) item(s) to the LimoDrop trash.", systemImage: "checkmark.circle.fill").font(.headline).foregroundStyle(.green)
+        Label("Moved \(m.count) item(s) to the NaruDrop trash.", systemImage: "checkmark.circle.fill").font(.headline).foregroundStyle(.green)
         Text("They're backed up on the Mac, so you can also delete them from the trash now and free \(size(m)) on the phone. Otherwise they're deleted in 30 days.")
             .fixedSize(horizontal: false, vertical: true)
         Spacer()
@@ -2082,9 +2089,9 @@ enum SelfTest {
         let sdCrumbs = PathBar.crumbs("/storage/ABCD-1234/DCIM")
         assert(sdCrumbs.count == 2 && sdCrumbs[0].path == "/storage/ABCD-1234" && sdCrumbs[1].path == "/storage/ABCD-1234/DCIM")
         assert(AppModel.validName("사진 1.jpg") && !AppModel.validName("") && !AppModel.validName("a/b") && !AppModel.validName(".."))
-        let rel = Updater.parse(Data(#"{"tag_name":"v1.7.0","html_url":"https://github.com/dubu-alt/LimoDrop/releases/tag/v1.7.0","assets":[{"browser_download_url":"https://github.com/dubu-alt/LimoDrop/releases/download/v1.7.0/LimoDrop-1.7.0.dmg"}]}"#.utf8))
-        assert(rel?.version == "1.7.0" && rel?.dmg.lastPathComponent == "LimoDrop-1.7.0.dmg")
-        assert(Updater.parse(Data(#"{"tag_name":"v9","html_url":"https://x","assets":[{"browser_download_url":"https://evil.example/LimoDrop.dmg"}]}"#.utf8)) == nil)
+        let rel = Updater.parse(Data(#"{"tag_name":"v1.7.0","html_url":"https://github.com/dubu-alt/NaruDrop/releases/tag/v1.7.0","assets":[{"browser_download_url":"https://github.com/dubu-alt/NaruDrop/releases/download/v1.7.0/NaruDrop-1.7.0.dmg"}]}"#.utf8))
+        assert(rel?.version == "1.7.0" && rel?.dmg.lastPathComponent == "NaruDrop-1.7.0.dmg")
+        assert(Updater.parse(Data(#"{"tag_name":"v9","html_url":"https://x","assets":[{"browser_download_url":"https://evil.example/NaruDrop.dmg"}]}"#.utf8)) == nil)
         let usbOff = Device(serial: "R3CX", state: "unauthorized", model: "R3CX"), usbOn = Device(serial: "R3CX", state: "device", model: "SM S931N")
         let wifi = Device(serial: "192.168.0.23:5555", state: "device", model: "SM S931N")
         assert(Device.plugged(old: [], new: [usbOff]) == [usbOff])          // plugged in, not allowed yet
@@ -2100,14 +2107,30 @@ enum SelfTest {
         assert(ADB.phoneSerial(tlsName: "192.168.0.23:5555") == nil)
         let tr = ADB.parseTrash("1795936228_0x01234|2048|regular file|/storage/emulated/0/DCIM/Camera/a|b.jpg\nbad\n")
         assert(tr.count == 1 && tr[0].name == "a|b.jpg" && tr[0].folder == "/storage/emulated/0/DCIM/Camera" && tr[0].size == 2048)
+        do { // the old LimoDrop trash moves into the new one, keeping what's already there
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("narudrop-migration-test")
+            try? FileManager.default.removeItem(at: root)
+            let old = root.appendingPathComponent("old 휴지통"), new = root.appendingPathComponent("new 휴지통")
+            for d in [old.appendingPathComponent("1_a"), new.appendingPathComponent("2_b")] {
+                try! FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+            }
+            _ = FileManager.default.createFile(atPath: old.appendingPathComponent(".nomedia").path, contents: nil)
+            let move = Migration.trashCommand(from: old.path, to: new.path)
+            func sh(_ c: String) -> String { String(decoding: ADB.spawn("/bin/sh", ["-c", c], mergeStderr: true).out, as: UTF8.self) }
+            assert(sh(move).contains("MOVED"))
+            assert((try! FileManager.default.contentsOfDirectory(atPath: new.path)).sorted() == [".nomedia", "1_a", "2_b"])
+            assert(!FileManager.default.fileExists(atPath: old.path))
+            assert(!sh(move).contains("MOVED")) // nothing left to do
+            try? FileManager.default.removeItem(at: root)
+        }
         assert(tr[0].path == ADB.trashDir + "/1795936228_0x01234/a|b.jpg")
         let sums = ADB.parseMD5("764efa883dda1e11db47671c4a3bbd9e  md5test.txt\nmd5sum: x: No such file\n")
         assert(sums == ["md5test.txt": "764efa883dda1e11db47671c4a3bbd9e"])
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("limodrop-md5-test")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("narudrop-md5-test")
         try? Data("hi\n".utf8).write(to: tmp)
         assert(BackupCheck.md5(of: tmp) == "764efa883dda1e11db47671c4a3bbd9e") // same as the phone's md5sum
         // Backup check: matched by content whatever the name or folder; a same name with other bytes "differs".
-        let mac = FileManager.default.temporaryDirectory.appendingPathComponent("limodrop-backup-test")
+        let mac = FileManager.default.temporaryDirectory.appendingPathComponent("narudrop-backup-test")
         try? FileManager.default.removeItem(at: mac)
         try? FileManager.default.createDirectory(at: mac.appendingPathComponent("2024/여행"), withIntermediateDirectories: true)
         try? Data("hi\n".utf8).write(to: mac.appendingPathComponent("2024/여행/renamed.jpg"))
@@ -2125,7 +2148,7 @@ enum SelfTest {
         stopped.on = true
         assert(BackupCheck.compare(phone, in: mac, cacheFile: cacheFile, stop: stopped) { _ in phoneSums }.backedUp.isEmpty)
         try? FileManager.default.removeItem(at: mac)
-        assert(QRPairing().payload.hasPrefix("WIFI:T:ADB;S:limodrop-") && QRPairing().image != nil)
+        assert(QRPairing().payload.hasPrefix("WIFI:T:ADB;S:narudrop-") && QRPairing().image != nil)
 
         let day: TimeInterval = 86_400, t0 = Date(timeIntervalSince1970: 1_700_000_000)
         let fs = [RemoteFile(path: "/b.mp4", name: "b.mp4", size: 30, mtime: t0, isDir: false),

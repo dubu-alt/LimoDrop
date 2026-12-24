@@ -43,7 +43,7 @@ jobs:
       - name: 유니버설(Apple 실리콘 + 인텔) 앱과 DMG 빌드
         run: ./build.sh
       - name: 릴리즈에 DMG 첨부
-        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" LimoDrop-*.dmg --clobber
+        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" NaruDrop-*.dmg --clobber
         env:
           GH_TOKEN: ${{ github.token }}
 

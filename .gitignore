@@ -1,5 +1,6 @@
 .build/
 .swiftpm/
+NaruDrop.app/
 LimoDrop.app/
 *.dmg
 .DS_Store

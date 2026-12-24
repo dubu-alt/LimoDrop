@@ -3,10 +3,10 @@ import IOKit
 import SwiftUI
 @preconcurrency import UserNotifications
 
-/// What happens when a phone is plugged in while the LimoDrop window isn't in front.
-enum PlugAction: String, CaseIterable { case ask = "Ask with a Notification", open = "Open LimoDrop", nothing = "Do Nothing" }
+/// What happens when a phone is plugged in while the NaruDrop window isn't in front.
+enum PlugAction: String, CaseIterable { case ask = "Ask with a Notification", open = "Open NaruDrop", nothing = "Do Nothing" }
 
-/// Keeps LimoDrop in the menu bar after its window closes, watches USB, and brings the window up for a new phone.
+/// Keeps NaruDrop in the menu bar after its window closes, watches USB, and brings the window up for a new phone.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let model = AppModel()
@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         LiveStatus.shared.start()
         if CommandLine.arguments.contains("--live-demo") { LiveStatus.shared.demo() }
         Task { await model.ensureADB(); await model.pollDevices() }
-        Task { // once at launch, then daily while LimoDrop waits in the menu bar
+        Task { // once at launch, then daily while NaruDrop waits in the menu bar
             try? await Task.sleep(for: .seconds(5))
             while true {
                 if model.autoUpdate { await checkForUpdates(manual: false) }
@@ -75,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             model.serial = d.serial
             showMain()
         } else {
-            notify(String(localized: "\(d.model) connected"), String(localized: "Click to open it in LimoDrop."), serial: d.serial)
+            notify(String(localized: "\(d.model) connected"), String(localized: "Click to open it in NaruDrop."), serial: d.serial)
         }
     }
 
@@ -89,19 +89,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return
         }
         guard Updater.isNewer(rel.version, than: Updater.current) else {
-            if manual { alert(String(localized: "LimoDrop is up to date."), String(localized: "Version \(Updater.current)")) }
+            if manual { alert(String(localized: "NaruDrop is up to date."), String(localized: "Version \(Updater.current)")) }
             return
         }
         if manual || (NSApp.isActive && model.windowShown) { askToUpdate(rel); return }
         pendingUpdate = rel // in the menu bar: a notification, so no dialog pops up out of nowhere
-        notify(String(localized: "LimoDrop \(rel.version) is available"), String(localized: "Click to update."), id: "update")
+        notify(String(localized: "NaruDrop \(rel.version) is available"), String(localized: "Click to update."), id: "update")
     }
 
     func askToUpdate(_ rel: Updater.Release) {
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
-        a.messageText = String(localized: "LimoDrop \(rel.version) is available")
-        a.informativeText = String(localized: "You have \(Updater.current). LimoDrop downloads the update, replaces itself and opens again.")
+        a.messageText = String(localized: "NaruDrop \(rel.version) is available")
+        a.informativeText = String(localized: "You have \(Updater.current). NaruDrop downloads the update, replaces itself and opens again.")
         a.addButton(withTitle: String(localized: "Update"))
         a.addButton(withTitle: String(localized: "Later"))
         a.addButton(withTitle: String(localized: "What's New"))
@@ -126,7 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         a.runModal()
     }
 
-    /// macOS asks once whether LimoDrop may show notifications.
+    /// macOS asks once whether NaruDrop may show notifications.
     private func notify(_ title: String, _ body: String, serial: String? = nil, id: String = "plug") {
         let c = UNMutableNotificationContent()
         c.title = title
@@ -178,7 +178,7 @@ final class USBWatcher {
     }
 }
 
-/// "Open at login": a LaunchAgent that starts LimoDrop hidden, in the menu bar only.
+/// "Open at login": a LaunchAgent that starts NaruDrop hidden, in the menu bar only.
 enum LoginItem {
     static let plist = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/app.limodrop.login.plist")
     static var isOn: Bool { FileManager.default.fileExists(atPath: plist.path) }
@@ -236,7 +236,7 @@ struct MenuContent: View {
     @EnvironmentObject var model: AppModel
     let delegate: AppDelegate
     var body: some View {
-        Button("Open LimoDrop") { delegate.showMain() }
+        Button("Open NaruDrop") { delegate.showMain() }
         if let t = Transfers.shared.last {
             if t.total > 0 { Text("\(Int(t.fraction * 100))% · \(t.summary)") }
             Button("Stop Transfer") { Transfers.shared.cancel() }
@@ -258,6 +258,6 @@ struct MenuContent: View {
         Button("Check for Updates…") { Task { await delegate.checkForUpdates(manual: true) } }
         Toggle("Check for Updates Automatically", isOn: $model.autoUpdate)
         Divider()
-        Button("Quit LimoDrop") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button("Quit NaruDrop") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }
