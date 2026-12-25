@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.6](https://github.com/dubu-alt/NaruDrop/compare/v1.8.5...v1.8.6) (2026-12-25)
+
+
+### 문서
+
+* 한국어·영어 홈페이지 다운로드를 NaruDrop v1.8.5로 업데이트 ([d5be811](https://github.com/dubu-alt/NaruDrop/commit/d5be8116b044a50b4d5b194e0a4cf98b8f668210))
+
 ## [1.8.5](https://github.com/dubu-alt/NaruDrop/compare/v1.8.4...v1.8.5) (2026-12-24)
 
 
